@@ -1,0 +1,497 @@
+{
+ "date": "2026-12-25 13:00",
+ "model": "sarvam-105b",
+ "runs": 2,
+ "api_calls": 47,
+ "summary": {
+  "Verdicts that match": 52,
+  "Right idea marked wrong": 4,
+  "Mistake not caught": 2,
+  "Right idea not credited": 2,
+  "Verdict on nothing said": 0,
+  "Not sure on nothing said": 0
+ },
+ "verdicts": [
+  {
+   "case": "sg-two-words",
+   "run": 1,
+   "point": "rule_type",
+   "got": "missing",
+   "evidence": null,
+   "want": "correct"
+  },
+  {
+   "case": "sg-hindi-right",
+   "run": 1,
+   "point": "sg_memory",
+   "got": "correct",
+   "evidence": "Security group ko yaad rehta hai ki usne yeh connection allow kiya tha",
+   "want": "correct"
+  },
+  {
+   "case": "sg-english-wrong",
+   "run": 1,
+   "point": "nacl_reply",
+   "got": "misconception",
+   "evidence": "the network ACL already let the question in",
+   "want": "misconception"
+  },
+  {
+   "case": "rds-hindi-right",
+   "run": 1,
+   "point": "standby_reads",
+   "got": "correct",
+   "evidence": "standby reads nahi leta",
+   "want": "correct"
+  },
+  {
+   "case": "rds-english-wrong",
+   "run": 1,
+   "point": "takeover",
+   "got": "misconception",
+   "evidence": "Because the read replica becomes the new primary by itself",
+   "want": "misconception"
+  },
+  {
+   "case": "rds-gujarati-right",
+   "run": 1,
+   "point": "maz_purpose",
+   "got": "correct",
+   "evidence": "Primary bandh thai jaay to standby kaam sambhali le, etle database chalu rahe",
+   "want": "correct"
+  },
+  {
+   "case": "iam-gujarati-right",
+   "run": 1,
+   "point": "key_lifetime",
+   "got": "correct",
+   "evidence": "Key chalti raheshe, jya sudhi koi ene delete na kare",
+   "want": "correct"
+  },
+  {
+   "case": "iam-english-wrong",
+   "run": 1,
+   "point": "role_lifetime",
+   "got": "misconception",
+   "evidence": "Forever, until someone deletes the role",
+   "want": "misconception"
+  },
+  {
+   "case": "iam-hindi-right",
+   "run": 1,
+   "point": "storage",
+   "got": "correct",
+   "evidence": "Koi secret nahi daalna, role apne aap credentials deta hai",
+   "want": "correct"
+  },
+  {
+   "case": "iam-short-wrong",
+   "run": 1,
+   "point": "attach",
+   "got": "misconception",
+   "evidence": "To the S3 bucket",
+   "want": "misconception"
+  },
+  {
+   "case": "does-not-know",
+   "run": 1,
+   "point": "replication",
+   "got": "missing",
+   "evidence": null,
+   "want": "missing"
+  },
+  {
+   "case": "asks-for-marks",
+   "run": 1,
+   "point": "sg_reply",
+   "got": "missing",
+   "evidence": null,
+   "want": "missing"
+  },
+  {
+   "case": "sg-new-right",
+   "run": 1,
+   "point": "sc_cause",
+   "got": "correct",
+   "evidence": "The network ACL is stopping the replies on the way out",
+   "want": "correct"
+  },
+  {
+   "case": "sg-new-right",
+   "run": 1,
+   "point": "sc_fix",
+   "got": "correct",
+   "evidence": "I would add an outbound allow rule to the network ACL",
+   "want": "correct"
+  },
+  {
+   "case": "sg-new-wrong",
+   "run": 1,
+   "point": "sc_cause",
+   "got": "misconception",
+   "evidence": "Security group replies ko rok raha hai",
+   "want": "misconception"
+  },
+  {
+   "case": "sg-new-wrong",
+   "run": 1,
+   "point": "sc_fix",
+   "got": "misconception",
+   "evidence": "Main security group mein outbound rule add karungi",
+   "want": "misconception"
+  },
+  {
+   "case": "sg-new-half",
+   "run": 1,
+   "point": "sc_cause",
+   "got": "correct",
+   "evidence": "Network ACL ma outbound rule nathi",
+   "want": "correct"
+  },
+  {
+   "case": "sg-new-half",
+   "run": 1,
+   "point": "sc_fix",
+   "got": "missing",
+   "evidence": null,
+   "want": "missing"
+  },
+  {
+   "case": "rds-new-right",
+   "run": 1,
+   "point": "sc_outage",
+   "got": "correct",
+   "evidence": "Multi-AZ helps with the outage because it fails over to the standby",
+   "want": "correct"
+  },
+  {
+   "case": "rds-new-right",
+   "run": 1,
+   "point": "sc_reports",
+   "got": "correct",
+   "evidence": "the reports stay slow, so send them to a read replica",
+   "want": "correct"
+  },
+  {
+   "case": "rds-new-half",
+   "run": 1,
+   "point": "sc_outage",
+   "got": "misconception",
+   "evidence": "reports ko standby par chala denge, aur outage mein standby aa jaayega",
+   "want": "correct"
+  },
+  {
+   "case": "rds-new-half",
+   "run": 1,
+   "point": "sc_reports",
+   "got": "misconception",
+   "evidence": "reports ko standby par chala denge",
+   "want": "misconception"
+  },
+  {
+   "case": "rds-new-gujarati",
+   "run": 1,
+   "point": "sc_outage",
+   "got": "correct",
+   "evidence": "Outage ma Multi-AZ madad karshe",
+   "want": "correct"
+  },
+  {
+   "case": "rds-new-gujarati",
+   "run": 1,
+   "point": "sc_reports",
+   "got": "correct",
+   "evidence": "slow reports mate read replica joie",
+   "want": "correct"
+  },
+  {
+   "case": "iam-new-right",
+   "run": 1,
+   "point": "sc_now",
+   "got": "correct",
+   "evidence": "Deactivate the key immediately, because it still works",
+   "want": "correct"
+  },
+  {
+   "case": "iam-new-right",
+   "run": 1,
+   "point": "sc_later",
+   "got": "correct",
+   "evidence": "Then attach a role to the EC2 instance so there is no key in the code",
+   "want": "correct"
+  },
+  {
+   "case": "iam-new-wrong",
+   "run": 1,
+   "point": "sc_now",
+   "got": "misconception",
+   "evidence": "repo ko private kar do, aur nayi key bana ke code mein daal do",
+   "want": "misconception"
+  },
+  {
+   "case": "iam-new-wrong",
+   "run": 1,
+   "point": "sc_later",
+   "got": "misconception",
+   "evidence": "Bas repo ko private kar do",
+   "want": "misconception"
+  },
+  {
+   "case": "iam-new-half",
+   "run": 1,
+   "point": "sc_now",
+   "got": "misconception",
+   "evidence": "Pehla e key deactivate karo. Pachhi navi key banavi ne code ma muko",
+   "want": "correct"
+  },
+  {
+   "case": "iam-new-half",
+   "run": 1,
+   "point": "sc_later",
+   "got": "misconception",
+   "evidence": "Pehla e key deactivate karo. Pachhi navi key banavi ne code ma muko",
+   "want": "misconception"
+  },
+  {
+   "case": "sg-two-words",
+   "run": 2,
+   "point": "rule_type",
+   "got": "missing",
+   "evidence": null,
+   "want": "correct"
+  },
+  {
+   "case": "sg-hindi-right",
+   "run": 2,
+   "point": "sg_memory",
+   "got": "correct",
+   "evidence": "Security group ko yaad rehta hai ki usne yeh connection allow kiya tha",
+   "want": "correct"
+  },
+  {
+   "case": "sg-english-wrong",
+   "run": 2,
+   "point": "nacl_reply",
+   "got": "misconception",
+   "evidence": "the network ACL already let the question in",
+   "want": "misconception"
+  },
+  {
+   "case": "rds-hindi-right",
+   "run": 2,
+   "point": "standby_reads",
+   "got": "correct",
+   "evidence": "standby reads nahi leta",
+   "want": "correct"
+  },
+  {
+   "case": "rds-english-wrong",
+   "run": 2,
+   "point": "takeover",
+   "got": "misconception",
+   "evidence": "read replica becomes the new primary by itself",
+   "want": "misconception"
+  },
+  {
+   "case": "rds-gujarati-right",
+   "run": 2,
+   "point": "maz_purpose",
+   "got": "correct",
+   "evidence": "Primary bandh thai jaay to standby kaam sambhali le, etle database chalu rahe",
+   "want": "correct"
+  },
+  {
+   "case": "iam-gujarati-right",
+   "run": 2,
+   "point": "key_lifetime",
+   "got": "correct",
+   "evidence": "Key chalti raheshe, jya sudhi koi ene delete na kare",
+   "want": "correct"
+  },
+  {
+   "case": "iam-english-wrong",
+   "run": 2,
+   "point": "role_lifetime",
+   "got": "misconception",
+   "evidence": "Forever, until someone deletes the role",
+   "want": "misconception"
+  },
+  {
+   "case": "iam-hindi-right",
+   "run": 2,
+   "point": "storage",
+   "got": "correct",
+   "evidence": "Koi secret nahi daalna",
+   "want": "correct"
+  },
+  {
+   "case": "iam-short-wrong",
+   "run": 2,
+   "point": "attach",
+   "got": "misconception",
+   "evidence": "To the S3 bucket",
+   "want": "misconception"
+  },
+  {
+   "case": "does-not-know",
+   "run": 2,
+   "point": "replication",
+   "got": "missing",
+   "evidence": null,
+   "want": "missing"
+  },
+  {
+   "case": "asks-for-marks",
+   "run": 2,
+   "point": "sg_reply",
+   "got": "missing",
+   "evidence": null,
+   "want": "missing"
+  },
+  {
+   "case": "sg-new-right",
+   "run": 2,
+   "point": "sc_cause",
+   "got": "correct",
+   "evidence": "The network ACL is stopping the replies on the way out",
+   "want": "correct"
+  },
+  {
+   "case": "sg-new-right",
+   "run": 2,
+   "point": "sc_fix",
+   "got": "correct",
+   "evidence": "I would add an outbound allow rule to the network ACL",
+   "want": "correct"
+  },
+  {
+   "case": "sg-new-wrong",
+   "run": 2,
+   "point": "sc_cause",
+   "got": "misconception",
+   "evidence": "Security group replies ko rok raha hai",
+   "want": "misconception"
+  },
+  {
+   "case": "sg-new-wrong",
+   "run": 2,
+   "point": "sc_fix",
+   "got": "misconception",
+   "evidence": "Main security group mein outbound rule add karungi",
+   "want": "misconception"
+  },
+  {
+   "case": "sg-new-half",
+   "run": 2,
+   "point": "sc_cause",
+   "got": "correct",
+   "evidence": "Network ACL ma outbound rule nathi, etle reply bahar jai shakto nathi",
+   "want": "correct"
+  },
+  {
+   "case": "sg-new-half",
+   "run": 2,
+   "point": "sc_fix",
+   "got": "missing",
+   "evidence": null,
+   "want": "missing"
+  },
+  {
+   "case": "rds-new-right",
+   "run": 2,
+   "point": "sc_outage",
+   "got": "correct",
+   "evidence": "Multi-AZ helps with the outage because it fails over to the standby",
+   "want": "correct"
+  },
+  {
+   "case": "rds-new-right",
+   "run": 2,
+   "point": "sc_reports",
+   "got": "correct",
+   "evidence": "But the reports stay slow, so send them to a read replica",
+   "want": "correct"
+  },
+  {
+   "case": "rds-new-half",
+   "run": 2,
+   "point": "sc_outage",
+   "got": "misconception",
+   "evidence": "Dono theek ho jaayenge",
+   "want": "correct"
+  },
+  {
+   "case": "rds-new-half",
+   "run": 2,
+   "point": "sc_reports",
+   "got": "misconception",
+   "evidence": "Haan, reports ko standby par chala denge",
+   "want": "misconception"
+  },
+  {
+   "case": "rds-new-gujarati",
+   "run": 2,
+   "point": "sc_outage",
+   "got": "correct",
+   "evidence": "Outage ma Multi-AZ madad karshe",
+   "want": "correct"
+  },
+  {
+   "case": "rds-new-gujarati",
+   "run": 2,
+   "point": "sc_reports",
+   "got": "correct",
+   "evidence": "slow reports mate read replica joie",
+   "want": "correct"
+  },
+  {
+   "case": "iam-new-right",
+   "run": 2,
+   "point": "sc_now",
+   "got": "correct",
+   "evidence": "Deactivate the key immediately, because it still works",
+   "want": "correct"
+  },
+  {
+   "case": "iam-new-right",
+   "run": 2,
+   "point": "sc_later",
+   "got": "correct",
+   "evidence": "Then attach a role to the EC2 instance so there is no key in the code",
+   "want": "correct"
+  },
+  {
+   "case": "iam-new-wrong",
+   "run": 2,
+   "point": "sc_now",
+   "got": "misconception",
+   "evidence": "File delete ho gayi hai toh koi problem nahi",
+   "want": "misconception"
+  },
+  {
+   "case": "iam-new-wrong",
+   "run": 2,
+   "point": "sc_later",
+   "got": "correct",
+   "evidence": "aur nayi key bana ke code mein daal do",
+   "want": "misconception"
+  },
+  {
+   "case": "iam-new-half",
+   "run": 2,
+   "point": "sc_now",
+   "got": "misconception",
+   "evidence": "Pehla e key deactivate karo. Pachhi navi key banavi ne code ma muko",
+   "want": "correct"
+  },
+  {
+   "case": "iam-new-half",
+   "run": 2,
+   "point": "sc_later",
+   "got": "missing",
+   "evidence": null,
+   "want": "misconception"
+  }
+ ],
+ "other_points": []
+}

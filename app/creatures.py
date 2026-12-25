@@ -2,18 +2,22 @@
 
 Sarvam 105B finds the gap in the learner's explanation. This file picks the creature's own
 question about that gap, in the learner's language, and repeats the learner's words back.
+The AWS topics have their own questions. Any other topic uses patterns with the idea's name in them.
 Every question is hand-written, because a machine translation once turned "Quack" into
 "nonsense". All lines are stored in English letters, so a person can check them.
 """
 import json
+import re
 import secrets
 from collections import OrderedDict
 from pathlib import Path
 
 from app import language, sarvam
 
-QUESTIONS = json.loads(
-    (Path(__file__).resolve().parent.parent / "content" / "questions.json").read_text(encoding="utf-8"))
+CONTENT = Path(__file__).resolve().parent.parent / "content"
+QUESTIONS = json.loads((CONTENT / "questions.json").read_text(encoding="utf-8"))
+REACTIONS = json.loads((CONTENT / "reactions.json").read_text(encoding="utf-8"))
+PATTERNS = json.loads((CONTENT / "patterns.json").read_text(encoding="utf-8"))  # fit any topic
 LONGEST_QUOTE = 14  # words. A longer quote is dull to hear read back.
 
 # voice: (speaker, pitch, pace). Each creature keeps its Hindi voice for Gujarati, because in a
@@ -93,30 +97,56 @@ def public_creatures() -> list:
             for i, c in CREATURES.items()]
 
 
-def pick_target(results: list):
-    """The gap worth asking about. The same for every creature."""
-    for verdict in ("misconception", "unclear", "missing"):
-        for result in results:
-            if result["verdict"] == verdict:
-                return result
-    return None
+# Marks around an English name inside a line, so the voice does not treat it as Gujarati.
+NAME = "\x02{}\x03"
 
 
-def respond(creature_id: str, topic: dict, results: list, explanation: str) -> dict:
-    creature = CREATURES[creature_id]
-    code = language.detect(explanation)
-    target = pick_target(results)
+def _line(creature_id: str, text: str, code: str) -> dict:
+    shown = text.replace("\x02", "").replace("\x03", "")
+    return {"text": shown, "language": code, "voice": remember(creature_id, text, code)}
 
-    if target is None:
-        text = creature["done"][code]
-    elif all(r["verdict"] == "missing" for r in results):
-        text = WRONG_TOPIC[code].format(topic["title"])
-    else:
-        text = QUESTIONS[topic["id"]][target["id"]][creature_id][code]
-        quote = target["evidence"]
-        if quote and len(quote.split()) <= LONGEST_QUOTE:
-            text = f"{creature['quote'][code].format(quote)} {text}"
-    return {"text": text, "language": code, "voice": remember(creature_id, text, code)}
+
+def question(creature_id: str, topic: dict, point: dict, code: str, moment: str = "missing") -> str:
+    """The creature's own question about one idea."""
+    if topic["id"] in QUESTIONS and moment != "again":
+        return QUESTIONS[topic["id"]][point["id"]][creature_id][code]
+    pattern, name = PATTERNS[creature_id][moment][code], point.get("name", point["short"])
+    # "Checking the sender" becomes "checking the sender" inside a sentence. "VPN" stays as it is.
+    if re.search(r"(^|[.:] )\{short\}", pattern):
+        name = name[0].upper() + name[1:]
+    elif name[1:2].islower():
+        name = name[0].lower() + name[1:]
+    return pattern.format(short=NAME.format(name))
+
+
+def ask(creature_id: str, topic: dict, gap: dict, code: str, second_time: bool = False) -> str:
+    """Repeat the learner's own words if there is something to question, then ask."""
+    point = next(p for p in topic["points"] if p["id"] == gap["id"])
+    quote = gap["evidence"]
+    quote = quote if quote and len(quote.split()) <= LONGEST_QUOTE and not second_time else None
+    moment = "again" if second_time else "missing" if gap["verdict"] == "missing" else "doubt" if quote else "again"
+    if topic["id"] in QUESTIONS and not second_time:
+        moment = "missing"  # these topics have a question written for every idea
+    text = question(creature_id, topic, point, code, moment)
+    return f"{CREATURES[creature_id]['quote'][code].format(quote)} {text}" if quote else text
+
+
+def first_line(creature_id: str, topic: dict, results: list, gap, code: str) -> dict:
+    """What the creature says after the first explanation."""
+    if gap is None:
+        return _line(creature_id, f"{CREATURES[creature_id]['done'][code]} {REACTIONS[creature_id]['lead'][code]}", code)
+    if all(r["verdict"] == "missing" for r in results):
+        return _line(creature_id, WRONG_TOPIC[code].format(NAME.format(topic["title"])), code)
+    return _line(creature_id, ask(creature_id, topic, gap, code), code)
+
+
+def react(creature_id: str, moments: list, code: str, turn: int = 0, then: str = "") -> dict:
+    """What the creature says after an answer. The moments are the keys in reactions.json."""
+    said = []
+    for moment in moments:
+        options = REACTIONS[creature_id][moment]
+        said.append((options[turn % len(options)] if isinstance(options, list) else options)[code])
+    return _line(creature_id, " ".join([*said, then]).strip(), code)
 
 
 # The browser can only play lines that we wrote, so nobody can spend our credits
@@ -135,16 +165,22 @@ def remember(creature_id: str, text: str, code: str) -> str:
 def for_voice(text: str, code: str) -> str:
     """Bulbul pronounces Hindi and Gujarati properly only in their own script."""
     if code == "en":
-        return text
+        return text.replace("\x02", "").replace("\x03", "")
     if code == "hi":
-        return sarvam.to_native_script(text, code)
-    # Our own Gujarati words are spelled exactly. Only the learner's quote needs converting.
+        return sarvam.to_native_script(text.replace("\x02", "").replace("\x03", ""), code)
+    # Our own Gujarati words are spelled exactly, and English names stay in English letters.
+    # Only the learner's quote needs converting.
+    pieces = re.split("\x02(.*?)\x03", text)
+    return "".join(piece if n % 2 else _gujarati(piece) for n, piece in enumerate(pieces))
+
+
+def _gujarati(text: str) -> str:
     before, open_mark, rest = text.partition('"')
     quote, close_mark, after = rest.rpartition('"')
     parts = []
     for part in (before, quote, after):
         script = language.gujarati_script(part)
-        parts.append(sarvam.to_native_script(part, code) if script is None else script)
+        parts.append(sarvam.to_native_script(part, "gu") if script is None else script)
     return parts[0] + open_mark + parts[1] + close_mark + parts[2]
 
 

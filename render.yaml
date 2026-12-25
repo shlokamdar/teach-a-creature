@@ -1,0 +1,17 @@
+# Free web service on Render. The key is typed into Render's dashboard, never into this file.
+services:
+  - type: web
+    name: teach-a-creature
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /api/content
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: DAILY_CALLS
+        value: "400"
+      - key: PYTHON_VERSION
+        value: 3.13.5

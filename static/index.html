@@ -28,6 +28,13 @@
     </section>
 
     <div id="work">
+      <ol id="steps" aria-label="Your progress">
+        <li data-stage="teach">Teach</li>
+        <li data-stage="answer">Answer</li>
+        <li data-stage="apply">New situation</li>
+        <li data-stage="map">Your map</li>
+      </ol>
+
       <form id="lesson">
         <fieldset id="picker">
           <legend>Who are you teaching?</legend>
@@ -36,9 +43,17 @@
         <fieldset id="topic-picker">
           <legend>What are you teaching?</legend>
           <div id="topics"></div>
+          <label id="own-label" for="own">Or teach anything else</label>
+          <div id="own-row">
+            <input id="own" type="text" maxlength="80" autocomplete="off" placeholder="Phishing, chai, cricket...">
+            <button id="build" type="button">Build it</button>
+          </div>
+          <p id="own-status" role="status"></p>
         </fieldset>
 
         <p id="topic-prompt">Loading the lesson...</p>
+        <p id="in-english" hidden></p>
+        <p id="so-far" hidden></p>
         <div id="voice" hidden>
           <button id="record" type="button">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -47,22 +62,36 @@
           <span id="timer">Up to 30 seconds</span>
         </div>
         <p id="voice-status" role="status"></p>
-        <label for="explanation">Your explanation</label>
+        <label id="words-label" for="explanation">Your explanation</label>
         <textarea id="explanation" rows="6" maxlength="1500"
           placeholder="Talk or type. English, Hindi, Gujarati or a mix, in English letters."></textarea>
         <button id="restore" type="button" hidden>Bring back my old text</button>
         <button id="teach" type="submit" disabled>Teach it</button>
+        <button id="skip" type="button" hidden>Skip to the new situation</button>
+        <button id="back" type="button" hidden>Go back and change my explanation</button>
         <p id="status" role="status"></p>
       </form>
 
       <section id="notes" aria-labelledby="notes-title" hidden>
         <h2 id="notes-title">What it understood</h2>
         <ul id="results"></ul>
-        <p class="caveat">An AI compared your words with a checklist from the AWS docs. It can be wrong, so check the quotes.</p>
+        <p class="caveat source"></p>
+      </section>
+
+      <section id="map" aria-labelledby="map-title" hidden>
+        <h2 id="map-title">What came across</h2>
+        <p id="map-count"></p>
+        <div id="maps"></div>
+        <ul id="map-key" aria-label="What the shapes mean"></ul>
+        <div id="map-lists"></div>
+        <p class="caveat">This is what came across in your words today. It does not prove that you have mastered the topic.</p>
+        <p class="caveat source"></p>
+        <button id="again" type="button">Teach something else</button>
       </section>
     </div>
   </main>
   <script src="creatures.js"></script>
+  <script src="map.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

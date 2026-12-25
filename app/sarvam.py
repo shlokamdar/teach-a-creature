@@ -11,6 +11,8 @@ from dotenv import load_dotenv
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
+from app import limits
+
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 CHAT_MODEL = "sarvam-105b"
@@ -45,6 +47,8 @@ def _friendly(code) -> str:
 def _with_retry(fn):
     """Try once, wait a moment, then try once more if the failure looks temporary."""
     for attempt in (1, 2):
+        if not limits.call_allowed():
+            raise SarvamError("The creatures have learned enough for one day. Please come back tomorrow.")
         try:
             return fn()
         except ApiError as err:
@@ -125,6 +129,27 @@ def to_native_script(text: str, code: str) -> str:
         spoken_form_numerals_language="english",
     ))
     return reply.transliterated_text.strip() or text
+
+
+def translate(text: str, code: str) -> str:
+    """Plain English into everyday Hindi or Gujarati, in English letters.
+
+    Only for situations the AI wrote. The creatures' own lines are written by hand, because a
+    translation once turned "Quack" into "nonsense".
+    """
+    reply = _with_retry(lambda: client().text.translate(
+        input=text[:1000],
+        source_language_code="en-IN",
+        target_language_code=CODES[code],
+        model="mayura:v1",
+        mode="code-mixed",
+        output_script="roman",
+        numerals_format="international",
+    ))
+    result = reply.translated_text.strip()
+    if not result or INDIC_LETTERS.search(result):
+        raise SarvamError("The translation came back in the wrong script.")
+    return result
 
 
 def speak(text: str, code: str, speaker: str, pitch: float, pace: float) -> bytes:

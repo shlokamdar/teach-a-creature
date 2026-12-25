@@ -3,10 +3,14 @@
     "id": "sg-vs-nacl",
     "title": "Security groups vs network ACLs",
     "prompt": "Explain how security groups and network ACLs protect a server in AWS. What happens when the server replies to a request?",
+    "sides": ["Security group", "Network ACL"],
     "points": [
       {
         "id": "sg_memory",
         "label": "Does a security group remember connections?",
+        "short": "Remembering connections",
+        "name": "a security group's memory",
+        "side": "a",
         "fact": "Security groups are stateful. They remember a connection they have allowed.",
         "misconception": "Security groups are stateless.",
         "giveaways": ["stateful", "stateless"],
@@ -15,6 +19,9 @@
       {
         "id": "sg_reply",
         "label": "Getting a reply past a security group",
+        "short": "Replies going out",
+        "name": "replies through a security group",
+        "side": "a",
         "fact": "When a security group allows a request in, the reply is allowed out automatically. No outbound rule is needed for that reply.",
         "misconception": "You must add an outbound rule to a security group so that replies can leave.",
         "giveaways": ["automatic", "automatically", "stateful", "stateless"],
@@ -23,6 +30,9 @@
       {
         "id": "nacl_reply",
         "label": "Getting a reply past a network ACL",
+        "short": "Replies going out",
+        "name": "replies through a network ACL",
+        "side": "b",
         "fact": "Network ACLs are stateless. Return traffic must be allowed explicitly by a rule.",
         "misconception": "Network ACLs are stateful, or they let replies through automatically.",
         "giveaways": ["stateful", "stateless", "explicit", "explicitly"],
@@ -31,6 +41,9 @@
       {
         "id": "level",
         "label": "What each one protects",
+        "short": "What it protects",
+        "name": "what each one protects",
+        "side": "both",
         "fact": "Security groups work at the instance level. Network ACLs work at the subnet level.",
         "misconception": "Security groups protect a whole subnet, or network ACLs are attached to a single instance.",
         "giveaways": ["instance level", "subnet level"],
@@ -39,6 +52,9 @@
       {
         "id": "rule_type",
         "label": "Allow rules and deny rules",
+        "short": "Allow and deny rules",
+        "name": "allow and deny rules",
+        "side": "both",
         "fact": "Security groups support allow rules only. Network ACLs support both allow and deny rules.",
         "misconception": "You can write a deny rule in a security group.",
         "giveaways": ["allow rules only", "only allow", "deny rule", "deny rules"],
@@ -46,7 +62,11 @@
       }
     ],
     "scenario": {
-      "text": "Your web server has a security group that allows HTTPS in. Its subnet has a brand new custom network ACL, and the only rule you added allows HTTPS in. Users say the site times out. What is blocking them, and what would you change?",
+      "text": {
+        "en": "Your web server has a security group that allows HTTPS in. Its subnet has a brand new custom network ACL, and the only rule you added allows HTTPS in. Users say the site times out. What is blocking them, and what would you change?",
+        "hi": "Tumhare web server ka security group HTTPS ko andar aane deta hai. Uske subnet par ek bilkul naya custom network ACL hai, aur tumne usmein sirf ek rule daala hai, jo HTTPS ko andar aane deta hai. Users ke liye site time out ho rahi hai. Unhe kaun rok raha hai, aur tum kya badloge?",
+        "gu": "Tamara web server nu security group HTTPS ne andar aavva de chhe. Ena subnet par ek navu custom network ACL chhe, ane tame ema khali ek rule nakhyo chhe, je HTTPS ne andar aavva de chhe. Users mate site time out thay chhe. Emne kon roke chhe, ane tame shu badalsho?"
+      },
       "points": [
         {
           "id": "sc_cause",
@@ -59,6 +79,7 @@
           "id": "sc_fix",
           "label": "What you would change",
           "fact": "Add an outbound allow rule to the network ACL for the reply traffic. Naming the ephemeral ports is a bonus, not required.",
+          "learn": "Add an outbound allow rule to the network ACL for the reply traffic, which goes out on the ephemeral ports.",
           "misconception": "Add an outbound rule to the security group, or add another inbound rule.",
           "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html"]
         }
@@ -69,10 +90,14 @@
     "id": "multiaz-vs-replica",
     "title": "RDS Multi-AZ vs read replicas",
     "prompt": "Explain the difference between an RDS Multi-AZ deployment with one standby and a read replica. When would you use each one?",
+    "sides": ["Multi-AZ standby", "Read replica"],
     "points": [
       {
         "id": "maz_purpose",
         "label": "What Multi-AZ is for",
+        "short": "What it is for",
+        "name": "the job of Multi-AZ",
+        "side": "a",
         "fact": "Multi-AZ with one standby is for high availability. It keeps the database available if the primary or its Availability Zone fails.",
         "misconception": "Multi-AZ with one standby is for making the database faster or handling more reads.",
         "giveaways": ["availability", "high availability", "failover"],
@@ -81,6 +106,9 @@
       {
         "id": "rr_purpose",
         "label": "What a read replica is for",
+        "short": "What it is for",
+        "name": "the job of a read replica",
+        "side": "b",
         "fact": "A read replica is a read-only copy. It takes read queries off the primary so the system can handle more reads.",
         "misconception": "A read replica accepts writes, or it is for increasing write capacity.",
         "giveaways": ["read-only", "more reads", "read traffic", "read queries"],
@@ -89,6 +117,9 @@
       {
         "id": "standby_reads",
         "label": "Can the single standby answer queries?",
+        "short": "Answering queries",
+        "name": "queries on the standby",
+        "side": "a",
         "fact": "With one standby, the standby cannot serve read traffic. It is only there for failover.",
         "misconception": "The app can send read queries to the standby.",
         "giveaways": ["cannot serve", "can't serve", "failover", "read traffic"],
@@ -97,6 +128,9 @@
       {
         "id": "replication",
         "label": "How data is copied to each one",
+        "short": "How data gets copied",
+        "name": "copying data to each one",
+        "side": "both",
         "fact": "Data is copied to the Multi-AZ standby synchronously. Data is copied to a read replica asynchronously, so a replica can be slightly behind.",
         "misconception": "A read replica is always perfectly up to date, or the standby is updated asynchronously.",
         "giveaways": ["synchronous", "asynchronous", "synchronously", "asynchronously", "behind", "lag"],
@@ -105,6 +139,9 @@
       {
         "id": "takeover",
         "label": "What happens when the primary fails",
+        "short": "When the primary fails",
+        "name": "a primary failure",
+        "side": "both",
         "fact": "RDS fails over to the Multi-AZ standby automatically. A read replica does not take over by itself. It has to be promoted to a standalone database.",
         "misconception": "A read replica takes over automatically when the primary fails.",
         "giveaways": ["promote", "promoted", "promotion", "automatic", "automatically"],
@@ -112,7 +149,11 @@
       }
     ],
     "scenario": {
-      "text": "A shopping app runs on one RDS database. Heavy sales reports slow it down every afternoon, and last month an Availability Zone problem took it offline for an hour. A teammate says: turn on Multi-AZ with one standby, that fixes both. What do you tell them?",
+      "text": {
+        "en": "A shopping app runs on one RDS database. Heavy sales reports slow it down every afternoon, and last month an Availability Zone problem took it offline for an hour. A teammate says: turn on Multi-AZ with one standby, that fixes both. What do you tell them?",
+        "hi": "Ek shopping app ek RDS database par chalti hai. Roz dopahar ko bhaari sales reports use slow kar dete hain, aur pichhle mahine ek Availability Zone ki problem se app ek ghante tak band rahi. Ek teammate kehta hai: ek standby ke saath Multi-AZ on kar do, dono problem theek ho jaayengi. Tum use kya kahoge?",
+        "gu": "Ek shopping app ek RDS database par chale chhe. Roj bapore moti sales reports ene slow kari de chhe, ane gaya mahine ek Availability Zone ni problem thi app ek kalak bandh rahi. Ek teammate kahe chhe: ek standby sathe Multi-AZ chalu kari do, banne problem solve thai jashe. Tame ene shu kahesho?"
+      },
       "points": [
         {
           "id": "sc_outage",
@@ -135,10 +176,14 @@
     "id": "roles-vs-keys",
     "title": "IAM roles vs access keys",
     "prompt": "An app on an EC2 instance needs to read files from S3. Explain how an access key and an IAM role would each give it permission, and which one you would pick.",
+    "sides": ["IAM role", "Access key"],
     "points": [
       {
         "id": "key_lifetime",
         "label": "How long an access key lasts",
+        "short": "How long it lasts",
+        "name": "the life of an access key",
+        "side": "b",
         "fact": "An IAM user's access key is a long-term credential. It does not expire by itself. It works until someone deactivates or deletes it.",
         "misconception": "An access key expires by itself after a short time.",
         "giveaways": ["long-term", "deactivate", "deactivates", "deactivated"],
@@ -147,6 +192,9 @@
       {
         "id": "role_lifetime",
         "label": "How long a role's credentials last",
+        "short": "How long it lasts",
+        "name": "the life of role credentials",
+        "side": "a",
         "fact": "A role gives temporary credentials that expire. On EC2 they are refreshed automatically before they expire.",
         "misconception": "A role gives a permanent key or password.",
         "giveaways": ["temporary", "refreshed", "refresh", "short-lived"],
@@ -155,6 +203,9 @@
       {
         "id": "storage",
         "label": "What has to be stored on the server",
+        "short": "What you store",
+        "name": "secrets on the server",
+        "side": "a",
         "fact": "With a role, no long-term key has to be stored in the code or on the server.",
         "misconception": "You still have to put an access key in the code or on the server when you use a role.",
         "giveaways": ["no key", "no access key", "temporary"],
@@ -163,7 +214,11 @@
       {
         "id": "attach",
         "label": "How the instance gets a role",
+        "short": "Where it goes",
+        "name": "giving the instance a role",
+        "side": "a",
         "fact": "The role is attached to the EC2 instance, and apps on that instance use the role's credentials. Naming the instance profile is a bonus, not required.",
+        "learn": "The role is attached to the EC2 instance through an instance profile. Apps on that instance use the role's credentials.",
         "misconception": "The role is attached to the S3 bucket, or someone logs in to the server as the role.",
         "giveaways": ["instance profile", "attached to the ec2", "attach it to the ec2"],
         "sources": ["https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"]
@@ -171,6 +226,9 @@
       {
         "id": "choice",
         "label": "Which one to pick here",
+        "short": "Which one to pick",
+        "name": "picking one for this app",
+        "side": "both",
         "fact": "For an app on EC2, an IAM role is the recommended choice over access keys.",
         "misconception": "An access key is the better or safer choice for an app on EC2.",
         "giveaways": ["recommended", "recommends"],
@@ -178,12 +236,17 @@
       }
     ],
     "scenario": {
-      "text": "A teammate put an IAM user's access key in the code of an app that runs on EC2 and reads from S3. The code was just pushed to a public GitHub repo. They deleted the file a minute later and say it is fine now. What do you do right away, and what do you change so it cannot happen again?",
+      "text": {
+        "en": "A teammate put an IAM user's access key in the code of an app that runs on EC2 and reads from S3. The code was just pushed to a public GitHub repo. They deleted the file a minute later and say it is fine now. What do you do right away, and what do you change so it cannot happen again?",
+        "hi": "Ek teammate ne ek IAM user ki access key app ke code mein daal di. App EC2 par chalti hai aur S3 se files padhti hai. Code abhi ek public GitHub repo par push ho gaya. Usne ek minute baad file delete kar di, aur kehta hai ki ab sab theek hai. Tum turant kya karoge, aur kya badloge taaki yeh phir na ho?",
+        "gu": "Ek teammate e ek IAM user ni access key app na code ma nakhi didhi. App EC2 par chale chhe, ane S3 mathi files read kare chhe. Code hamna j ek public GitHub repo par push thai gayo. Ene ek minute pachhi file delete kari didhi, ane kahe chhe ke have badhu barabar chhe. Tame tarat shu karsho, ane shu badalsho jethi aavu fari na thay?"
+      },
       "points": [
         {
           "id": "sc_now",
           "label": "What you do right away",
           "fact": "Deactivate the exposed access key right away, because it keeps working until then. Deleting or replacing the key also counts. Deleting the file is not enough.",
+          "learn": "Deactivate the exposed access key right away, because it keeps working until then. Deleting the file is not enough.",
           "misconception": "Deleting the file or making the repo private is enough.",
           "sources": ["https://aws.amazon.com/blogs/security/what-to-do-if-you-inadvertently-expose-an-aws-access-key"]
         },

@@ -1,0 +1,232 @@
+{
+  "duck": {
+    "got_it": [
+      {
+        "en": "Ah, that step fits now.",
+        "hi": "Haan, ab yeh step fit ho gaya.",
+        "gu": "Ha, have aa step barabar besi gayu."
+      },
+      {
+        "en": "Yes, that one floats.",
+        "hi": "Haan, yeh baat jam gayi.",
+        "gu": "Ha, aa vaat besi gai."
+      },
+      {
+        "en": "Good, I can follow that now.",
+        "hi": "Theek hai, ab main samajh gayi.",
+        "gu": "Barabar, have hu samji gai."
+      }
+    ],
+    "stuck": [
+      {
+        "en": "That step is still a bit wobbly for me. We will look at it at the end.",
+        "hi": "Yeh step abhi bhi thoda kaccha hai. Isko end mein dekhenge.",
+        "gu": "Aa step haji thodu kachu chhe. Ene chhelle joishu."
+      },
+      {
+        "en": "I am still stuck on that one. Let's keep going.",
+        "hi": "Is baat par main abhi bhi atki hoon. Chalo, aage badhte hain.",
+        "gu": "Aa vaat par hu haji atki chhu. Chalo, aagal vadhie."
+      }
+    ],
+    "lead": {
+      "en": "Now a new situation. Read it, then walk me through it.",
+      "hi": "Ab ek nayi situation. Padho, phir mujhe step by step samjhao.",
+      "gu": "Have ek navi situation. Vancho, ane pachhi mane step by step samjavo."
+    },
+    "solved": {
+      "en": "You used it on a real problem, step by step. Lovely.",
+      "hi": "Tumne ise ek real problem par use kiya, step by step. Bahut badhiya!",
+      "gu": "Tame aa ek real problem par use karyu, step by step. Bahu saras!"
+    },
+    "revise": {
+      "en": "Some steps still need work. Your map shows which ones.",
+      "hi": "Kuch steps par abhi kaam baaki hai. Kaunse, yeh tumhare map mein hai.",
+      "gu": "Thoda steps par haji kaam baki chhe. Kaya, e tamara map ma chhe."
+    }
+  },
+  "alien": {
+    "got_it": [
+      {
+        "en": "Oh! My brain just grew a little.",
+        "hi": "Oh! Mera dimaag thoda bada ho gaya.",
+        "gu": "Oh! Maru magaj thodu motu thai gayu."
+      },
+      {
+        "en": "Wonderful. I am writing that down.",
+        "hi": "Waah! Yeh main likh leti hoon.",
+        "gu": "Vaah! Aa hu lakhi lau chhu."
+      },
+      {
+        "en": "I see! Humans are clever.",
+        "hi": "Achha! Insaan toh bade smart hain.",
+        "gu": "Achha! Manaso to bahu smart chhe."
+      }
+    ],
+    "stuck": [
+      {
+        "en": "I am still confused. I will mark it on your map.",
+        "hi": "Main abhi bhi confuse hoon. Yeh tumhare map par likh rahi hoon.",
+        "gu": "Hu haji confuse chhu. Aa tamara map par lakhi lau chhu."
+      },
+      {
+        "en": "That part still sounds strange to me. Let's move on.",
+        "hi": "Yeh baat mujhe abhi bhi ajeeb lag rahi hai. Aage chalte hain.",
+        "gu": "Aa vaat mane haji ajib laage chhe. Aagal chalie."
+      }
+    ],
+    "lead": {
+      "en": "Here is a new situation from your planet. What would you do?",
+      "hi": "Yeh tumhare planet ki ek nayi situation hai. Tum kya karoge?",
+      "gu": "Aa tamara planet ni ek navi situation chhe. Tame shu karsho?"
+    },
+    "solved": {
+      "en": "It works in new places too! My planet will love this.",
+      "hi": "Yeh toh nayi jagah par bhi kaam karta hai! Mere planet par sab khush honge.",
+      "gu": "Aa to navi jagyae pan chale chhe! Mara planet par badha khush thashe."
+    },
+    "revise": {
+      "en": "A few things are still foggy. Look at your map.",
+      "hi": "Kuch cheezein abhi bhi saaf nahi hain. Apna map dekho.",
+      "gu": "Thodi vastuo haji clear nathi. Tamaro map juo."
+    }
+  },
+  "goose": {
+    "got_it": [
+      {
+        "en": "Fine. I believe you now.",
+        "hi": "Theek hai. Ab main maan gayi.",
+        "gu": "Thik chhe. Have hu mani gai."
+      },
+      {
+        "en": "Hmph. That one holds.",
+        "hi": "Theek hai, yeh baat pakki hai.",
+        "gu": "Thik chhe, aa vaat paki."
+      },
+      {
+        "en": "All right, you win that point.",
+        "hi": "Chalo, yeh point tumhara.",
+        "gu": "Chalo, aa point tamaro."
+      }
+    ],
+    "stuck": [
+      {
+        "en": "I am not convinced yet. It goes on your map.",
+        "hi": "Mujhe abhi bhi yakeen nahi hua. Yeh tumhare map par jaayega.",
+        "gu": "Mane haji khatri nathi thai. Aa tamara map par jashe."
+      },
+      {
+        "en": "Not good enough yet. Next one.",
+        "hi": "Abhi baat nahi bani. Agla sawaal.",
+        "gu": "Haji vaat bani nahi. Bijo sawaal."
+      }
+    ],
+    "lead": {
+      "en": "But does it hold up in real life? Here is a new situation.",
+      "hi": "Par kya yeh sach mein chalega? Yeh lo, ek nayi situation.",
+      "gu": "Pan aa sache chalshe? Aa lo, ek navi situation."
+    },
+    "solved": {
+      "en": "I tried to catch you out, and I could not. Well played.",
+      "hi": "Maine tumhe pakadne ki bahut koshish ki, par tum bach gaye. Badhiya!",
+      "gu": "Me tamne pakadvani bahu koshish kari, pan tame bachi gaya. Saras!"
+    },
+    "revise": {
+      "en": "I found some weak spots. They are on your map.",
+      "hi": "Mujhe kuch kamzor jagah mili hain. Sab tumhare map par hain.",
+      "gu": "Mane thodi nabli jagya mali chhe. E badhi tamara map par chhe."
+    }
+  },
+  "sloth": {
+    "got_it": [
+      {
+        "en": "Ahh. Now I see.",
+        "hi": "Aah. Ab samjha.",
+        "gu": "Aah. Have samjayu."
+      },
+      {
+        "en": "Good. Very clear.",
+        "hi": "Achha. Bilkul saaf.",
+        "gu": "Saras. Ekdam clear."
+      },
+      {
+        "en": "Nice. That was easy to follow.",
+        "hi": "Badhiya. Aaram se samajh aa gaya.",
+        "gu": "Vaah. Shantithi samjai gayu."
+      }
+    ],
+    "stuck": [
+      {
+        "en": "Hmm. Still not clear. It is on your map.",
+        "hi": "Hmm. Abhi bhi saaf nahi hai. Yeh map par hai.",
+        "gu": "Hmm. Haji clear nathi. E map par chhe."
+      },
+      {
+        "en": "Still foggy. That is okay. Next.",
+        "hi": "Abhi bhi saaf nahi. Koi baat nahi. Aage.",
+        "gu": "Haji clear nathi. Vandho nahi. Aagal."
+      }
+    ],
+    "lead": {
+      "en": "One more thing. A new situation. Take your time.",
+      "hi": "Ek aur baat. Ek nayi situation. Aaram se socho.",
+      "gu": "Haji ek vaat. Ek navi situation. Shantithi vicharo."
+    },
+    "solved": {
+      "en": "You solved it. Slowly, and well.",
+      "hi": "Tumne solve kar liya. Aaram se, aur achhe se.",
+      "gu": "Tame solve kari lidhu. Shantithi, ane saras rite."
+    },
+    "revise": {
+      "en": "Almost. Check your map. No rush.",
+      "hi": "Bas thoda sa baaki hai. Apna map dekho. Koi jaldi nahi.",
+      "gu": "Bas thodu baki chhe. Tamaro map juo. Koi utaval nathi."
+    }
+  },
+  "intern": {
+    "got_it": [
+      {
+        "en": "That makes sense now, thank you!",
+        "hi": "Ab samajh aa gaya, thank you!",
+        "gu": "Have samjai gayu, thank you!"
+      },
+      {
+        "en": "Got it, that goes in my notes!",
+        "hi": "Samajh gayi, yeh notes mein likh rahi hoon!",
+        "gu": "Samjai gayu, aa notes ma lakhi lau chhu!"
+      },
+      {
+        "en": "Oh nice, I can use that!",
+        "hi": "Waah, yeh toh kaam aayega!",
+        "gu": "Vaah, aa to kaam aavshe!"
+      }
+    ],
+    "stuck": [
+      {
+        "en": "I am still a little lost. I will add it to your map.",
+        "hi": "Main abhi bhi thodi confuse hoon. Ise tumhare map par likh deti hoon.",
+        "gu": "Hu haji thodi confuse chhu. Aa tamara map par lakhi dau chhu."
+      },
+      {
+        "en": "I am not sure I got that. I will come back to it.",
+        "hi": "Yeh mujhe theek se samajh nahi aaya. Baad mein phir dekhungi.",
+        "gu": "Aa mane barabar samjayu nahi. Pachhi fari joish."
+      }
+    ],
+    "lead": {
+      "en": "This just came up at work. What should we do?",
+      "hi": "Yeh abhi office mein hua hai. Hum kya karein?",
+      "gu": "Aa hamna j office ma thayu. Aapne shu karie?"
+    },
+    "solved": {
+      "en": "That would really work on our project. Thank you!",
+      "hi": "Yeh hamare project par sach mein chalega. Thank you!",
+      "gu": "Aa aapna project par sache chalshe. Thank you!"
+    },
+    "revise": {
+      "en": "Let's go over a few things again. I put them on your map.",
+      "hi": "Kuch cheezein ek baar phir dekhte hain. Maine unhe tumhare map par likh diya hai.",
+      "gu": "Thodi vastuo fari ek vaar joi laie. Me e tamara map par lakhi didhi chhe."
+    }
+  }
+}

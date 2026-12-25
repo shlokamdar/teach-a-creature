@@ -12,12 +12,6 @@ from app import creatures, engine, language
 
 TOPIC = engine.TOPICS["sg-vs-nacl"]
 QUOTE = "Security groups stateless hote hain"
-HINDI = QUOTE + ", isiliye rule nahi chahiye"
-
-
-def results(evidence=QUOTE, **verdicts):
-    return [{"id": p["id"], "label": p["label"], "verdict": verdicts.get(p["id"], "correct"),
-             "evidence": evidence if verdicts.get(p["id"]) != "missing" else None} for p in TOPIC["points"]]
 
 
 class HandWrittenQuestions(unittest.TestCase):
@@ -38,35 +32,79 @@ class HandWrittenQuestions(unittest.TestCase):
                             self.assertFalse([w for w in point["giveaways"] if w in line.lower()])
 
 
-class Respond(unittest.TestCase):
-    def respond(self, creature, said, **verdicts):
-        return creatures.respond(creature, TOPIC, results(**verdicts), said)
+class Patterns(unittest.TestCase):
+    def test_45_patterns_are_short_fair_and_different(self):
+        self.assertEqual(set(creatures.PATTERNS), set(creatures.CREATURES))
+        for moment in ("doubt", "missing", "again"):
+            for code in ("en", "hi", "gu"):
+                lines = [creatures.PATTERNS[c][moment][code] for c in creatures.CREATURES]
+                self.assertEqual(len(set(lines)), 5)
+                for line in lines:
+                    with self.subTest(line):
+                        self.assertTrue(line.endswith("?") and line.count("?") == 1 and line.isascii())
+                        self.assertEqual("{short}" in line, moment != "doubt")
+                        self.assertNotRegex(line.lower(), r"\b(quack|honk|incorrect|wrong|mistake)\b")
 
-    def test_mistakes_come_before_gaps_for_every_creature(self):
-        self.assertEqual(creatures.pick_target(results(sg_memory="missing", level="misconception"))["id"], "level")
+    def test_a_name_is_shown_plainly_and_never_spoken_as_gujarati(self):
+        topic = {"id": "ai-1", "title": "Phishing", "points": [{"id": "p1", "short": "Be calm, not to hurry"}, {"id": "p2", "short": "VPN"}]}
+        text = creatures.question("goose", topic, topic["points"][0], "gu")
+        self.assertIn("be calm, not to hurry", creatures._line("goose", text, "gu")["text"])
+        self.assertNotRegex(creatures._line("goose", text, "gu")["text"], "[\x02\x03]")
+        with patch("app.sarvam.to_native_script") as convert:
+            self.assertIn("be calm, not to hurry", creatures.for_voice(text, "gu"))  # "be" and "to" are Gujarati words too
+        convert.assert_not_called()
+        self.assertIn("VPN", creatures.question("goose", topic, topic["points"][1], "en"))
+        self.assertIn("One thing left. \x02VPN\x03.", creatures.question("sloth", topic, topic["points"][1], "en"))
+
+
+class Speak(unittest.TestCase):
+    def ask(self, creature, code, second_time=False, **result):
+        gap = {"id": "sg_memory", "verdict": "misconception", "evidence": QUOTE, **result}
+        return creatures.ask(creature, TOPIC, gap, code, second_time).replace("\x02", "").replace("\x03", "")
 
     def test_mistake_is_quoted_back_in_the_learners_language(self):
-        line = self.respond("goose", HINDI, sg_memory="misconception")
         question = creatures.QUESTIONS["sg-vs-nacl"]["sg_memory"]["goose"]["hi"]
-        self.assertEqual(line["text"], f'Toh tumhara kehna hai, "{QUOTE}". {question}')
-        self.assertEqual(line["language"], "hi")
+        self.assertEqual(self.ask("goose", "hi"), f'Toh tumhara kehna hai, "{QUOTE}". {question}')
 
     def test_a_gap_or_a_long_quote_is_just_asked_about(self):
         question = creatures.QUESTIONS["sg-vs-nacl"]["sg_memory"]["duck"]["en"]
-        self.assertEqual(self.respond("duck", "Groups work.", sg_memory="missing")["text"], question)
-        long_quote = results(evidence="word " * 20, sg_memory="misconception")
-        self.assertEqual(creatures.respond("duck", TOPIC, long_quote, "Groups work.")["text"], question)
+        self.assertEqual(self.ask("duck", "en", verdict="missing", evidence=None), question)
+        self.assertEqual(self.ask("duck", "en", evidence="word " * 20), question)
+
+    def test_the_second_time_it_asks_differently(self):
+        self.assertEqual(self.ask("sloth", "en", second_time=True),
+                         "A little slower. A security group's memory. One more time?")
 
     def test_done_and_wrong_topic_exist_in_every_language(self):
-        gujarati = "Access key pote expire nathi thati, etle hu role vaparish"
-        for said, code in (("All done here.", "en"), (HINDI, "hi"), (gujarati, "gu")):
+        nothing = [{"id": p["id"], "verdict": "missing", "evidence": None} for p in TOPIC["points"]]
+        for code in ("en", "hi", "gu"):
             for creature in creatures.CREATURES:
-                self.assertEqual(self.respond(creature, said)["text"], creatures.CREATURES[creature]["done"][code])
-            line = self.respond("sloth", said, **{p["id"]: "missing" for p in TOPIC["points"]})
-            self.assertIn(TOPIC["title"], line["text"])
+                done = creatures.first_line(creature, TOPIC, nothing, None, code)["text"]
+                self.assertTrue(done.startswith(creatures.CREATURES[creature]["done"][code]))
+                self.assertIn(TOPIC["title"], creatures.first_line(creature, TOPIC, nothing, nothing[0], code)["text"])
+
+
+class Reactions(unittest.TestCase):
+    def test_every_creature_reacts_in_its_own_words_and_every_language(self):
+        self.assertEqual(set(creatures.REACTIONS), set(creatures.CREATURES))
+        for moment in ("got_it", "stuck", "lead", "solved", "revise"):
+            for code in ("en", "hi", "gu"):
+                options = [creatures.REACTIONS[c][moment] for c in creatures.CREATURES]
+                lines = [o[code] for option in options for o in (option if isinstance(option, list) else [option])]
+                self.assertEqual(len(set(lines)), len(lines))
+                self.assertEqual(len(lines), {"got_it": 15, "stuck": 10}.get(moment, 5))
+                for line in lines:
+                    with self.subTest(line):
+                        self.assertTrue(line.isascii() and len(line.split()) <= 20)
+                        self.assertNotRegex(line.lower(), r"\b(quack|honk|wrong|mistake|master)")
 
 
 class Languages(unittest.TestCase):
+    def test_a_very_short_answer_keeps_the_language(self):
+        self.assertEqual(language.detect("Network ACL.", "gu"), "gu")
+        self.assertEqual(language.detect("Network ACL."), "en")
+        self.assertEqual(language.detect("It keeps working until someone deletes the key.", "gu"), "en")
+
     def test_every_test_case_is_recognised(self):
         cases = json.loads((Path(__file__).parent / "cases.json").read_text(encoding="utf-8"))
         hindi = {"sg-mixed", "sg-spoken", "rds-mixed", "rds-incomplete", "rds-spoken", "iam-incomplete", "iam-wrong-2"}
@@ -90,6 +128,10 @@ class Voices(unittest.TestCase):
         lines = [q["gu"] for topic in creatures.QUESTIONS.values() for point in topic.values() for q in point.values()]
         for creature in creatures.CREATURES.values():
             lines += [creature["done"]["gu"], creature["quote"]["gu"].format("")]
+        for creature in creatures.REACTIONS.values():
+            for option in creature.values():
+                lines += [o["gu"] for o in (option if isinstance(option, list) else [option])]
+        lines += [m["gu"].replace("{short}", "") for creature in creatures.PATTERNS.values() for m in creature.values()]
         lines += [creatures.WRONG_TOPIC["gu"].format(topic["title"]) for topic in engine.TOPICS.values()]
         for line in lines:
             with self.subTest(line):

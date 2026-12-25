@@ -5,9 +5,12 @@ verdict. Second opinion: if a quote is not really in the learner's words, anothe
 reads the explanation part by part, and only the doubtful points take its answer.
 
 We picked this pair by measuring it. See tests/run_eval.py and the results files.
+
+The same two passes also judge the learner's answer to the creature and the new situation.
 """
 import json
 import re
+from collections import OrderedDict
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -60,17 +63,35 @@ Rules:
 - Do not guess what the learner probably knows. Only count what they said."""
 
 
-def public_topics() -> list:
+# Lessons that Sarvam wrote while the server is running. They are gone after a restart.
+_made = OrderedDict()
+
+
+def add_topic(topic: dict) -> dict:
+    _made[topic["id"]] = topic
+    while len(_made) > 200:
+        _made.popitem(last=False)
+    return topic
+
+
+def find_topic(topic_id: str):
+    return TOPICS.get(topic_id) or _made.get(topic_id)
+
+
+def public(topic: dict) -> dict:
     """What the browser may see. Facts stay on the server so the answers do not leak."""
-    return [
-        {
-            "id": t["id"],
-            "title": t["title"],
-            "prompt": t["prompt"],
-            "points": [{"id": p["id"], "label": p["label"]} for p in t["points"]],
-        }
-        for t in TOPICS.values()
-    ]
+    return {
+        "id": topic["id"],
+        "title": topic["title"],
+        "prompt": topic["prompt"],
+        "sides": topic["sides"],
+        "made_by_ai": topic.get("made_by_ai", False),
+        "points": [{k: p[k] for k in ("id", "label", "short", "side")} for p in topic["points"]],
+    }
+
+
+def public_topics() -> list:
+    return [public(topic) for topic in TOPICS.values()]
 
 
 def _object(properties: dict) -> dict:
@@ -86,6 +107,21 @@ def _checklist(points: list) -> str:
     return "Checklist:\n" + "\n".join(
         f"- {p['id']}\n  fact: {p['fact']}\n  common mistake: {p['misconception']}" for p in points
     )
+
+
+def _asked(question: str, mistakes: dict = None) -> str:
+    """What the judge needs besides the answer: the question, and mistakes that are still open."""
+    if not question:
+        return ""
+    text = (f"<question>{question}</question>\nThe learner is answering this question. Use it only to understand "
+            "the answer. It is not the learner's words, so never quote it.\n\n")
+    if mistakes:  # otherwise a new example of the same mistake can look like a right answer
+        listed = "\n".join(f"- {point_id}: {words}" for point_id, words in mistakes.items())
+        text += (f"<earlier>\n{listed}\n</earlier>\nThese are mistakes the learner made before, by checklist id. Judge "
+                 "one of these ids as \"correct\" only if the new answer clearly puts that exact mistake right. An "
+                 "example that still fits the mistake, or a true remark about something else, does not put it right. "
+                 "Never quote the earlier words.\n\n")
+    return text
 
 
 def find_evidence(quote: str, explanation: str):
@@ -126,7 +162,7 @@ def _checked(item, explanation: str) -> dict:
     return {"verdict": verdict, "evidence": evidence}
 
 
-def judge_together(points: list, explanation: str) -> dict:
+def judge_together(points: list, explanation: str, context: str = "") -> dict:
     """One call that judges the whole checklist."""
     verdict = _object({
         "verdict": {"type": "string", "enum": list(MODEL_VERDICTS)},
@@ -134,7 +170,7 @@ def judge_together(points: list, explanation: str) -> dict:
     })
     raw = sarvam.chat_json(
         TOGETHER,
-        f"{_checklist(points)}\n\n<explanation>{explanation}</explanation>",
+        f"{_checklist(points)}\n\n{context}<explanation>{explanation}</explanation>",
         _object({p["id"]: verdict for p in points}),
         "assessment",
     )
@@ -155,7 +191,7 @@ def split_parts(explanation: str) -> list:
     return parts[:19] + ([" ".join(parts[19:])] if len(parts) > 19 else [])
 
 
-def judge_by_sentence(points: list, explanation: str) -> dict:
+def judge_by_sentence(points: list, explanation: str, context: str = "") -> dict:
     """One call that reads the learner part by part, then we add up the points here."""
     parts = split_parts(explanation)
     ids = [p["id"] for p in points]
@@ -163,7 +199,7 @@ def judge_by_sentence(points: list, explanation: str) -> dict:
     numbered = "\n".join(f"{n}. {part}" for n, part in enumerate(parts, 1))
     raw = sarvam.chat_json(
         BY_SENTENCE,
-        f"{_checklist(points)}\n\n<explanation>\n{numbered}\n</explanation>",
+        f"{_checklist(points)}\n\n{context}<explanation>\n{numbered}\n</explanation>",
         _object({
             str(n): _object({"meaning": {"type": "string"}, "agrees_with": id_list, "conflicts_with": id_list})
             for n in range(1, len(parts) + 1)
@@ -190,19 +226,52 @@ def judge_by_sentence(points: list, explanation: str) -> dict:
     return results
 
 
-def assess(topic_id: str, explanation: str) -> dict:
-    points = TOPICS[topic_id]["points"]
-    judged = judge_together(points, explanation)
+def _judge(points: list, words: str, context: str = "") -> list:
+    judged = judge_together(points, words, context)
 
     doubtful = [i for i, result in judged.items() if result["verdict"] == "unclear"]
     if doubtful:
         try:
-            second = judge_by_sentence(points, explanation)
+            second = judge_by_sentence(points, words, context)
             judged.update({i: second[i] for i in doubtful})
         except sarvam.SarvamError:
             pass  # "not sure" is still an honest answer
 
-    return {
-        "topic": topic_id,
-        "results": [{"id": p["id"], "label": p["label"], **judged[p["id"]]} for p in points],
-    }
+    return [{"id": p["id"], "label": p["label"], **judged[p["id"]]} for p in points]
+
+
+def assess(topic_id: str, explanation: str) -> dict:
+    """The learner's first explanation, against the whole checklist."""
+    return {"topic": topic_id, "results": _judge(find_topic(topic_id)["points"], explanation)}
+
+
+FEWEST_WORDS = 4
+
+
+def assess_answer(topic_id: str, asked: str, question: str, answer: str, mistakes: dict = None) -> dict:
+    """The learner's answer to one question. A longer answer can also settle other points.
+
+    mistakes: {idea id: the learner's words} for every mistake that is still open.
+    """
+    results = _judge(find_topic(topic_id)["points"], answer, _asked(question, mistakes))
+    for result in results:
+        # A quote of two or three words can answer the question, but not something nobody asked.
+        if result["id"] != asked and len((result["evidence"] or "").split()) < FEWEST_WORDS:
+            result.update(verdict="missing", evidence=None)
+    return {"topic": topic_id, "results": results}
+
+
+def assess_scenario(topic_id: str, answer: str) -> dict:
+    """Can the learner use the idea in a situation they have not seen before?"""
+    scenario = find_topic(topic_id)["scenario"]
+    return {"topic": topic_id, "results": _judge(scenario["points"], answer, _asked(scenario["text"]["en"]))}
+
+
+def revision(topic_id: str) -> dict:
+    """The facts and where to read them. Only sent once the learner has finished.
+
+    "learn" is the learner's version of a fact that also holds notes for the judge.
+    """
+    topic = find_topic(topic_id)
+    return {p["id"]: {"fact": p.get("learn", p["fact"]), "sources": p["sources"]}
+            for p in topic["points"] + topic["scenario"]["points"]}

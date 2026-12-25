@@ -24,8 +24,8 @@ SMALL_WORDS = {
 SMALL_WORDS = {code: set(words.split()) for code, words in SMALL_WORDS.items()}
 
 
-def detect(text: str) -> str:
-    """Return "en", "hi" or "gu"."""
+def detect(text: str, before: str = "en") -> str:
+    """Return "en", "hi" or "gu". A very short answer keeps the language used before it."""
     if re.search(r"[\u0A80-\u0AFF]", text):
         return "gu"
     if re.search(r"[\u0900-\u097F]", text):
@@ -33,7 +33,9 @@ def detect(text: str) -> str:
     words = re.findall(r"[a-z]+", text.lower())
     hits = {code: sum(word in small for word in words) for code, small in SMALL_WORDS.items()}
     best = max(hits, key=hits.get)
-    return best if hits[best] >= 2 and hits[best] >= len(words) * 0.12 else "en"
+    if hits[best] >= 2 and hits[best] >= len(words) * 0.12:
+        return best
+    return before if len(words) < 8 else "en"
 
 
 def gujarati_script(text: str):

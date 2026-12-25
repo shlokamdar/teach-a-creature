@@ -7,6 +7,15 @@ const VERDICTS = {
   unclear: "Not sure",
 };
 
+// What the form says at each stage. The creature's bubble carries the question itself.
+const STAGES = {
+  teach: { label: "Your explanation", send: "Teach it", record: "Explain out loud", wait: "Thinking about what you said..." },
+  answer: { label: "Your answer", send: "Answer", record: "Answer out loud", wait: "Thinking about your answer..." },
+  apply: { label: "What you would do", send: "Show my map", record: "Answer out loud", wait: "Trying your idea on the new situation..." },
+};
+
+let stage = "teach";
+let lesson = null; // what the server last said about this lesson, plus the text we started from
 let topic = null;
 let creature = null;
 let wrongTopic = false; // nothing matched, so keep the text when the topic changes
@@ -24,9 +33,9 @@ async function api(path, options) {
   return data;
 }
 
-// Voice messages sit next to the mic button, the rest next to "Teach it".
+// Voice messages sit next to the mic button, the rest next to the send button.
 function say(message, isError = false, place = "status") {
-  $("status").textContent = $("voice-status").textContent = "";
+  $("status").textContent = $("voice-status").textContent = $("own-status").textContent = "";
   $(place).className = isError ? "error" : "";
   $(place).textContent = message;
 }
@@ -103,51 +112,177 @@ $("hear").addEventListener("click", () => (player.paused ? speak() : player.paus
 
 // ---- Choosing ----
 
+function enter(next) {
+  stage = next;
+  const words = STAGES[next];
+  for (const step of $("steps").children) {
+    if (step.dataset.stage === next) step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+  }
+  $("picker").hidden = $("topic-picker").hidden = next !== "teach";
+  $("lesson").hidden = next === "map";
+  $("map").hidden = next !== "map";
+  $("notes").hidden = next !== "answer"; // no hints during the new situation
+  $("back").hidden = $("skip").hidden = $("so-far").hidden = next !== "answer";
+  $("restore").hidden = $("in-english").hidden = true;
+  if (!words) return;
+  $("words-label").textContent = words.label;
+  $("teach").textContent = words.send;
+  $("record-label").textContent = words.record;
+  const prompt = $("topic-prompt");
+  prompt.className = next;
+  prompt.lang = "en";
+  if (next === "teach") prompt.textContent = topic.prompt;
+  if (next === "answer") {
+    prompt.textContent = `Answer the ${creature.name.toLowerCase()}'s question in your own words.`;
+    if (topic.made_by_ai) prompt.textContent += ` It is about: ${topic.points.find((p) => p.id === lesson.asked).label}`;
+    const enough = lesson.came_across >= lesson.needed;
+    $("so-far").textContent = `Question ${lesson.questions}. ${lesson.came_across} of ${topic.points.length} ideas so far. `
+      + (enough && lesson.open_mistakes ? "One thing still needs another look." : `It needs ${lesson.needed}.`);
+  }
+  if (next === "apply") {
+    prompt.textContent = lesson.situation.text;
+    $("in-english").textContent = `In English: ${lesson.situation.english}`;
+    $("in-english").hidden = !lesson.situation.english;
+    prompt.lang = lesson.situation.language === "en" ? "en" : `${lesson.situation.language}-Latn`;
+  }
+}
+
+function startAgain(text) {
+  $("explanation").value = text;
+  enter("teach");
+  say("");
+  player.pause();
+  showLine(creature.greeting);
+  $("stage").scrollIntoView({ block: "nearest" });
+}
+
 function chooseTopic(next) {
   const text = $("explanation").value;
   if (topic) drafts[topic.id] = wrongTopic ? "" : text;
   topic = next;
-  $("topic-prompt").textContent = topic.prompt;
+  for (const note of document.querySelectorAll(".source")) {
+    note.textContent = topic.made_by_ai
+      ? "Sarvam wrote this lesson and checked it once more. No person has checked it, so look up anything that surprises you. The verdicts can be wrong too, so check the quotes."
+      : "An AI compared your words with a checklist from the AWS docs. It can be wrong, so check the quotes.";
+  }
+  enter("teach");
   $("explanation").value = drafts[topic.id] || (wrongTopic ? text : "");
   wrongTopic = false;
-  $("restore").hidden = true;
   say("");
-  $("notes").hidden = true;
   player.pause();
   if (creature) showLine(creature.greeting);
 }
 
+function addChoice(place, item, choose, fill, checked) {
+  const label = add($(place), "label", "choice", "");
+  const radio = add(label, "input", "", "");
+  radio.type = "radio";
+  radio.name = place;
+  radio.checked = checked;
+  radio.addEventListener("change", () => choose(item));
+  fill(add(label, "span", "", ""), item);
+}
+
 function showChoices(place, items, choose, fill) {
-  items.forEach((item, index) => {
-    const label = add($(place), "label", "choice", "");
-    const radio = add(label, "input", "", "");
-    radio.type = "radio";
-    radio.name = place;
-    radio.checked = index === 0;
-    radio.addEventListener("change", () => choose(item));
-    fill(add(label, "span", "", ""), item);
-  });
+  items.forEach((item, index) => addChoice(place, item, choose, fill, index === 0));
   choose(items[0]);
 }
 
-$("lesson").addEventListener("submit", async (event) => {
-  event.preventDefault();
+const topicName = (box, item) => (box.textContent = item.title);
+
+async function buildLesson() {
   busy(true);
   $("record").disabled = true;
-  say("Thinking about what you said...");
+  player.pause();
+  mood("think");
+  say(`Reading up on "${$("own").value.trim()}" and checking the facts. This takes a little while...`, false, "own-status");
+  try {
+    const made = await api("/api/lesson", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic: $("own").value }),
+    });
+    const old = [...$("topics").querySelectorAll("input")].find((radio) => radio.value === made.id);
+    if (old) old.checked = true;
+    else {
+      addChoice("topics", made, chooseTopic, topicName, true);
+      $("topics").lastChild.firstChild.value = made.id;
+    }
+    chooseTopic(made);
+    $("own").value = "";
+    $("topic-prompt").scrollIntoView({ block: "center" });
+  } catch (error) {
+    say(error.message, true, "own-status");
+  } finally {
+    mood("idle");
+    busy(false);
+    $("record").disabled = false;
+  }
+}
+
+$("build").addEventListener("click", buildLesson);
+$("own").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault(); // Enter builds the lesson, it does not send the explanation
+  buildLesson();
+});
+
+// ---- The lesson: teach, answer, new situation, map ----
+
+const send = (path, body) => api(path, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+// The server decides what comes next: another question, or the new situation.
+function follow(data) {
+  lesson = { ...lesson, ...data };
+  if (data.asked) enter("answer");
+  else if (data.situation) enter("apply");
+  else $("notes").hidden = false; // nothing matched, so stay here and let them switch topic
+  if (stage !== "teach") $("explanation").value = "";
+  return data.line;
+}
+
+const NEXT = {
+  async teach() {
+    const words = $("explanation").value;
+    const data = await send("/api/teach", { topic: topic.id, creature: creature.id, words });
+    lesson = { text: words };
+    wrongTopic = data.results.every((item) => item.verdict === "missing");
+    showResults(data.results);
+    return follow(data);
+  },
+  async answer() {
+    const data = await send("/api/answer", { lesson: lesson.lesson, words: $("explanation").value });
+    showResults(data.results);
+    return follow(data);
+  },
+  async skip() {
+    return follow(await send("/api/skip", { lesson: lesson.lesson }));
+  },
+  async apply() {
+    const data = await send("/api/apply", { lesson: lesson.lesson, words: $("explanation").value });
+    showMap(topic, data);
+    enter("map");
+    $("explanation").value = "";
+    return data.line;
+  },
+};
+
+async function go(step, waiting) {
+  busy(true);
+  $("record").disabled = $("back").disabled = $("skip").disabled = true;
+  say(waiting);
   player.pause();
   mood("think");
   try {
-    const data = await api("/api/assess", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topic: topic.id, creature: creature.id, explanation: $("explanation").value }),
-    });
+    const line = await NEXT[step]();
     say("");
     $("restore").hidden = true;
-    wrongTopic = data.results.every((item) => item.verdict === "missing");
-    showResults(data.results);
-    showLine(data.line.text, data.line.voice, data.line.language);
+    showLine(line.text, line.voice, line.language);
     $("bubble").focus({ preventScroll: true });
     $("stage").scrollIntoView({ block: "nearest" });
   } catch (error) {
@@ -155,9 +290,17 @@ $("lesson").addEventListener("submit", async (event) => {
     say(error.message, true);
   } finally {
     busy(false);
-    $("record").disabled = false;
+    $("record").disabled = $("back").disabled = $("skip").disabled = false;
   }
+}
+
+$("lesson").addEventListener("submit", (event) => {
+  event.preventDefault();
+  go(stage, STAGES[stage].wait);
 });
+$("skip").addEventListener("click", () => go("skip", "Finding a new situation..."));
+$("back").addEventListener("click", () => startAgain(lesson.text));
+$("again").addEventListener("click", () => startAgain(""));
 
 // ---- Voice ----
 
@@ -199,7 +342,7 @@ async function startRecording() {
     stream.getTracks().forEach((track) => track.stop()); // turns the mic light off
     recorder = null;
     $("voice").classList.remove("live");
-    $("record-label").textContent = "Explain out loud";
+    $("record-label").textContent = STAGES[stage].record;
     $("timer").textContent = "Up to 30 seconds";
     if (Date.now() - started < 1000) {
       busy(false);
@@ -236,7 +379,7 @@ async function writeDown(clip) {
     oldText = $("explanation").value;
     $("explanation").value = heard.text;
     $("restore").hidden = !oldText.trim();
-    sayVoice(`${heard.language ? `I heard ${heard.language}. ` : ""}Check the words before you teach it. One small word, like "nahi" or "not", changes everything.`);
+    sayVoice(`${heard.language ? `I heard ${heard.language}. ` : ""}Check the words before you send them. One small word, like "nahi" or "not", changes everything.`);
     $("explanation").focus();
   } catch (error) {
     sayVoice(error.message, true);
@@ -263,7 +406,7 @@ api("/api/content")
       box.innerHTML = drawCreature(item.id);
       add(box, "b", "", item.name);
     });
-    showChoices("topics", topics, chooseTopic, (box, item) => (box.textContent = item.title));
+    showChoices("topics", topics, chooseTopic, topicName);
     $("teach").disabled = false;
   })
   .catch((error) => {

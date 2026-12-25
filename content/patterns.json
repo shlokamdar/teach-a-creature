@@ -1,0 +1,87 @@
+{
+  "duck": {
+    "doubt": {
+      "en": "Let's test that step. Can you walk me through one real example, from start to finish?",
+      "hi": "Chalo, is step ko test karte hain. Ek real example leke shuru se end tak samjhaoge?",
+      "gu": "Chalo, aa step ne test karie. Ek real example laine mane sharuthi chhelle sudhi samjavsho?"
+    },
+    "missing": {
+      "en": "One step is missing for me: {short}. Can you walk me through it?",
+      "hi": "Ek step baaki hai: {short}. Wahan kya hota hai, mujhe samjhaoge?",
+      "gu": "Ek step baki chhe: {short}. Tya shu thay, mane samjavsho?"
+    },
+    "again": {
+      "en": "I got lost at one step: {short}. Can you say that part again?",
+      "hi": "Ek step mujhe samajh nahi aaya: {short}. Woh hissa phir se bataoge?",
+      "gu": "Ek step mane samjayu nahi: {short}. E bhaag fari kahesho?"
+    }
+  },
+  "alien": {
+    "doubt": {
+      "en": "On my planet we test everything first. How could I check that myself?",
+      "hi": "Mere planet par pehle sab kuch check karte hain. Main ise khud kaise check karun?",
+      "gu": "Mara planet par pehla badhu check karie. Hu aa jaate kevi rite check karu?"
+    },
+    "missing": {
+      "en": "I know nothing about this one: {short}. What is it, and why do humans need it?",
+      "hi": "Mujhe iske baare mein kuch nahi pata: {short}. Yeh kya hai, aur insaanon ko kyun chahiye?",
+      "gu": "Mane aana vishe kai khabar nathi: {short}. E shu chhe, ane manasone kem joie?"
+    },
+    "again": {
+      "en": "My translator got confused about {short}. How would you explain it to someone who has never seen it?",
+      "hi": "{short} wali baat mujhe samajh nahi aayi. Jisne yeh kabhi nahi dekha, use kaise samjhaoge?",
+      "gu": "{short} vaali vaat mane samjai nahi. Jene e kyarey joyu nathi, ene kevi rite samjavsho?"
+    }
+  },
+  "goose": {
+    "doubt": {
+      "en": "I am not so sure. Can you think of one case where that breaks?",
+      "hi": "Mujhe abhi yakeen nahi hai. Kya koi aisa case hai jahan yeh na chale?",
+      "gu": "Mane haji khatri nathi. Evo koi case chhe, jema aa na chale?"
+    },
+    "missing": {
+      "en": "You skipped {short}, and I noticed. What about it?",
+      "hi": "Tumne {short} chhod diya, aur maine dekh liya. Uska kya?",
+      "gu": "Tame {short} chhodi didhu, ane me joi lidhu. Enu shu?"
+    },
+    "again": {
+      "en": "You rushed past {short}. Can you say it so clearly that I cannot argue?",
+      "hi": "{short} par tum bahut jaldi nikal gaye. Ek baar phir, theek se samjhaoge?",
+      "gu": "{short} par tame bahu jaldi nikli gaya. Ek vaar fari, barabar samjavsho?"
+    }
+  },
+  "sloth": {
+    "doubt": {
+      "en": "Hmm. Is it always like that?",
+      "hi": "Hmm. Kya hamesha aisa hi hota hai?",
+      "gu": "Hmm. Shu hammesha evu j thay?"
+    },
+    "missing": {
+      "en": "One thing left. {short}. What is it?",
+      "hi": "Ek cheez baaki hai. {short}. Woh kya hai?",
+      "gu": "Ek vastu baki chhe. {short}. E shu chhe?"
+    },
+    "again": {
+      "en": "A little slower. {short}. One more time?",
+      "hi": "Thoda dheere. {short}. Ek baar phir bataoge?",
+      "gu": "Thodu dhire. {short}. Fari ek vaar kahesho?"
+    }
+  },
+  "intern": {
+    "doubt": {
+      "en": "Say my friend tries that today. What would really happen?",
+      "hi": "Maan lo mera dost aaj yahi karta hai. Toh asal mein kya hoga?",
+      "gu": "Dharo ke maro friend aaje aa kare. To sache shu thay?"
+    },
+    "missing": {
+      "en": "My manager will ask me about {short}. What should I say?",
+      "hi": "Manager mujhse {short} ke baare mein poochhenge. Main kya bolun?",
+      "gu": "Manager mane {short} vishe puchhshe. Hu shu kahu?"
+    },
+    "again": {
+      "en": "My notes on {short} are a mess. How would you put it in one line?",
+      "hi": "Main {short} par notes likh rahi hoon, par woh saaf nahi hain. Ek line mein kaise likhun?",
+      "gu": "Hu {short} par notes lakhu chhu, pan barabar nathi. Ek line ma kevi rite lakhu?"
+    }
+  }
+}
