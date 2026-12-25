@@ -1,0 +1,17 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# voice recordings and generated audio never go to GitHub
+samples/*
+!samples/.gitkeep
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# editor / OS
+.vscode/
+.DS_Store
