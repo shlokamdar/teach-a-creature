@@ -8,11 +8,12 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
-from app import engine, lessons, main, sarvam
+from app import creatures, engine, lessons, main, sarvam
 
 
 def draft(**changes):
-    ideas = {i: {"label": f"What is {i}?", "short": f"Idea {i}", "fact": f"{i} fact", "misconception": f"{i} mistake"}
+    ideas = {i: {"label": f"What is {i}?", "short": f"Idea {i}", "fact": f"{i} fact", "misconception": f"{i} mistake",
+                 "probe": f"Is {i} always so?"}
              for i in lessons.IDEAS + lessons.SITUATION}
     return {"suitable": True, "title": "Chai", "prompt": "Explain chai.", "situation": "The milk is gone. What now?",
             **ideas, **changes}
@@ -100,11 +101,11 @@ class WholeLesson(unittest.TestCase):
             self.assertEqual(len(model.sent), 2, "the same topic must not be written twice")
 
             taught = main.teach(main.Explanation(topic=topic["id"], creature="sloth", words="I think chai is always sweet."))
-            self.assertEqual(taught["line"]["text"], 'You said, "chai is always sweet". Hmm. Is it always like that?')
+            self.assertEqual(taught["line"]["text"], 'You said, "chai is always sweet". Hmm. Slowly. Is p1 always so?')
             here = {"lesson": taught["lesson"]}
             data = main.answer(main.Answer(**here, words="No idea."))
-            self.assertIn("<question>What is p1?</question>", model.sent[-1][1])
-            self.assertEqual(data["line"]["text"], "Hmm. Still not clear. It is on your map. One thing left. Idea p2. What is it?")
+            self.assertIn("<question>Is p1 always so?</question>", model.sent[-1][1])
+            self.assertEqual(data["line"]["text"], "Hmm. Still not clear. It is on your map. One thing left. What is p2?")
             main.skip(main.Answer(**here))
             done = main.apply(main.Answer(**here, words="I would use black tea."))
         self.assertEqual(done["revision"]["p1"], {"fact": "p1 fact", "sources": []})
@@ -112,15 +113,17 @@ class WholeLesson(unittest.TestCase):
     def test_the_situation_follows_the_learners_language_and_is_translated_once(self):
         with model(draft()):
             topic = engine.find_topic(main.new_lesson(main.NewTopic(topic="chai"))["id"])
+        creatures._translated.cache_clear()
         with patch("app.sarvam.translate", return_value="Doodh khatam thai gayu. Have shu?") as translate:
             for _ in range(2):
-                self.assertEqual(main._situation(topic, "gu"), {
-                    "text": "Doodh khatam thai gayu. Have shu?", "language": "gu", "english": "The milk is gone. What now?"})
+                here = creatures.situation("duck", topic, "gu")
+                self.assertEqual((here["text"], here["language"], here["english"]),
+                                 ("Doodh khatam thai gayu. Have shu?", "gu", "The milk is gone. What now?"))
             translate.assert_called_once()
         with patch("app.sarvam.translate", side_effect=sarvam.SarvamError("busy")):
-            self.assertEqual(main._situation(topic, "hi"), {
-                "text": "The milk is gone. What now?", "language": "en", "english": None})
-        self.assertIsNone(main._situation(engine.TOPICS["roles-vs-keys"], "gu")["english"])
+            here = creatures.situation("duck", topic, "hi")
+            self.assertEqual((here["text"], here["language"], here["english"]), ("The milk is gone. What now?", "en", None))
+        self.assertIsNone(creatures.situation("duck", engine.TOPICS["roles-vs-keys"], "gu")["english"])
 
     def test_the_wrong_topic_and_a_lost_lesson_are_explained(self):
         with model(draft()):

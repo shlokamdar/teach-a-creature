@@ -131,11 +131,12 @@ def to_native_script(text: str, code: str) -> str:
     return reply.transliterated_text.strip() or text
 
 
-def translate(text: str, code: str) -> str:
-    """Plain English into everyday Hindi or Gujarati, in English letters.
+def translate(text: str, code: str, for_voice: bool = False) -> str:
+    """Plain English into everyday Hindi or Gujarati.
 
-    Only for situations the AI wrote. The creatures' own lines are written by hand, because a
-    translation once turned "Quack" into "nonsense".
+    Captions come in English letters. The voice gets the language's own script, with English words
+    left in English. Only questions and situations the AI wrote go through here. The creatures' own
+    lines are written by hand, because a translation once turned "Quack" into "nonsense".
     """
     reply = _with_retry(lambda: client().text.translate(
         input=text[:1000],
@@ -143,11 +144,11 @@ def translate(text: str, code: str) -> str:
         target_language_code=CODES[code],
         model="mayura:v1",
         mode="code-mixed",
-        output_script="roman",
+        **({} if for_voice else {"output_script": "roman"}),
         numerals_format="international",
     ))
     result = reply.translated_text.strip()
-    if not result or INDIC_LETTERS.search(result):
+    if not result or (INDIC_LETTERS.search(result) and not for_voice):
         raise SarvamError("The translation came back in the wrong script.")
     return result
 

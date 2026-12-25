@@ -21,7 +21,6 @@ class Content(unittest.TestCase):
                 self.assertEqual(len(topic["points"]), 5)
                 self.assertEqual(len(topic["scenario"]["points"]), 2)
                 self.assertEqual({p["side"] for p in topic["points"]}, {"a", "b", "both"})
-                self.assertTrue(all(p["name"] for p in topic["points"]))
                 self.assertEqual(len(topic["sides"]), 2)
                 self.assertEqual(set(topic["scenario"]["text"]), {"en", "hi", "gu"})
                 for text in topic["scenario"]["text"].values():

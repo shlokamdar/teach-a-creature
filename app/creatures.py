@@ -2,7 +2,8 @@
 
 Sarvam 105B finds the gap in the learner's explanation. This file picks the creature's own
 question about that gap, in the learner's language, and repeats the learner's words back.
-The AWS topics have their own questions. Any other topic uses patterns with the idea's name in them.
+The AWS topics have a question for every creature. On any other topic, the creature opens in its
+own words and then asks a question from the lesson, translated for the learner.
 Every question is hand-written, because a machine translation once turned "Quack" into
 "nonsense". All lines are stored in English letters, so a person can check them.
 """
@@ -10,6 +11,7 @@ import json
 import re
 import secrets
 from collections import OrderedDict
+from functools import lru_cache
 from pathlib import Path
 
 from app import language, sarvam
@@ -17,7 +19,7 @@ from app import language, sarvam
 CONTENT = Path(__file__).resolve().parent.parent / "content"
 QUESTIONS = json.loads((CONTENT / "questions.json").read_text(encoding="utf-8"))
 REACTIONS = json.loads((CONTENT / "reactions.json").read_text(encoding="utf-8"))
-PATTERNS = json.loads((CONTENT / "patterns.json").read_text(encoding="utf-8"))  # fit any topic
+OPENINGS = json.loads((CONTENT / "openings.json").read_text(encoding="utf-8"))  # fit any topic
 LONGEST_QUOTE = 14  # words. A longer quote is dull to hear read back.
 
 # voice: (speaker, pitch, pace). Each creature keeps its Hindi voice for Gujarati, because in a
@@ -101,52 +103,75 @@ def public_creatures() -> list:
 NAME = "\x02{}\x03"
 
 
-def _line(creature_id: str, text: str, code: str) -> dict:
-    shown = text.replace("\x02", "").replace("\x03", "")
-    return {"text": shown, "language": code, "voice": remember(creature_id, text, code)}
+@lru_cache(maxsize=2000)
+def _translated(text: str, code: str, for_voice: bool = False) -> str:
+    return sarvam.translate(text, code, for_voice)
 
 
-def question(creature_id: str, topic: dict, point: dict, code: str, moment: str = "missing") -> str:
-    """The creature's own question about one idea."""
-    if topic["id"] in QUESTIONS and moment != "again":
-        return QUESTIONS[topic["id"]][point["id"]][creature_id][code]
-    pattern, name = PATTERNS[creature_id][moment][code], point.get("name", point["short"])
-    # "Checking the sender" becomes "checking the sender" inside a sentence. "VPN" stays as it is.
-    if re.search(r"(^|[.:] )\{short\}", pattern):
-        name = name[0].upper() + name[1:]
-    elif name[1:2].islower():
-        name = name[0].lower() + name[1:]
-    return pattern.format(short=NAME.format(name))
+def in_language(text: str, code: str, for_voice: bool = False) -> str:
+    """English from the lesson, in the learner's language. English is better than nothing."""
+    try:
+        return text if code == "en" else _translated(text, code, for_voice)
+    except sarvam.SarvamError:
+        return text
 
 
-def ask(creature_id: str, topic: dict, gap: dict, code: str, second_time: bool = False) -> str:
-    """Repeat the learner's own words if there is something to question, then ask."""
+def _line(creature_id: str, own: str, code: str, english: str = "") -> dict:
+    """own: words written by hand. english: a sentence from the lesson that still needs translating."""
+    shown = own.replace("\x02", "").replace("\x03", "")
+    if english:
+        shown = f"{shown} {in_language(english, code)}".strip()
+    return {"text": shown, "language": code, "voice": remember(creature_id, own, code, english)}
+
+
+def ask(creature_id: str, topic: dict, gap: dict, code: str, second_time: bool = False) -> dict:
+    """One question about one gap: {own words, English to translate, the whole question in English}."""
     point = next(p for p in topic["points"] if p["id"] == gap["id"])
-    quote = gap["evidence"]
-    quote = quote if quote and len(quote.split()) <= LONGEST_QUOTE and not second_time else None
-    moment = "again" if second_time else "missing" if gap["verdict"] == "missing" else "doubt" if quote else "again"
-    if topic["id"] in QUESTIONS and not second_time:
-        moment = "missing"  # these topics have a question written for every idea
-    text = question(creature_id, topic, point, code, moment)
-    return f"{CREATURES[creature_id]['quote'][code].format(quote)} {text}" if quote else text
+    mistake = gap["verdict"] == "misconception" and not second_time
+    quote = gap["evidence"] if mistake else None
+    own = []
+    if quote and len(quote.split()) <= LONGEST_QUOTE:
+        own.append(CREATURES[creature_id]["quote"][code].format(quote))
+
+    if topic["id"] in QUESTIONS:  # written by hand for every creature
+        questions = QUESTIONS[topic["id"]][point["id"]][creature_id]
+        if second_time:
+            own.append(OPENINGS[creature_id]["again"][code])
+        return {"own": " ".join([*own, questions[code]]), "translate": "", "english": questions["en"]}
+
+    moment = "again" if second_time or gap["verdict"] == "unclear" else "doubt" if mistake else "missing"
+    question = point["probe"] if mistake else point["label"]
+    return {"own": " ".join([*own, OPENINGS[creature_id][moment][code]]), "translate": question, "english": question}
 
 
-def first_line(creature_id: str, topic: dict, results: list, gap, code: str) -> dict:
+def first_line(creature_id: str, topic: dict, results: list, question, code: str) -> dict:
     """What the creature says after the first explanation."""
-    if gap is None:
-        return _line(creature_id, f"{CREATURES[creature_id]['done'][code]} {REACTIONS[creature_id]['lead'][code]}", code)
     if all(r["verdict"] == "missing" for r in results):
         return _line(creature_id, WRONG_TOPIC[code].format(NAME.format(topic["title"])), code)
-    return _line(creature_id, ask(creature_id, topic, gap, code), code)
+    if question is None:
+        return _line(creature_id, f"{CREATURES[creature_id]['done'][code]} {REACTIONS[creature_id]['lead'][code]}", code)
+    return _line(creature_id, question["own"], code, question["translate"])
 
 
-def react(creature_id: str, moments: list, code: str, turn: int = 0, then: str = "") -> dict:
+def react(creature_id: str, moments: list, code: str, turn: int = 0, question: dict = None) -> dict:
     """What the creature says after an answer. The moments are the keys in reactions.json."""
     said = []
     for moment in moments:
         options = REACTIONS[creature_id][moment]
         said.append((options[turn % len(options)] if isinstance(options, list) else options)[code])
-    return _line(creature_id, " ".join([*said, then]).strip(), code)
+    if question:
+        said.append(question["own"])
+    return _line(creature_id, " ".join(said), code, question["translate"] if question else "")
+
+
+def situation(creature_id: str, topic: dict, code: str) -> dict:
+    """The new situation, to read and to hear. A translated one also shows the English."""
+    text = topic["scenario"]["text"]
+    if code in text:
+        return {**_line(creature_id, text[code], code), "english": None}
+    line = _line(creature_id, "", code, text["en"])
+    translated = line["text"] != text["en"]
+    return {**line, "language": code if translated else "en", "english": text["en"] if translated else None}
 
 
 # The browser can only play lines that we wrote, so nobody can spend our credits
@@ -154,10 +179,10 @@ def react(creature_id: str, moments: list, code: str, turn: int = 0, then: str =
 _lines = OrderedDict()
 
 
-def remember(creature_id: str, text: str, code: str) -> str:
+def remember(creature_id: str, own: str, code: str, english: str = "") -> str:
     voice_id = secrets.token_urlsafe(9)
-    _lines[voice_id] = {"creature": creature_id, "text": text, "language": code, "audio": None}
-    while len(_lines) > 200:
+    _lines[voice_id] = {"creature": creature_id, "own": own, "english": english, "language": code, "audio": None}
+    while len(_lines) > 500:
         _lines.popitem(last=False)
     return voice_id
 
@@ -191,6 +216,9 @@ def voice(voice_id: str):
         return None
     if line["audio"] is None:
         speaker, pitch, pace = CREATURES[line["creature"]]["voice"][line["language"]]
-        line["audio"] = sarvam.speak(
-            for_voice(line["text"], line["language"]), line["language"], speaker, pitch, pace)
+        code = line["language"]
+        say = [for_voice(line["own"], code)] if line["own"] else []
+        if line["english"]:
+            say.append(in_language(line["english"], code, for_voice=True))
+        line["audio"] = sarvam.speak(" ".join(say), code, speaker, pitch, pace)
     return line["audio"]

@@ -55,15 +55,20 @@
         <p id="in-english" hidden></p>
         <p id="so-far" hidden></p>
         <div id="voice" hidden>
+          <button id="call" type="button">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.600 3h3l1.600 4.500-2.200 1.700a13 13 0 0 0 5.800 5.800l1.700-2.200L21 14.400v3A3.500 3.500 0 0 1 17.500 21 14.500 14.500 0 0 1 3 6.500 3.500 3.500 0 0 1 6.600 3z" fill="currentColor"/></svg>
+            <span id="call-label">Call the creature</span>
+          </button>
           <button id="record" type="button">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             <span id="record-label">Explain out loud</span>
           </button>
-          <span id="timer">Up to 30 seconds</span>
+          <span id="timer"></span>
         </div>
         <p id="voice-status" role="status"></p>
+        <button id="fix" type="button" hidden>Wait, let me fix the words</button>
         <label id="words-label" for="explanation">Your explanation</label>
-        <textarea id="explanation" rows="6" maxlength="1500"
+        <textarea id="explanation" rows="6" maxlength="3000"
           placeholder="Talk or type. English, Hindi, Gujarati or a mix, in English letters."></textarea>
         <button id="restore" type="button" hidden>Bring back my old text</button>
         <button id="teach" type="submit" disabled>Teach it</button>
@@ -92,6 +97,7 @@
   </main>
   <script src="creatures.js"></script>
   <script src="map.js"></script>
+  <script src="voice.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ _rounds = OrderedDict()
 
 def start(topic_id: str, creature: str, results: list, language: str) -> dict:
     lesson = {"id": secrets.token_urlsafe(9), "topic": topic_id, "creature": creature,
-              "first": results, "now": results, "asked": [], "language": language}
+              "first": results, "now": results, "asked": [], "question": "", "language": language}
     _rounds[lesson["id"]] = lesson
     while len(_rounds) > 500:
         _rounds.popitem(last=False)

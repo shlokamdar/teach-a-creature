@@ -39,6 +39,10 @@ Write for someone who is new to the topic, in plain English:
     dates and opinions unless the idea needs them.
   - misconception: a mistake that beginners really make about this idea. It must be clearly
     false in every case and must contradict the fact.
+  - probe: one short question for a learner who believes that misconception. Put them in a small
+    everyday case where the mistake would show, and let them notice it. Do not say what is right,
+    and do not say that they are wrong. For "Phishing only happens by email" ask "A strange SMS
+    asks for your bank password. What would you call that?"
 - situation: a realistic new situation in two to four short sentences. It can only be solved with
   ideas from the checklist. End with one question and do not hint at the answer. Do not describe
   anything unsafe as if it were normal.
@@ -62,7 +66,8 @@ def _object(properties: dict) -> dict:
 
 LESSON = _object({
     "suitable": {"type": "boolean"}, "title": TEXT, "prompt": TEXT,
-    **{i: _object({"label": TEXT, "short": TEXT, "fact": TEXT, "misconception": TEXT}) for i in IDEAS},
+    **{i: _object({"label": TEXT, "short": TEXT, "fact": TEXT, "misconception": TEXT, "probe": TEXT})
+       for i in IDEAS},
     "situation": TEXT,
     **{i: _object({"label": TEXT, "fact": TEXT, "misconception": TEXT}) for i in SITUATION},
 })

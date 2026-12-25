@@ -1,0 +1,87 @@
+{
+  "duck": {
+    "doubt": {
+      "en": "Let's test that step.",
+      "hi": "Chalo, is step ko test karte hain.",
+      "gu": "Chalo, aa step ne test karie."
+    },
+    "missing": {
+      "en": "One step is missing for me.",
+      "hi": "Ek step baaki hai.",
+      "gu": "Ek step baki chhe."
+    },
+    "again": {
+      "en": "I still don't follow this step.",
+      "hi": "Yeh step mujhe abhi bhi samajh nahi aaya.",
+      "gu": "Aa step mane haji samjayu nahi."
+    }
+  },
+  "alien": {
+    "doubt": {
+      "en": "On my planet we test everything first.",
+      "hi": "Mere planet par pehle sab kuch check karte hain.",
+      "gu": "Mara planet par pehla badhu check karie."
+    },
+    "missing": {
+      "en": "I know nothing about this one.",
+      "hi": "Mujhe iske baare mein kuch nahi pata.",
+      "gu": "Mane aana vishe kai khabar nathi."
+    },
+    "again": {
+      "en": "My translator got confused here.",
+      "hi": "Yeh baat mujhe samajh nahi aayi.",
+      "gu": "Aa vaat mane samjai nahi."
+    }
+  },
+  "goose": {
+    "doubt": {
+      "en": "I am not so sure.",
+      "hi": "Mujhe abhi yakeen nahi hai.",
+      "gu": "Mane haji khatri nathi."
+    },
+    "missing": {
+      "en": "You skipped something, and I noticed.",
+      "hi": "Tumne ek baat chhod di, aur maine dekh liya.",
+      "gu": "Tame ek vaat chhodi didhi, ane me joi lidhu."
+    },
+    "again": {
+      "en": "You rushed past this one.",
+      "hi": "Is baat par tum bahut jaldi nikal gaye.",
+      "gu": "Aa vaat par tame bahu jaldi nikli gaya."
+    }
+  },
+  "sloth": {
+    "doubt": {
+      "en": "Hmm. Slowly.",
+      "hi": "Hmm. Dheere dheere.",
+      "gu": "Hmm. Dhire dhire."
+    },
+    "missing": {
+      "en": "One thing left.",
+      "hi": "Ek cheez baaki hai.",
+      "gu": "Ek vastu baki chhe."
+    },
+    "again": {
+      "en": "A little slower. Once more.",
+      "hi": "Thoda dheere. Ek baar phir.",
+      "gu": "Thodu dhire. Fari ek vaar."
+    }
+  },
+  "intern": {
+    "doubt": {
+      "en": "Let's take a real case.",
+      "hi": "Ek real case lete hain.",
+      "gu": "Ek real case laie."
+    },
+    "missing": {
+      "en": "My manager will ask me this.",
+      "hi": "Manager mujhse yeh poochhenge.",
+      "gu": "Manager mane aa puchhshe."
+    },
+    "again": {
+      "en": "My notes on this are still a mess.",
+      "hi": "Is par mere notes abhi bhi saaf nahi hain.",
+      "gu": "Aana par mara notes haji barabar nathi."
+    }
+  }
+}

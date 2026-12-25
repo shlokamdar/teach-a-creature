@@ -41,8 +41,25 @@ function say(message, isError = false, place = "status") {
 }
 const sayVoice = (message, isError = false) => say(message, isError, "voice-status");
 
+let working = false; // waiting for the server
+let talk = null; // what the mic is recording now
+let call = null; // a hands-free lesson: { stop }
+
 function busy(isBusy) {
-  $("teach").disabled = $("picker").disabled = $("topic-picker").disabled = isBusy;
+  working = isBusy;
+  refresh();
+}
+
+// One place decides what can be pressed, because a call, a recording and a request can overlap.
+function refresh() {
+  const taken = Boolean(working || talk || call);
+  for (const id of ["teach", "picker", "topic-picker", "back", "skip"]) $(id).disabled = taken;
+  $("record").disabled = working || Boolean(call);
+  $("call").disabled = !call && (working || Boolean(talk));
+  $("voice").classList.toggle("live", Boolean(talk && !call));
+  $("voice").classList.toggle("on-call", Boolean(call));
+  $("record-label").textContent = talk && !call ? "Stop" : (STAGES[stage] || STAGES.teach).record;
+  $("call-label").textContent = call ? "End the call" : `Call the ${creature ? creature.name.toLowerCase() : "creature"}`;
 }
 
 // textContent everywhere: learner text is never treated as HTML.
@@ -78,6 +95,7 @@ function chooseCreature(next) {
   $("art").innerHTML = drawCreature(creature.id); // our own drawing, never learner text
   $("sound").textContent = creature.sound; // drawn like a comic, because spoken quacks sound silly
   player.pause();
+  refresh();
   showLine(creature.greeting);
 }
 
@@ -86,16 +104,25 @@ function showLine(text, voice = null, language = "en") {
   $("line").lang = language === "en" ? "en" : `${language}-Latn`; // helps screen readers
   $("hear").hidden = !voice;
   mood("idle");
+  spoken = Promise.resolve();
   if (!voice) return;
   player.src = `/api/voice/${voice}`;
   speak();
 }
 
+let spoken = Promise.resolve(); // settles when the creature stops talking, for any reason
+
 function speak() {
-  // If the browser or the voice says no, the words are still on screen.
   if (player.error) player.load();
   player.currentTime = 0;
-  player.play().catch(() => mood("idle"));
+  spoken = new Promise((done) => {
+    for (const end of ["pause", "ended", "error"]) player.addEventListener(end, done, { once: true });
+    // If the browser or the voice says no, the words are still on screen.
+    player.play().catch(() => {
+      mood("idle");
+      done();
+    });
+  });
 }
 
 player.addEventListener("playing", () => {
@@ -128,14 +155,13 @@ function enter(next) {
   if (!words) return;
   $("words-label").textContent = words.label;
   $("teach").textContent = words.send;
-  $("record-label").textContent = words.record;
+  refresh();
   const prompt = $("topic-prompt");
   prompt.className = next;
   prompt.lang = "en";
   if (next === "teach") prompt.textContent = topic.prompt;
   if (next === "answer") {
     prompt.textContent = `Answer the ${creature.name.toLowerCase()}'s question in your own words.`;
-    if (topic.made_by_ai) prompt.textContent += ` It is about: ${topic.points.find((p) => p.id === lesson.asked).label}`;
     const enough = lesson.came_across >= lesson.needed;
     $("so-far").textContent = `Question ${lesson.questions}. ${lesson.came_across} of ${topic.points.length} ideas so far. `
       + (enough && lesson.open_mistakes ? "One thing still needs another look." : `It needs ${lesson.needed}.`);
@@ -193,7 +219,6 @@ const topicName = (box, item) => (box.textContent = item.title);
 
 async function buildLesson() {
   busy(true);
-  $("record").disabled = true;
   player.pause();
   mood("think");
   say(`Reading up on "${$("own").value.trim()}" and checking the facts. This takes a little while...`, false, "own-status");
@@ -217,7 +242,6 @@ async function buildLesson() {
   } finally {
     mood("idle");
     busy(false);
-    $("record").disabled = false;
   }
 }
 
@@ -274,7 +298,6 @@ const NEXT = {
 
 async function go(step, waiting) {
   busy(true);
-  $("record").disabled = $("back").disabled = $("skip").disabled = true;
   say(waiting);
   player.pause();
   mood("think");
@@ -285,12 +308,13 @@ async function go(step, waiting) {
     showLine(line.text, line.voice, line.language);
     $("bubble").focus({ preventScroll: true });
     $("stage").scrollIntoView({ block: "nearest" });
+    return true;
   } catch (error) {
     mood("idle");
     say(error.message, true);
+    return false;
   } finally {
     busy(false);
-    $("record").disabled = $("back").disabled = $("skip").disabled = false;
   }
 }
 
@@ -304,92 +328,146 @@ $("again").addEventListener("click", () => startAgain(""));
 
 // ---- Voice ----
 
-const MAX_SECONDS = 29; // Dictate rejects clips over 30 seconds
-const FORMATS = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
-const format = window.MediaRecorder && FORMATS.find((type) => MediaRecorder.isTypeSupported(type));
-let recorder = null;
 let oldText = "";
 
-function micProblem(error) {
-  if (error.name === "NotAllowedError") return "The mic is blocked. Allow it next to the web address, or type below.";
-  if (error.name === "NotFoundError") return "No mic found. You can type below instead.";
-  return "The mic did not start. You can type below instead.";
-}
+const transcribe = async (clip) => (await api("/api/transcribe", {
+  method: "POST",
+  headers: { "Content-Type": clip.type },
+  body: clip,
+})).text;
 
-async function startRecording() {
-  let stream;
+// One recording: talk, press stop, check the words, then send them yourself.
+async function record() {
+  sayVoice("");
+  player.pause();
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    await openMic();
   } catch (error) {
     sayVoice(micProblem(error), true);
     return;
   }
-  const chunks = [];
-  const started = Date.now();
-  recorder = new MediaRecorder(stream, { mimeType: format });
-  recorder.ondataavailable = (event) => chunks.push(event.data);
-
-  const showTime = () => {
-    const left = MAX_SECONDS - Math.floor((Date.now() - started) / 1000);
-    $("timer").textContent = `${Math.max(left, 0)} seconds left`;
-    if (left <= 0) stopRecording();
-  };
-  const clock = setInterval(showTime, 200);
-
-  recorder.onstop = () => {
-    clearInterval(clock);
-    mood("idle");
-    stream.getTracks().forEach((track) => track.stop()); // turns the mic light off
-    recorder = null;
-    $("voice").classList.remove("live");
-    $("record-label").textContent = STAGES[stage].record;
-    $("timer").textContent = "Up to 30 seconds";
-    if (Date.now() - started < 1000) {
-      busy(false);
-      sayVoice("That was too short. Press the button, talk, then press it again.", true);
-      return;
-    }
-    writeDown(new Blob(chunks, { type: format }));
-  };
-
-  recorder.start();
-  player.pause();
+  const started = performance.now();
   mood("listen");
+  talk = listen({
+    handsFree: false,
+    transcribe,
+    onTick: (seconds) => ($("timer").textContent = `${seconds} seconds. Take up to ${LONGEST_TALK / 60} minutes.`),
+  });
+  refresh();
+  const text = talk.text; // finish() below clears talk
+  text.catch(() => {});
+  await stopped(talk);
+  mic.close();
+  mood("idle");
+  talk = null;
   busy(true);
-  sayVoice("");
-  $("voice").classList.add("live");
-  $("record-label").textContent = "Stop";
-  showTime();
-}
-
-function stopRecording() {
-  if (recorder && recorder.state === "recording") recorder.stop();
-}
-
-async function writeDown(clip) {
-  busy(true);
-  $("record").disabled = true;
+  $("timer").textContent = "";
   sayVoice("Writing down what you said...");
   try {
-    const heard = await api("/api/transcribe", {
-      method: "POST",
-      headers: { "Content-Type": clip.type },
-      body: clip,
-    });
-    oldText = $("explanation").value;
-    $("explanation").value = heard.text;
-    $("restore").hidden = !oldText.trim();
-    sayVoice(`${heard.language ? `I heard ${heard.language}. ` : ""}Check the words before you send them. One small word, like "nahi" or "not", changes everything.`);
+    if (performance.now() - started < 1000) throw new Error("That was too short. Press the button, talk, then press it again.");
+    writeIn(await text);
+    sayVoice('Check the words before you send them. One small word, like "nahi" or "not", changes everything.');
     $("explanation").focus();
   } catch (error) {
     sayVoice(error.message, true);
   } finally {
     busy(false);
-    $("record").disabled = false;
   }
 }
 
-$("record").addEventListener("click", () => (recorder ? stopRecording() : startRecording()));
+// Settles as soon as the recording stops, before the words are ready.
+function stopped(current) {
+  return new Promise((done) => {
+    const finish = current.finish;
+    current.finish = () => {
+      done();
+      return finish();
+    };
+    current.text.then(done, done);
+  });
+}
+
+function writeIn(text) {
+  oldText = $("explanation").value;
+  $("explanation").value = text.slice(0, 3000);
+  $("restore").hidden = !oldText.trim();
+}
+
+// A call: the creature talks, then it is your turn, until the map or until you hang up.
+async function startCall() {
+  let hungUp = false;
+  call = { stop: () => { hungUp = true; if (talk) talk.cancel(); player.pause(); } };
+  refresh();
+  say("");
+  player.pause();
+  let problem = "";
+  try {
+    await openMic();
+  } catch (error) {
+    problem = micProblem(error);
+  }
+  let misses = 0;
+  while (mic && !hungUp && stage !== "map") {
+    mood("listen");
+    sayVoice(stage === "apply" ? "Your turn. Take your time, and stop talking when you are done." : "Your turn. I am listening.");
+    talk = listen({ handsFree: true, transcribe, onTick: () => {} });
+    let text;
+    try {
+      text = await talk.text;
+      misses = 0;
+    } catch (error) {
+      if (hungUp) break;
+      misses += 1;
+      if (misses < 3) continue;
+      problem = `${error.message} I ended the call, but you can call again.`;
+      break;
+    } finally {
+      talk = null;
+    }
+    mood("idle");
+    writeIn(text);
+    if (!(await noObjection())) {
+      problem = "Fix the words, then send them. You can call again after that.";
+      break;
+    }
+    const wasTeaching = stage === "teach";
+    if (hungUp || !(await go(stage, STAGES[stage].wait))) break;
+    await spoken;
+    if (!hungUp && wasTeaching && stage === "teach") break; // the wrong topic, so let them choose
+    if (!hungUp && stage === "apply") {
+      showLineAgain(lesson.situation);
+      await spoken;
+    }
+  }
+  if (mic) mic.close();
+  call = null;
+  if ($("stage").dataset.mood === "listen") mood("idle");
+  refresh();
+  sayVoice(problem);
+}
+
+// The situation is already on the page, so only play it.
+function showLineAgain({ voice }) {
+  player.src = `/api/voice/${voice}`;
+  speak();
+}
+
+function noObjection() {
+  sayVoice("Sending your words...");
+  $("fix").hidden = false;
+  return new Promise((done) => {
+    const timer = setTimeout(() => answer(true), 2500);
+    const answer = (fine) => {
+      clearTimeout(timer);
+      $("fix").hidden = true;
+      done(fine);
+    };
+    $("fix").onclick = () => answer(false);
+  });
+}
+
+$("call").addEventListener("click", () => (call ? call.stop() : startCall()));
+$("record").addEventListener("click", () => (talk ? talk.finish() : record()));
 $("restore").addEventListener("click", () => {
   $("explanation").value = oldText;
   $("restore").hidden = true;
@@ -397,7 +475,7 @@ $("restore").addEventListener("click", () => {
 });
 
 // Browsers only offer the mic on localhost or https. Typing always works.
-$("voice").hidden = !(format && navigator.mediaDevices);
+$("voice").hidden = !CAN_LISTEN;
 
 api("/api/content")
   .then(({ topics, creatures }) => {
@@ -407,7 +485,7 @@ api("/api/content")
       add(box, "b", "", item.name);
     });
     showChoices("topics", topics, chooseTopic, topicName);
-    $("teach").disabled = false;
+    refresh();
   })
   .catch((error) => {
     $("topic-prompt").textContent = "The lesson did not load.";

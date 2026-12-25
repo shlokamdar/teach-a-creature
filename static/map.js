@@ -44,10 +44,11 @@ function addList(parent, title, items, note) {
   add(parent, "h3", "", title);
   if (note) add(parent, "p", "", note);
   const list = add(parent, "ul", "", "");
-  for (const { now, tries, facts } of items) {
+  for (const { now, tries, facts, askedInVain } of items) {
     const row = add(list, "li", now.verdict, "");
     add(row, "strong", "", now.label);
     tries.forEach(([when, item]) => said(row, when, item));
+    if (askedInVain) add(add(row, "p", "said unclear", ""), "b", "", "After the question: it still did not come across");
     if (!facts) continue;
     add(row, "p", "fact", facts.fact);
     for (const source of facts.sources) {
@@ -59,7 +60,7 @@ function addList(parent, title, items, note) {
   }
 }
 
-function showMap(topic, { first, now, questions, results: situation, revision }) {
+function showMap(topic, { first, now, asked, questions, results: situation, revision }) {
   const count = (results) => results.filter((item) => item.verdict === "correct").length;
   const ideas = `of ${first.length} ideas`;
   const later = questions === 1 ? "After 1 question" : `After ${questions} questions`;
@@ -76,7 +77,7 @@ function showMap(topic, { first, now, questions, results: situation, revision })
     const before = verdictOf(first, item.id);
     const same = item.verdict === before.verdict && item.evidence === before.evidence;
     const tries = same ? [[questions ? "First try" : "You", before]] : [["First try", before], ["Later", item]];
-    return { now: item, tries };
+    return { now: item, tries, askedInVain: same && item.verdict !== "correct" && asked.includes(item.id) };
   });
   items.push(...situation.map((now) => ({ now, tries: [["New situation", now]] })));
 

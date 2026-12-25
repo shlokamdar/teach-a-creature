@@ -35,12 +35,12 @@ class NewTopic(BaseModel):
 class Explanation(BaseModel):
     topic: str = Field(max_length=60)
     creature: str = Field(max_length=20)
-    words: str = Field(max_length=1500)
+    words: str = Field(max_length=3000)
 
 
 class Answer(BaseModel):
     lesson: str = Field(max_length=40)
-    words: str = Field("", max_length=1500)
+    words: str = Field("", max_length=3000)
 
 
 @app.middleware("http")
@@ -122,23 +122,21 @@ def _lesson(lesson_id: str) -> tuple:
     return lesson, topic
 
 
-def _situation(topic: dict, code: str) -> dict:
-    """The new situation in the learner's language. A translated one also shows the English."""
-    text = topic["scenario"]["text"]
-    if code not in text:
-        try:
-            text[code] = sarvam.translate(text["en"], code)  # kept, so it is only paid for once
-        except SarvamError:
-            code = "en"  # better in English than not at all
-    translated = topic.get("made_by_ai") and code != "en"
-    return {"text": text[code], "language": code, "english": text["en"] if translated else None}
-
-
 def _progress(lesson: dict, gap) -> dict:
     now = lesson["now"]
     return {"lesson": lesson["id"], "results": now, "asked": gap["id"] if gap else None, "questions": len(lesson["asked"]),
             "came_across": rounds.came_across(now), "needed": rounds.needed(now),
             "open_mistakes": sum(r["verdict"] == "misconception" for r in now)}
+
+
+def _next_question(lesson: dict, topic: dict) -> tuple:
+    gap = rounds.next_gap(lesson)
+    if gap is None:
+        return None, None
+    question = creatures.ask(lesson["creature"], topic, gap, lesson["language"], gap["id"] in lesson["asked"])
+    lesson["asked"].append(gap["id"])
+    lesson["question"] = question["english"]
+    return gap, question
 
 
 @app.post("/api/teach")
@@ -152,13 +150,14 @@ def teach(body: Explanation):
     words = _clean(body.words, 3)
     results = judged(body.topic, words)["results"]
     lesson = rounds.start(body.topic, body.creature, results, language.detect(words))
-    gap = rounds.next_gap(lesson)
-    line = creatures.first_line(body.creature, topic, results, gap, lesson["language"])
+    code = lesson["language"]
     if all(r["verdict"] == "missing" for r in results):
-        return {**_progress(lesson, None), "line": line, "situation": None}
-    if gap:
-        lesson["asked"].append(gap["id"])
-    return {**_progress(lesson, gap), "line": line, "situation": None if gap else _situation(topic, lesson["language"])}
+        return {**_progress(lesson, None), "line": creatures.first_line(body.creature, topic, results, None, code),
+                "situation": None}
+    gap, question = _next_question(lesson, topic)
+    line = creatures.first_line(body.creature, topic, results, question, code)
+    return {**_progress(lesson, gap), "line": line,
+            "situation": None if gap else creatures.situation(body.creature, topic, code)}
 
 
 @app.post("/api/answer")
@@ -169,23 +168,18 @@ def answer(body: Answer):
     if not lesson["asked"]:
         raise HTTPException(409, "There is no question to answer.")
     asked = lesson["asked"][-1]
-    point = next(p for p in topic["points"] if p["id"] == asked)
-    question = point["label"] if topic.get("made_by_ai") else creatures.question(lesson["creature"], topic, point, "en")
     mistakes = {r["id"]: r["evidence"] for r in lesson["now"] if r["verdict"] == "misconception"}
-    result = engine.assess_answer(lesson["topic"], asked, question, words, mistakes)
+    result = engine.assess_answer(lesson["topic"], asked, lesson["question"], words, mistakes)
 
     lesson["now"] = rounds.merge(lesson["now"], result["results"])
-    lesson["language"] = code = language.detect(words, lesson["language"])
+    code = lesson["language"]  # one English answer does not switch the whole lesson to English
     got_it = any(r["id"] == asked and r["verdict"] == "correct" for r in result["results"])
     turn = len(lesson["asked"]) - 1
     reaction = "got_it" if got_it else "stuck"
-    gap = rounds.next_gap(lesson)
-    if gap is None:
-        line = creatures.react(lesson["creature"], [reaction, "lead"], code, turn)
-        return {**_progress(lesson, None), "line": line, "situation": _situation(topic, code)}
-    then = creatures.ask(lesson["creature"], topic, gap, code, gap["id"] in lesson["asked"])
-    lesson["asked"].append(gap["id"])
-    return {**_progress(lesson, gap), "line": creatures.react(lesson["creature"], [reaction], code, turn, then), "situation": None}
+    gap, question = _next_question(lesson, topic)
+    line = creatures.react(lesson["creature"], [reaction] if gap else [reaction, "lead"], code, turn, question)
+    return {**_progress(lesson, gap), "line": line,
+            "situation": None if gap else creatures.situation(lesson["creature"], topic, code)}
 
 
 @app.post("/api/skip")
@@ -195,7 +189,8 @@ def skip(body: Answer):
     if lesson["asked"]:
         lesson["asked"].pop()  # that question was never answered
     line = creatures.react(lesson["creature"], ["lead"], lesson["language"])
-    return {**_progress(lesson, None), "line": line, "situation": _situation(topic, lesson["language"])}
+    return {**_progress(lesson, None), "line": line,
+            "situation": creatures.situation(lesson["creature"], topic, lesson["language"])}
 
 
 @app.post("/api/apply")
@@ -205,9 +200,10 @@ def apply(body: Answer):
     words = _clean(body.words, 3)
     results = engine.assess_scenario(lesson["topic"], words)["results"]
     solved = all(r["verdict"] == "correct" for r in results)
-    line = creatures.react(lesson["creature"], ["solved" if solved else "revise"], language.detect(words, lesson["language"]))
+    line = creatures.react(lesson["creature"], ["solved" if solved else "revise"], lesson["language"])
     return {"results": results, "line": line, "revision": engine.revision(lesson["topic"]),
-            "first": lesson["first"], "now": lesson["now"], "questions": len(lesson["asked"])}
+            "first": lesson["first"], "now": lesson["now"], "questions": len(lesson["asked"]),
+            "asked": sorted(set(lesson["asked"]))}
 
 
 @app.get("/api/voice/{voice_id}")

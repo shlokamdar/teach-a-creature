@@ -131,8 +131,12 @@ class Questions(unittest.TestCase):
         with model():
             data = answer(data, "Khabar nathi.")
         self.assertEqual(data["line"]["language"], "gu")
+        with model():
+            data = answer(data, "We use access keys to log in to the account, I think.")
+        self.assertEqual(data["line"]["language"], "gu", "one English answer must not switch the lesson")
         data = main.skip(main.Answer(lesson=data["lesson"]))
-        self.assertEqual((data["questions"], data["situation"]["language"]), (1, "gu"))
+        self.assertEqual((data["questions"], data["situation"]["language"]), (2, "gu"))
+        self.assertTrue(data["situation"]["voice"])
 
     def test_a_lost_lesson_is_explained(self):
         with self.assertRaises(HTTPException) as caught:
@@ -154,7 +158,7 @@ class NewSituation(unittest.TestCase):
             data = self.apply("I deactivate the key and use a role.")
         self.assertIn("public GitHub repo", model.sent)
         self.assertEqual({r["id"] for r in data["results"]}, {"sc_now", "sc_later"})
-        self.assertEqual((len(data["revision"]), data["questions"]), (7, 0))
+        self.assertEqual((len(data["revision"]), data["questions"], data["asked"]), (7, 0, []))
         self.assertTrue(data["line"]["text"].startswith("You solved it."))
 
     def test_one_miss_is_enough_to_suggest_revision(self):
