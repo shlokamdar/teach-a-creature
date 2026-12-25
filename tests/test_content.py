@@ -2,8 +2,10 @@
 
 Run:  .venv\\Scripts\\python -m unittest tests.test_content
 """
+import json
 import re
 import unittest
+from pathlib import Path
 from urllib.parse import urlparse
 
 from app import engine
@@ -46,6 +48,17 @@ class Content(unittest.TestCase):
             self.assertEqual(set(topic), {"id", "title", "prompt", "points"})
             for p in topic["points"]:
                 self.assertEqual(set(p), {"id", "label"})
+
+
+class Cases(unittest.TestCase):
+    def test_every_case_uses_real_topics_points_and_verdicts(self):
+        cases = json.loads((Path(__file__).parent / "cases.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(cases), 22)
+        for case in cases:
+            with self.subTest(case["id"]):
+                points = {p["id"] for p in engine.TOPICS[case["topic"]]["points"]}
+                self.assertLessEqual(set(case["expected"]), points)
+                self.assertLessEqual(set(case["expected"].values()), {"correct", "misconception"})
 
 
 if __name__ == "__main__":

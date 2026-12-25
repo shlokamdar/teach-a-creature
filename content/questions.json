@@ -1,0 +1,413 @@
+{
+  "sg-vs-nacl": {
+    "sg_memory": {
+      "duck": {
+        "en": "Step one, a security group lets a request in. Step two, the reply comes past. What does the group know at step two?",
+        "hi": "Pehla step, security group ek request ko andar aane deta hai. Doosra step, uska reply wapas aata hai. Tab security group ko kya pata hota hai?",
+        "gu": "Pehlu step, security group ek request ne andar aavva de chhe. Biju step, eno reply pachho jaay chhe. Tyare security group ne shu khabar hoy chhe?"
+      },
+      "alien": {
+        "en": "When a door guard on your planet lets me in, he remembers my face. When a security group lets a request in, what does it keep in its head?",
+        "hi": "Tumhare planet par guard mera chehra yaad rakhta hai. Jab security group kisi request ko andar aane deta hai, toh woh kya yaad rakhta hai?",
+        "gu": "Tamara planet par guard maro chehro yaad rakhe chhe. Security group koi request ne andar aavva de, to e shu yaad rakhe chhe?"
+      },
+      "goose": {
+        "en": "A request got in, and now its reply walks up. Does the security group know them, and how can you be so sure?",
+        "hi": "Ek request andar gayi, aur ab uska reply bahar aa raha hai. Kya security group use pehchaanta hai, aur tum itne sure kaise ho?",
+        "gu": "Ek request andar gai, ane have eno reply bahar aave chhe. Security group ene olkhe chhe, ane tamne aatli khatri kem chhe?"
+      },
+      "sloth": {
+        "en": "Slowly. A visitor goes in. Later, the same visitor comes out. What does the security group remember?",
+        "hi": "Dheere dheere. Ek visitor andar gaya. Phir wahi visitor bahar aaya. Security group ko kya yaad hai?",
+        "gu": "Dhire dhire. Ek visitor andar gayo. Pachhi e j visitor bahar aavyo. Security group ne shu yaad chhe?"
+      },
+      "intern": {
+        "en": "Quick one! A customer's request came through our security group a second ago. What does the group still know about it?",
+        "hi": "Ek chhota sa sawaal! Abhi ek customer ki request hamare security group se andar aayi. Ab group ko uske baare mein kya pata hai?",
+        "gu": "Ek nano sawaal! Hamna j ek customer ni request aapna security group mathi andar aavi. Have group ne ena vishe shu khabar chhe?"
+      }
+    },
+    "sg_reply": {
+      "duck": {
+        "en": "Trace it with me. The request got in through the security group. What must you set up before the answer can leave?",
+        "hi": "Mere saath trace karo. Request security group se andar aa gayi. Ab reply ko bahar bhejne ke liye tumhe kya set karna padega?",
+        "gu": "Mari sathe chalo. Request security group mathi andar aavi gai. Have reply bahar moklva mate tamare shu set karvu pade?"
+      },
+      "alien": {
+        "en": "My message came in through your security group. Now the answer must travel back to me. What does it have to show the guard?",
+        "hi": "Mera message tumhare security group se andar aa gaya. Ab jawab ko mere paas wapas aana hai. Use guard ko kya dikhana padega?",
+        "gu": "Maro message tamara security group mathi andar aavi gayo. Have jawab mari pase pachho aavvo joie. Ene guard ne shu batavvu pade?"
+      },
+      "goose": {
+        "en": "My security group has one inbound rule and zero outbound rules. What happens to the server's answer, and why?",
+        "hi": "Mere security group mein ek inbound rule hai, aur outbound rule ek bhi nahi. Server ke reply ka kya hoga, aur kyun?",
+        "gu": "Mara security group ma ek inbound rule chhe, pan outbound rule ek pan nathi. To server na reply nu shu thay, ane kem?"
+      },
+      "sloth": {
+        "en": "Request in. Easy. Answer out through the security group. What do I have to do for that part?",
+        "hi": "Request andar. Aasaan. Ab reply ko bahar jaana hai. Mujhe kya karna hoga?",
+        "gu": "Request andar aavi gai. Sahelu chhe. Have reply ne security group mathi bahar javu chhe. Mare shu karvu pade?"
+      },
+      "intern": {
+        "en": "Quick one! Someone deleted every outbound rule on our web server's security group. What will customers see when they open the site?",
+        "hi": "Ek chhota sa sawaal! Kisi ne hamare web server ke security group se saare outbound rules delete kar diye. Customer site kholega toh kya dikhega?",
+        "gu": "Ek nano sawaal! Koie aapna web server na security group mathi badha outbound rules delete kari didha. Have customer site khole, to shu dekhay?"
+      }
+    },
+    "nacl_reply": {
+      "duck": {
+        "en": "The request passed the network ACL and reached the server. Now follow the answer back. What does it meet at the network ACL?",
+        "hi": "Request network ACL se nikal kar server tak pahunch gayi. Ab reply ke peeche chalo. Network ACL par uske saath kya hota hai?",
+        "gu": "Request network ACL mathi server sudhi pahonchi gai. Have reply pachho jaay chhe. Network ACL par eni sathe shu thay?"
+      },
+      "alien": {
+        "en": "Your network ACL let my message in. When the answer goes back past it, how does the network ACL treat it?",
+        "hi": "Tumhare network ACL ne mera message andar aane diya. Jab jawab wahin se wapas jaata hai, toh network ACL uske saath kya karta hai?",
+        "gu": "Tamara network ACL e maro message andar aavva didho. Have jawab tyathi pachho jaay, tyare network ACL shu kare?"
+      },
+      "goose": {
+        "en": "I gave my custom network ACL one inbound rule and went for a swim. What happens to the answers, and why?",
+        "hi": "Maine apne custom network ACL mein ek inbound rule daala aur tairne chali gayi. Ab replies ka kya hoga, aur kyun?",
+        "gu": "Me mara custom network ACL ma khali ek inbound rule nakhyo. Have replies nu shu thay, ane kem?"
+      },
+      "sloth": {
+        "en": "The network ACL let the question in. Now the answer wants out. What does it need?",
+        "hi": "Network ACL ne request ko andar aane diya. Ab reply bahar jaana chahta hai. Use kya chahiye?",
+        "gu": "Network ACL e request ne andar aavva didhi. Have reply ne bahar javu chhe. Ene shu joie?"
+      },
+      "intern": {
+        "en": "Quick one! I added an inbound rule to our custom network ACL, but the site still times out. What would you check next?",
+        "hi": "Ek chhota sa sawaal! Maine custom network ACL mein inbound rule daal diya, phir bhi site time out ho rahi hai. Ab kya check karun?",
+        "gu": "Ek nano sawaal! Me custom network ACL ma inbound rule nakhyo, to pan site time out thay chhe. Have hu shu check karu?"
+      }
+    },
+    "level": {
+      "duck": {
+        "en": "A packet travels from the internet to one server. Where does it meet the network ACL, and where does it meet the security group?",
+        "hi": "Ek packet internet se ek server tak jaa raha hai. Raaste mein use network ACL kahan milta hai, aur security group kahan?",
+        "gu": "Ek packet internet thi ek server sudhi jaay chhe. Rastama network ACL kya aave, ane security group kya aave?"
+      },
+      "alien": {
+        "en": "Picture a street with many houses. Where would you put the network ACL, and where would you put the security group?",
+        "hi": "Socho ek gali hai jisme bahut saare ghar hain. Network ACL kahan lagaoge, aur security group kahan?",
+        "gu": "Vicharo ke ek sherima ghana badha ghar chhe. Tame network ACL kya muko, ane security group kya muko?"
+      },
+      "goose": {
+        "en": "I drop a new server into the same subnet. Which of your two guards covers it before I lift a wing, and why?",
+        "hi": "Main usi subnet mein ek naya server daal deti hoon. Mere kuch kiye bina, dono mein se kaun use cover karega, aur kyun?",
+        "gu": "Hu e j subnet ma ek navu server muku. Pachhi hu kai karu nahi, to be guard mathi kon ene cover kare, ane kem?"
+      },
+      "sloth": {
+        "en": "Two guards. One subnet. Many servers. Who guards what?",
+        "hi": "Do guard. Ek subnet. Bahut saare server. Kaun kiski raksha karta hai?",
+        "gu": "Be guard. Ek subnet. Ghana badha server. Kon konu dhyan rakhe chhe?"
+      },
+      "intern": {
+        "en": "Quick one! My manager wants one change that affects every server in the subnet. Do I edit the security group or the network ACL, and why?",
+        "hi": "Ek chhota sa sawaal! Manager ko ek hi change chahiye jo subnet ke har server par lage. Security group badlun ya network ACL, aur kyun?",
+        "gu": "Ek nano sawaal! Manager ne ek j change joie chhe, je subnet na badha server par laagu pade. Hu security group badlu ke network ACL, ane kem?"
+      }
+    },
+    "rule_type": {
+      "duck": {
+        "en": "One bad address keeps sending traffic. Step by step, where would you stop only that one?",
+        "hi": "Ek kharaab IP address baar baar traffic bhej raha hai. Sirf usi ko rokna ho, toh tum kahan rokoge?",
+        "gu": "Ek kharab IP address varamvar traffic mokle chhe. Khali ene j rokvu hoy, to tame kya roko?"
+      },
+      "alien": {
+        "en": "One nasty visitor keeps knocking. Which of your two guards can be told to refuse just that visitor?",
+        "hi": "Ek bura visitor baar baar darwaza khatkhata raha hai. Dono guards mein se kaun sirf usi ko mana kar sakta hai?",
+        "gu": "Ek kharab visitor varamvar darvajo khakhdave chhe. Be guard mathi kon khali ene j na paadi shake?"
+      },
+      "goose": {
+        "en": "I want to ban exactly one IP address. Which of the two lets me do that, and what is the trouble with the other?",
+        "hi": "Mujhe sirf ek IP address ko ban karna hai. Dono mein se kaun yeh kar sakta hai, aur doosre mein kya dikkat hai?",
+        "gu": "Mare khali ek IP address ne block karvu chhe. Be mathi kon e kari shake, ane bijama shu problem chhe?"
+      },
+      "sloth": {
+        "en": "One bad visitor. I want to say no to only him. Which guard can do that?",
+        "hi": "Ek bura visitor. Sirf usko mana karna hai. Kaunsa guard yeh kar sakta hai?",
+        "gu": "Ek kharab visitor. Mare khali ene j na paadvi chhe. Kayo guard e kari shake?"
+      },
+      "intern": {
+        "en": "Quick one! It's 2 am and one IP address is attacking us. Where do I block just that address?",
+        "hi": "Ek chhota sa sawaal! Raat ke do baje ek IP address hum par attack kar raha hai. Sirf usi ko kahan block karun?",
+        "gu": "Ek nano sawaal! Raate be vaage ek IP address aapna par attack kare chhe. Khali ene kya block karu?"
+      }
+    }
+  },
+  "multiaz-vs-replica": {
+    "maz_purpose": {
+      "duck": {
+        "en": "You switch on Multi-AZ with one standby. Follow it through a normal day, then through a terrible day. When does it help, and how?",
+        "hi": "Tumne ek standby ke saath Multi-AZ on kiya. Ek normal din socho, phir ek bahut bura din. Yeh kab kaam aata hai, aur kaise?",
+        "gu": "Tame Multi-AZ chalu karyu, ek standby sathe. Pehla ek normal divas vicharo, pachhi ek bahu kharab divas. E kyare kaam aave, ane kevi rite?"
+      },
+      "alien": {
+        "en": "You keep a second database that nobody visits. Why do you humans pay for that?",
+        "hi": "Tum ek doosra database rakhte ho jiske paas koi nahi jaata. Uske liye paise kyun dete ho?",
+        "gu": "Tame ek biju database rakho chho, pan eni pase koi jatu nathi. To ena paisa kem aapo chho?"
+      },
+      "goose": {
+        "en": "Multi-AZ costs you a whole extra database. What exactly am I getting for that money?",
+        "hi": "Multi-AZ mein ek poore extra database ka paisa lagta hai. Badle mein mujhe mil kya raha hai?",
+        "gu": "Multi-AZ ma aakha extra database na paisa laage chhe. To ema mane shu male chhe?"
+      },
+      "sloth": {
+        "en": "One database works fine. Why have a standby too?",
+        "hi": "Ek database theek chal raha hai. Phir standby kyun chahiye?",
+        "gu": "Ek database barabar chale chhe. To pachhi standby kem joie?"
+      },
+      "intern": {
+        "en": "Quick one! My manager asks why we pay for Multi-AZ. What problem do I say it solves?",
+        "hi": "Ek chhota sa sawaal! Manager pooch rahe hain ki hum Multi-AZ ke paise kyun dete hain. Main kya bolun, yeh kaunsi problem solve karta hai?",
+        "gu": "Ek nano sawaal! Manager puchhe chhe ke aapne Multi-AZ na paisa kem aapie chhie. Hu shu kahu, e kayo problem solve kare chhe?"
+      }
+    },
+    "rr_purpose": {
+      "duck": {
+        "en": "The database is slow. What would have to be causing that, for a read replica to help?",
+        "hi": "Database slow hai. Read replica tabhi madad karega, jab slow hone ki wajah kya ho?",
+        "gu": "Database slow chhe. Kaya karanthi slow hoy, to j read replica kaam aave?"
+      },
+      "alien": {
+        "en": "You make a copy of your database and call it a read replica. What job do you give the copy, so the first one can rest?",
+        "hi": "Tumne database ki ek copy banayi aur use read replica kaha. Us copy ko kya kaam doge, taaki pehla wala aaram kar sake?",
+        "gu": "Tame database ni ek copy banavi, ane ene read replica kahyu. E copy ne shu kaam aapo, to pehlu database aaram kari shake?"
+      },
+      "goose": {
+        "en": "Everyone says, just add a read replica. When would that be a complete waste of money?",
+        "hi": "Sab bolte hain, bas read replica laga do. Yeh kab paise ki poori barbaadi hogi?",
+        "gu": "Badha kahe chhe, bas read replica lagavi do. Ema paisa kyare saav waste thay?"
+      },
+      "sloth": {
+        "en": "A read replica. What is it for, in one small sentence?",
+        "hi": "Read replica. Ek chhote se sentence mein batao, yeh kis kaam ka hai?",
+        "gu": "Read replica. Ek nana sentence ma kaho, e shena mate chhe?"
+      },
+      "intern": {
+        "en": "Quick one! What would I see on our dashboard that tells me we need a read replica?",
+        "hi": "Ek chhota sa sawaal! Dashboard par aisa kya dikhega, jisse pata chale ki hamein read replica chahiye?",
+        "gu": "Ek nano sawaal! Dashboard par shu dekhay, to khabar pade ke aapanne read replica joie?"
+      }
+    },
+    "standby_reads": {
+      "duck": {
+        "en": "The primary is healthy but very busy. Follow one query from the app. Where can it go, if you have a single standby?",
+        "hi": "Primary theek hai, par bahut busy hai. App ki ek query ke peeche chalo. Agar ek hi standby hai, toh woh query kahan jaa sakti hai?",
+        "gu": "Primary barabar chale chhe, pan bahu busy chhe. Khali ek standby chhe. Have app ni ek query kya jai shake?"
+      },
+      "alien": {
+        "en": "Your standby database sits there all day with the same data. What may your app ask it, while the main one is healthy?",
+        "hi": "Standby database ke paas din bhar wahi data hota hai. Jab tak primary theek hai, app usse kya pooch sakti hai?",
+        "gu": "Standby database pase aakho divas e j data hoy chhe. Primary barabar chale chhe, tyare tamari app standby ne shu puchhi shake?"
+      },
+      "goose": {
+        "en": "You pay for a standby that holds all the data. So what work does it do for your app on a normal day?",
+        "hi": "Tum us standby ke paise dete ho jiske paas saara data hai. Toh normal din mein woh tumhari app ke liye karta kya hai?",
+        "gu": "Tame standby na paisa aapo chho, ane eni pase badho data chhe. To normal divase e tamari app mate shu kaam kare chhe?"
+      },
+      "sloth": {
+        "en": "The standby has the data. The main one is tired. Can the standby help today?",
+        "hi": "Standby ke paas data hai. Primary thak gaya hai. Kya standby aaj madad kar sakta hai?",
+        "gu": "Standby pase data chhe. Primary thaki gayu chhe. Shu standby aaje madad kari shake?"
+      },
+      "intern": {
+        "en": "Quick one! Our reports are slow, and I see a standby doing nothing. What happens if I point the reports at it?",
+        "hi": "Ek chhota sa sawaal! Reports slow hain, aur standby khaali baitha hai. Agar main reports standby par chala dun, toh kya hoga?",
+        "gu": "Ek nano sawaal! Reports slow chhe, ane standby navru bethu chhe. Hu reports standby par chalavu, to shu thay?"
+      }
+    },
+    "replication": {
+      "duck": {
+        "en": "I save one new row on the primary. When does it reach the standby, and when does it reach the read replica?",
+        "hi": "Maine primary mein ek nayi row save ki. Woh standby tak kab pahunchti hai, aur read replica tak kab?",
+        "gu": "Me primary ma ek navi row save kari. E standby pase kyare pahonche, ane read replica pase kyare?"
+      },
+      "alien": {
+        "en": "I write a word in your main book. How soon can I find it in the standby's book, and how soon in the replica's book?",
+        "hi": "Main tumhari main book mein ek shabd likhti hoon. Woh standby ki book mein kitni jaldi dikhega, aur replica ki book mein kitni jaldi?",
+        "gu": "Hu tamari main book ma ek shabd lakhu. E standby ni book ma kyare dekhay, ane replica ni book ma kyare?"
+      },
+      "goose": {
+        "en": "I saved an order, looked at the read replica a moment later, and it was not there. How do you explain that?",
+        "hi": "Maine ek order save kiya, turant read replica mein dekha, aur woh wahan tha hi nahi. Ab samjhao, aisa kyun hua?",
+        "gu": "Me ek order save karyo, ane tarat read replica ma joyu. E tya hato j nahi. Have kaho, aavu kem thayu?"
+      },
+      "sloth": {
+        "en": "I save one thing. Who gets it first, the standby or the replica?",
+        "hi": "Main ek cheez save karta hoon. Pehle kise milti hai, standby ko ya replica ko?",
+        "gu": "Hu ek vastu save karu. Pehla kone male, standby ne ke replica ne?"
+      },
+      "intern": {
+        "en": "Quick one! A customer changed their address, but the page that reads from our replica shows the old one. What do I tell them?",
+        "hi": "Ek chhota sa sawaal! Customer ne address badla, par jo page replica se padhta hai, woh purana address dikha raha hai. Main unhe kya bolun?",
+        "gu": "Ek nano sawaal! Customer e address badlyu, pan replica mathi chaltu page junu address batave chhe. Hu emne shu kahu?"
+      }
+    },
+    "takeover": {
+      "duck": {
+        "en": "The primary dies at noon. Walk me through the next ten minutes. What happens to the standby, and what happens to the read replica?",
+        "hi": "Dopahar barah baje primary band ho gaya. Agle das minute mein standby ke saath kya hota hai, aur read replica ke saath kya?",
+        "gu": "Bapore baar vaage primary bandh thai gayu. Have das minute ma standby nu shu thay, ane read replica nu shu thay?"
+      },
+      "alien": {
+        "en": "The main database is gone. You still have a standby and a read replica. What does each one do next, and who tells it to?",
+        "hi": "Main database chala gaya. Tumhare paas ek standby hai aur ek read replica. Ab dono kya karte hain, aur unhe kaun batata hai?",
+        "gu": "Main database gayu. Tamari pase ek standby chhe, ane ek read replica chhe. Have banne shu kare, ane emne kon kahe?"
+      },
+      "goose": {
+        "en": "The primary just died and all you have is a read replica. Why should I stay calm?",
+        "hi": "Primary abhi band hua, aur tumhare paas sirf ek read replica hai. Main shaant kyun rahun?",
+        "gu": "Primary hamna j bandh thayu, ane tamari pase khali ek read replica chhe. To hu tension kem na lau?"
+      },
+      "sloth": {
+        "en": "The main one is gone. What do the standby and the replica do now?",
+        "hi": "Primary gaya. Ab standby aur replica kya karenge?",
+        "gu": "Primary gayu. Have standby shu kare, ane replica shu kare?"
+      },
+      "intern": {
+        "en": "Quick one! It's 2 am and the primary just failed. What do I do by hand for the standby, and what for the read replica?",
+        "hi": "Ek chhota sa sawaal! Raat ke do baje primary fail ho gaya. Standby ke liye mujhe khud kya karna hoga, aur read replica ke liye kya?",
+        "gu": "Ek nano sawaal! Raate be vaage primary fail thai gayu. Standby mate mare jaate shu karvu pade, ane read replica mate shu?"
+      }
+    }
+  },
+  "roles-vs-keys": {
+    "key_lifetime": {
+      "duck": {
+        "en": "You create an access key today and forget about it. Walk forward two years. What happens when someone uses it?",
+        "hi": "Tumne aaj ek access key banayi aur bhool gaye. Do saal aage chalo. Koi us key ko use karega, toh kya hoga?",
+        "gu": "Tame aaje access key banavi, ane pachhi bhuli gaya. Be varas pachhi koi e key use kare, to shu thay?"
+      },
+      "alien": {
+        "en": "You gave me an access key. For how many of your days will it keep opening the door?",
+        "hi": "Tumne mujhe ek access key di. Yeh kitne din tak darwaza kholti rahegi?",
+        "gu": "Tame mane ek access key aapi. E ketla divas sudhi darvajo kholi shake?"
+      },
+      "goose": {
+        "en": "I found an old access key from your very first project. Why should that worry anyone?",
+        "hi": "Mujhe tumhare pehle project ki ek purani access key mil gayi. Isme darne wali kya baat hai?",
+        "gu": "Mane tamara pehla project ni ek juni access key mali. Ema darva jevu shu chhe?"
+      },
+      "sloth": {
+        "en": "An access key. When does it stop working?",
+        "hi": "Ek access key. Yeh kab kaam karna band karti hai?",
+        "gu": "Ek access key. E kyare kaam karvanu bandh kare?"
+      },
+      "intern": {
+        "en": "Quick one! Someone left two years ago and their access key is still in our list. What could happen with it?",
+        "hi": "Ek chhota sa sawaal! Ek employee do saal pehle chala gaya, par uski access key abhi bhi list mein hai. Usse kya ho sakta hai?",
+        "gu": "Ek nano sawaal! Ek employee be varas pehla jata rahya, pan emni access key haji list ma chhe. Enathi shu thai shake?"
+      }
+    },
+    "role_lifetime": {
+      "duck": {
+        "en": "The app starts with a role at nine in the morning. Follow its credentials through the day. What happens to them?",
+        "hi": "App subah nau baje role ke saath shuru hoti hai. Poore din uske credentials ke saath kya hota hai?",
+        "gu": "App savare nav vaage role sathe chalu thay chhe. Aakha divasma ena credentials nu shu thay?"
+      },
+      "alien": {
+        "en": "The role gives your app a pass. What happens to that pass when your sun goes down and comes up again?",
+        "hi": "Role tumhari app ko ek pass deta hai. Raat ho jaaye aur phir subah aa jaaye, toh us pass ka kya hota hai?",
+        "gu": "Role tamari app ne ek pass aape chhe. Raat pade, ane pachhi savar thay, to e pass nu shu thay?"
+      },
+      "goose": {
+        "en": "I copied a role's credentials today, and I plan to use them next month. What is the flaw in my evil plan?",
+        "hi": "Maine aaj ek role ke credentials copy kar liye. Agle mahine use karungi. Mere plan mein gadbad kya hai?",
+        "gu": "Me aaje ek role na credentials copy kari lidha. Have hu e aavta mahine use karish. Mara plan ma shu gadbad chhe?"
+      },
+      "sloth": {
+        "en": "A role gives credentials. How long are they good for?",
+        "hi": "Role credentials deta hai. Woh kitni der chalte hain?",
+        "gu": "Role credentials aape chhe. E ketlo time chale?"
+      },
+      "intern": {
+        "en": "Quick one! Our app has used the same role for three months, and nobody touched its credentials. Why does it still work?",
+        "hi": "Ek chhota sa sawaal! Hamari app teen mahine se ek hi role par chal rahi hai, aur credentials kisi ne chhue bhi nahi. Phir bhi yeh kaise chal rahi hai?",
+        "gu": "Ek nano sawaal! Aapni app tran mahinathi ek j role par chale chhe, ane credentials ne koi adyu pan nathi. To pan e kevi rite chale chhe?"
+      }
+    },
+    "storage": {
+      "duck": {
+        "en": "The app uses a role. Open the code, then the server's files. What secret do you find at each stop?",
+        "hi": "App role use karti hai. Pehle code kholo, phir server ki files. Dono jagah tumhe kaunsa secret milega?",
+        "gu": "App role use kare chhe. Pehla code kholo, pachhi server ni files kholo. Banne jagyae tamne kayu secret male?"
+      },
+      "alien": {
+        "en": "I search your app's house from top to bottom. It uses a role. What secret will I find lying around?",
+        "hi": "Main tumhari app ka poora ghar dhoondh rahi hoon. App role use karti hai. Mujhe kaunsa secret pada hua milega?",
+        "gu": "Hu tamari app nu aakhu ghar jou chhu. App role use kare chhe. Mane andar kayu secret male?"
+      },
+      "goose": {
+        "en": "I stole the whole code folder of an app that uses a role. What can I do with it in your AWS account?",
+        "hi": "Maine us app ka poora code chura liya jo role use karti hai. Ab main tumhare AWS account mein kya kar sakti hoon?",
+        "gu": "Ek app role use kare chhe, ane me eno aakho code chori lidho. Have hu tamara AWS account ma shu kari shaku?"
+      },
+      "sloth": {
+        "en": "The app uses a role. What secret do I put in the code?",
+        "hi": "App role use karti hai. Code mein kaunsa secret daalna hai?",
+        "gu": "App role use kare chhe. Code ma kayu secret nakhvanu?"
+      },
+      "intern": {
+        "en": "Quick one! I'm moving this app from access keys to a role. What do I change in the code and on the server?",
+        "hi": "Ek chhota sa sawaal! Main app ko access key se hata kar role par laa rahi hoon. Code mein aur server par kya badalna hoga?",
+        "gu": "Ek nano sawaal! Hu app ne access key mathi role par lai jau chhu. Code ma ane server par shu badalvu pade?"
+      }
+    },
+    "attach": {
+      "duck": {
+        "en": "You have created the role. What is the very next step, before the app can read from S3?",
+        "hi": "Tumne role bana liya. App S3 se padh sake, uske liye bilkul agla step kya hai?",
+        "gu": "Tame role banavi lidho. App S3 mathi read kari shake, ena mate have shu karvanu?"
+      },
+      "alien": {
+        "en": "You made a hat called a role. Who or what must wear it, so that the app can reach the files?",
+        "hi": "Tumne role naam ki ek topi banayi. Yeh topi kisko pehnani hogi, taaki app files tak pahunch sake?",
+        "gu": "Tame role naamni ek topi banavi. E topi kone paheravvi pade, to app files sudhi pahonchi shake?"
+      },
+      "goose": {
+        "en": "The role exists, but my app still cannot read the bucket. What did I forget to connect, and to what?",
+        "hi": "Role ban gaya, par meri app abhi bhi bucket nahi padh paa rahi. Main kya jodna bhool gayi, aur kisse?",
+        "gu": "Role bani gayo, pan mari app haji bucket read nathi kari shakti. Hu shu connect karvanu bhuli gai, ane koni sathe?"
+      },
+      "sloth": {
+        "en": "The role is made. Where do I put it?",
+        "hi": "Role ban gaya. Ab ise kahan lagaun?",
+        "gu": "Role bani gayo. Have ene kya lagavu?"
+      },
+      "intern": {
+        "en": "Quick one! I'm looking at a brand new role for our app. What do I connect it to?",
+        "hi": "Ek chhota sa sawaal! Hamari app ke liye naya role ban gaya hai. Ise kis cheez se connect karun?",
+        "gu": "Ek nano sawaal! Aapni app mate navo role bani gayo chhe. Ene koni sathe connect karu?"
+      }
+    },
+    "choice": {
+      "duck": {
+        "en": "You start this app from zero today. Talk me through your decision. Which way do you go, and why?",
+        "hi": "Yeh app aaj zero se shuru karo. Tum kaunsa raasta chunoge, aur kyun?",
+        "gu": "Aa app aaje zero thi sharu karo. Tame kayo rasto lesho, ane kem?"
+      },
+      "alien": {
+        "en": "You can give the app a key to carry or a role to wear. Which one do you give it, and why?",
+        "hi": "Tum app ko ek key pakda sakte ho, ya ek role pehna sakte ho. Kya doge, aur kyun?",
+        "gu": "Tame app ne ek key aapi shako, athva ek role paheravi shako. Tame shu aapsho, ane kem?"
+      },
+      "goose": {
+        "en": "Access keys are quick, and they work. So why would anyone bother with a role?",
+        "hi": "Access key jaldi ban jaati hai, aur kaam bhi karti hai. Toh koi role ki jhanjhat kyun le?",
+        "gu": "Access key jaldi bani jaay chhe, ane kaam pan kare chhe. To role ni mathakut kem karvi?"
+      },
+      "sloth": {
+        "en": "Key or role. Pick one. Why that one?",
+        "hi": "Key ya role. Ek chuno. Wahi kyun?",
+        "gu": "Key ke role. Ek pasand karo. E j kem?"
+      },
+      "intern": {
+        "en": "Quick one! I'm setting this app up this afternoon. Which one do I use, and what do I tell my reviewer?",
+        "hi": "Ek chhota sa sawaal! Aaj dopahar yeh app set up karni hai. Main kya use karun, aur apne reviewer ko kya bolun?",
+        "gu": "Ek nano sawaal! Aaje bapore aa app set up karvani chhe. Hu shu use karu, ane mara reviewer ne shu kahu?"
+      }
+    }
+  }
+}

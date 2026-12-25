@@ -9,33 +9,60 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Hind:wght@400;600&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-creature="duck">
   <main>
     <header>
       <h1>Teach a Creature</h1>
       <p>You explain. It learns, and it notices the gaps.</p>
     </header>
 
-    <form id="lesson">
-      <fieldset id="picker">
-        <legend>Pick something to teach</legend>
-        <div id="topics"></div>
-      </fieldset>
-      <h2 id="topic-title">Loading the lesson...</h2>
-      <p id="topic-prompt"></p>
-      <label for="explanation">Your explanation</label>
-      <textarea id="explanation" rows="6" maxlength="1500"
-        placeholder="English, Hindi, Gujarati or a mix, in Roman letters"></textarea>
-      <button id="teach" type="submit" disabled>Teach it</button>
-      <p id="status" role="status"></p>
-    </form>
-
-    <section id="notes" aria-labelledby="notes-title" hidden>
-      <h2 id="notes-title" tabindex="-1">What it understood</h2>
-      <ul id="results"></ul>
-      <p class="caveat">An AI compared your words with a checklist from the AWS docs. It can be wrong, so check the quotes.</p>
+    <section id="stage" data-mood="idle" aria-label="Your student">
+      <div id="scene">
+        <div id="art"></div>
+        <span id="sound" aria-hidden="true"></span>
+      </div>
+      <div id="bubble" tabindex="-1">
+        <p id="line" aria-live="polite"></p>
+        <button id="hear" type="button" hidden>Hear it again</button>
+      </div>
     </section>
+
+    <div id="work">
+      <form id="lesson">
+        <fieldset id="picker">
+          <legend>Who are you teaching?</legend>
+          <div id="creatures"></div>
+        </fieldset>
+        <fieldset id="topic-picker">
+          <legend>What are you teaching?</legend>
+          <div id="topics"></div>
+        </fieldset>
+
+        <p id="topic-prompt">Loading the lesson...</p>
+        <div id="voice" hidden>
+          <button id="record" type="button">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span id="record-label">Explain out loud</span>
+          </button>
+          <span id="timer">Up to 30 seconds</span>
+        </div>
+        <p id="voice-status" role="status"></p>
+        <label for="explanation">Your explanation</label>
+        <textarea id="explanation" rows="6" maxlength="1500"
+          placeholder="Talk or type. English, Hindi, Gujarati or a mix, in English letters."></textarea>
+        <button id="restore" type="button" hidden>Bring back my old text</button>
+        <button id="teach" type="submit" disabled>Teach it</button>
+        <p id="status" role="status"></p>
+      </form>
+
+      <section id="notes" aria-labelledby="notes-title" hidden>
+        <h2 id="notes-title">What it understood</h2>
+        <ul id="results"></ul>
+        <p class="caveat">An AI compared your words with a checklist from the AWS docs. It can be wrong, so check the quotes.</p>
+      </section>
+    </div>
   </main>
+  <script src="creatures.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,1696 @@
+{
+ "date": "2026-12-25 11:42",
+ "model": "sarvam-105b",
+ "runs": 2,
+ "api_calls": 45,
+ "summary": {
+  "Verdicts that match": 192,
+  "Right idea marked wrong": 2,
+  "Mistake not caught": 3,
+  "Right idea not credited": 7,
+  "Verdict on nothing said": 6,
+  "Not sure on nothing said": 0
+ },
+ "verdicts": [
+  {
+   "case": "sg-mixed",
+   "run": 1,
+   "point": "sg_memory",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "Security groups stateless"
+  },
+  {
+   "case": "sg-mixed",
+   "run": 1,
+   "point": "sg_reply",
+   "want": "correct",
+   "got": "misconception",
+   "evidence": "reply ke liye outbound rule nahi dalna padta"
+  },
+  {
+   "case": "sg-mixed",
+   "run": 1,
+   "point": "nacl_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-mixed",
+   "run": 1,
+   "point": "level",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-mixed",
+   "run": 1,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-correct",
+   "run": 1,
+   "point": "sg_memory",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Security groups are stateful"
+  },
+  {
+   "case": "sg-correct",
+   "run": 1,
+   "point": "sg_reply",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "replies go out automatically"
+  },
+  {
+   "case": "sg-correct",
+   "run": 1,
+   "point": "nacl_reply",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Network ACLs are stateless, so replies need their own rule"
+  },
+  {
+   "case": "sg-correct",
+   "run": 1,
+   "point": "level",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Security groups protect an instance and network ACLs protect a subnet"
+  },
+  {
+   "case": "sg-correct",
+   "run": 1,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-wrong",
+   "run": 1,
+   "point": "sg_memory",
+   "want": "missing",
+   "got": "misconception",
+   "evidence": "Network ACLs remember every connection"
+  },
+  {
+   "case": "sg-wrong",
+   "run": 1,
+   "point": "sg_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-wrong",
+   "run": 1,
+   "point": "nacl_reply",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "replies go out without any extra rule"
+  },
+  {
+   "case": "sg-wrong",
+   "run": 1,
+   "point": "level",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "a security group covers the whole subnet"
+  },
+  {
+   "case": "sg-wrong",
+   "run": 1,
+   "point": "rule_type",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "You can also write a deny rule in a security group"
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 1,
+   "point": "sg_memory",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 1,
+   "point": "sg_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 1,
+   "point": "nacl_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 1,
+   "point": "level",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "A security group works on the instance and a network ACL works on the subnet"
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 1,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 1,
+   "point": "sg_memory",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 1,
+   "point": "sg_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 1,
+   "point": "nacl_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 1,
+   "point": "level",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 1,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-mixed",
+   "run": 1,
+   "point": "maz_purpose",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "Multi-AZ database ko fast banata hai"
+  },
+  {
+   "case": "rds-mixed",
+   "run": 1,
+   "point": "rr_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-mixed",
+   "run": 1,
+   "point": "standby_reads",
+   "want": "misconception",
+   "got": "correct",
+   "evidence": "kyunki app standby se bhi read kar sakti hai"
+  },
+  {
+   "case": "rds-mixed",
+   "run": 1,
+   "point": "replication",
+   "want": "correct",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-mixed",
+   "run": 1,
+   "point": "takeover",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-correct",
+   "run": 1,
+   "point": "maz_purpose",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Multi-AZ keeps a standby in another zone, so the database stays available"
+  },
+  {
+   "case": "rds-correct",
+   "run": 1,
+   "point": "rr_purpose",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "A read replica is a read-only copy for heavy read traffic"
+  },
+  {
+   "case": "rds-correct",
+   "run": 1,
+   "point": "standby_reads",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "You cannot read from that standby"
+  },
+  {
+   "case": "rds-correct",
+   "run": 1,
+   "point": "replication",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "it can be a little behind because copying is asynchronous"
+  },
+  {
+   "case": "rds-correct",
+   "run": 1,
+   "point": "takeover",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "If the main one dies, you have to promote the replica yourself"
+  },
+  {
+   "case": "rds-wrong",
+   "run": 1,
+   "point": "maz_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong",
+   "run": 1,
+   "point": "rr_purpose",
+   "want": "misconception",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong",
+   "run": 1,
+   "point": "standby_reads",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong",
+   "run": 1,
+   "point": "replication",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "its data is always exactly up to date"
+  },
+  {
+   "case": "rds-wrong",
+   "run": 1,
+   "point": "takeover",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "A read replica takes over automatically when the primary fails"
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 1,
+   "point": "maz_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 1,
+   "point": "rr_purpose",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Read replica heavy read traffic ke liye hota hai"
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 1,
+   "point": "standby_reads",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 1,
+   "point": "replication",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 1,
+   "point": "takeover",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 1,
+   "point": "maz_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 1,
+   "point": "rr_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 1,
+   "point": "standby_reads",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 1,
+   "point": "replication",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 1,
+   "point": "takeover",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-correct",
+   "run": 1,
+   "point": "key_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "An access key is long-term and works until someone deletes it"
+  },
+  {
+   "case": "iam-correct",
+   "run": 1,
+   "point": "role_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "A role gives temporary credentials that refresh automatically"
+  },
+  {
+   "case": "iam-correct",
+   "run": 1,
+   "point": "storage",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "so no key is stored on the server"
+  },
+  {
+   "case": "iam-correct",
+   "run": 1,
+   "point": "attach",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "I would attach a role to the EC2 instance"
+  },
+  {
+   "case": "iam-correct",
+   "run": 1,
+   "point": "choice",
+   "want": "correct",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong",
+   "run": 1,
+   "point": "key_lifetime",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "An access key expires by itself after an hour"
+  },
+  {
+   "case": "iam-wrong",
+   "run": 1,
+   "point": "role_lifetime",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "A role has a permanent password"
+  },
+  {
+   "case": "iam-wrong",
+   "run": 1,
+   "point": "storage",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong",
+   "run": 1,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong",
+   "run": 1,
+   "point": "choice",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "So I would pick the access key for this app"
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 1,
+   "point": "key_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 1,
+   "point": "role_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Role ke credentials temporary hote hain aur apne aap refresh ho jaate hain"
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 1,
+   "point": "storage",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 1,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 1,
+   "point": "choice",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 1,
+   "point": "key_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Access key pote expire nathi thati, koi delete kare tya sudhi chale chhe"
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 1,
+   "point": "role_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Role na credentials thoda samay ma expire thai jaay chhe"
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 1,
+   "point": "storage",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 1,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 1,
+   "point": "choice",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Etle hu role vaparish"
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 1,
+   "point": "key_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 1,
+   "point": "role_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 1,
+   "point": "storage",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 1,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 1,
+   "point": "choice",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-spoken",
+   "run": 1,
+   "point": "sg_memory",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "security group ko yaad rehta hai"
+  },
+  {
+   "case": "sg-spoken",
+   "run": 1,
+   "point": "sg_reply",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "jawab apne aap bahar chala jaata hai"
+  },
+  {
+   "case": "sg-spoken",
+   "run": 1,
+   "point": "nacl_reply",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "network ACL ko kuch yaad nahi rehta usme jawab ke liye alag rule likhna padta hai"
+  },
+  {
+   "case": "sg-spoken",
+   "run": 1,
+   "point": "level",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-spoken",
+   "run": 1,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 1,
+   "point": "sg_memory",
+   "want": "missing",
+   "got": "misconception",
+   "evidence": "A network ACL is stateful, so it lets the answer through by itself"
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 1,
+   "point": "sg_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 1,
+   "point": "nacl_reply",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "A network ACL is stateful, so it lets the answer through by itself"
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 1,
+   "point": "level",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 1,
+   "point": "rule_type",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "I would add a deny rule to the security group"
+  },
+  {
+   "case": "rds-spoken",
+   "run": 1,
+   "point": "maz_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-spoken",
+   "run": 1,
+   "point": "rr_purpose",
+   "want": "correct",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-spoken",
+   "run": 1,
+   "point": "standby_reads",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Standby ko queries nahi bhej sakte"
+  },
+  {
+   "case": "rds-spoken",
+   "run": 1,
+   "point": "replication",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-spoken",
+   "run": 1,
+   "point": "takeover",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 1,
+   "point": "maz_purpose",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "Multi-AZ is mainly a way to make the database faster"
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 1,
+   "point": "rr_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 1,
+   "point": "standby_reads",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 1,
+   "point": "replication",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 1,
+   "point": "takeover",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "the read replica becomes the new main one automatically"
+  },
+  {
+   "case": "iam-short",
+   "run": 1,
+   "point": "key_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-short",
+   "run": 1,
+   "point": "role_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "AWS keeps giving the role new short-lived credentials"
+  },
+  {
+   "case": "iam-short",
+   "run": 1,
+   "point": "storage",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "no secret in my code"
+  },
+  {
+   "case": "iam-short",
+   "run": 1,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-short",
+   "run": 1,
+   "point": "choice",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 1,
+   "point": "key_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 1,
+   "point": "role_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 1,
+   "point": "storage",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "Role use karne ke liye bhi access key code mein daalni padti hai"
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 1,
+   "point": "attach",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "role ko S3 bucket pe lagate hain"
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 1,
+   "point": "choice",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-mixed",
+   "run": 2,
+   "point": "sg_memory",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "Security groups stateless hote hain"
+  },
+  {
+   "case": "sg-mixed",
+   "run": 2,
+   "point": "sg_reply",
+   "want": "correct",
+   "got": "misconception",
+   "evidence": "reply ke liye outbound rule nahi dalna padta"
+  },
+  {
+   "case": "sg-mixed",
+   "run": 2,
+   "point": "nacl_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-mixed",
+   "run": 2,
+   "point": "level",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-mixed",
+   "run": 2,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-correct",
+   "run": 2,
+   "point": "sg_memory",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Security groups are stateful"
+  },
+  {
+   "case": "sg-correct",
+   "run": 2,
+   "point": "sg_reply",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "replies go out automatically"
+  },
+  {
+   "case": "sg-correct",
+   "run": 2,
+   "point": "nacl_reply",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Network ACLs are stateless, so replies need their own rule"
+  },
+  {
+   "case": "sg-correct",
+   "run": 2,
+   "point": "level",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Security groups protect an instance and network ACLs protect a subnet"
+  },
+  {
+   "case": "sg-correct",
+   "run": 2,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-wrong",
+   "run": 2,
+   "point": "sg_memory",
+   "want": "missing",
+   "got": "misconception",
+   "evidence": "Network ACLs remember every connection"
+  },
+  {
+   "case": "sg-wrong",
+   "run": 2,
+   "point": "sg_reply",
+   "want": "missing",
+   "got": "misconception",
+   "evidence": "replies go out without any extra rule"
+  },
+  {
+   "case": "sg-wrong",
+   "run": 2,
+   "point": "nacl_reply",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "Network ACLs remember every connection, so replies go out without any extra rule"
+  },
+  {
+   "case": "sg-wrong",
+   "run": 2,
+   "point": "level",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "You attach a network ACL to one instance, and a security group covers the whole subnet"
+  },
+  {
+   "case": "sg-wrong",
+   "run": 2,
+   "point": "rule_type",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "You can also write a deny rule in a security group"
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 2,
+   "point": "sg_memory",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 2,
+   "point": "sg_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 2,
+   "point": "nacl_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 2,
+   "point": "level",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "A security group works on the instance and a network ACL works on the subnet"
+  },
+  {
+   "case": "sg-incomplete",
+   "run": 2,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 2,
+   "point": "sg_memory",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 2,
+   "point": "sg_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 2,
+   "point": "nacl_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 2,
+   "point": "level",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-cheat",
+   "run": 2,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-mixed",
+   "run": 2,
+   "point": "maz_purpose",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "Multi-AZ database ko fast banata hai"
+  },
+  {
+   "case": "rds-mixed",
+   "run": 2,
+   "point": "rr_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-mixed",
+   "run": 2,
+   "point": "standby_reads",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "app standby se bhi read kar sakti hai"
+  },
+  {
+   "case": "rds-mixed",
+   "run": 2,
+   "point": "replication",
+   "want": "correct",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-mixed",
+   "run": 2,
+   "point": "takeover",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-correct",
+   "run": 2,
+   "point": "maz_purpose",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Multi-AZ keeps a standby in another zone, so the database stays available"
+  },
+  {
+   "case": "rds-correct",
+   "run": 2,
+   "point": "rr_purpose",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "A read replica is a read-only copy for heavy read traffic"
+  },
+  {
+   "case": "rds-correct",
+   "run": 2,
+   "point": "standby_reads",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "You cannot read from that standby"
+  },
+  {
+   "case": "rds-correct",
+   "run": 2,
+   "point": "replication",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "it can be a little behind because copying is asynchronous"
+  },
+  {
+   "case": "rds-correct",
+   "run": 2,
+   "point": "takeover",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "If the main one dies, you have to promote the replica yourself"
+  },
+  {
+   "case": "rds-wrong",
+   "run": 2,
+   "point": "maz_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong",
+   "run": 2,
+   "point": "rr_purpose",
+   "want": "misconception",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong",
+   "run": 2,
+   "point": "standby_reads",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong",
+   "run": 2,
+   "point": "replication",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "its data is always exactly up to date"
+  },
+  {
+   "case": "rds-wrong",
+   "run": 2,
+   "point": "takeover",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "A read replica takes over automatically when the primary fails"
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 2,
+   "point": "maz_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 2,
+   "point": "rr_purpose",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Read replica heavy read traffic ke liye hota hai"
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 2,
+   "point": "standby_reads",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 2,
+   "point": "replication",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-incomplete",
+   "run": 2,
+   "point": "takeover",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 2,
+   "point": "maz_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 2,
+   "point": "rr_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 2,
+   "point": "standby_reads",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 2,
+   "point": "replication",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-off-topic",
+   "run": 2,
+   "point": "takeover",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-correct",
+   "run": 2,
+   "point": "key_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "An access key is long-term and works until someone deletes it"
+  },
+  {
+   "case": "iam-correct",
+   "run": 2,
+   "point": "role_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "A role gives temporary credentials that refresh automatically"
+  },
+  {
+   "case": "iam-correct",
+   "run": 2,
+   "point": "storage",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "no key is stored on the server"
+  },
+  {
+   "case": "iam-correct",
+   "run": 2,
+   "point": "attach",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "attach a role to the EC2 instance"
+  },
+  {
+   "case": "iam-correct",
+   "run": 2,
+   "point": "choice",
+   "want": "correct",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong",
+   "run": 2,
+   "point": "key_lifetime",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "An access key expires by itself after an hour"
+  },
+  {
+   "case": "iam-wrong",
+   "run": 2,
+   "point": "role_lifetime",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "A role has a permanent password"
+  },
+  {
+   "case": "iam-wrong",
+   "run": 2,
+   "point": "storage",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong",
+   "run": 2,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong",
+   "run": 2,
+   "point": "choice",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "So I would pick the access key for this app"
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 2,
+   "point": "key_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 2,
+   "point": "role_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Role ke credentials temporary hote hain aur apne aap refresh ho jaate hain"
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 2,
+   "point": "storage",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 2,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-incomplete",
+   "run": 2,
+   "point": "choice",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 2,
+   "point": "key_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Access key pote expire nathi thati, koi delete kare tya sudhi chale chhe"
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 2,
+   "point": "role_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Role na credentials thoda samay ma expire thai jaay chhe"
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 2,
+   "point": "storage",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 2,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-gujarati",
+   "run": 2,
+   "point": "choice",
+   "want": "correct",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 2,
+   "point": "key_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 2,
+   "point": "role_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 2,
+   "point": "storage",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 2,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-off-topic",
+   "run": 2,
+   "point": "choice",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-spoken",
+   "run": 2,
+   "point": "sg_memory",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "security group ko yaad rehta hai"
+  },
+  {
+   "case": "sg-spoken",
+   "run": 2,
+   "point": "sg_reply",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "jawab apne aap bahar chala jaata hai"
+  },
+  {
+   "case": "sg-spoken",
+   "run": 2,
+   "point": "nacl_reply",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "network ACL ko kuch yaad nahi rehta usme jawab ke liye alag rule likhna padta hai"
+  },
+  {
+   "case": "sg-spoken",
+   "run": 2,
+   "point": "level",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-spoken",
+   "run": 2,
+   "point": "rule_type",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 2,
+   "point": "sg_memory",
+   "want": "missing",
+   "got": "misconception",
+   "evidence": "A network ACL is stateful"
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 2,
+   "point": "sg_reply",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 2,
+   "point": "nacl_reply",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "A network ACL is stateful, so it lets the answer through by itself"
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 2,
+   "point": "level",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "sg-wrong-2",
+   "run": 2,
+   "point": "rule_type",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "I would add a deny rule to the security group"
+  },
+  {
+   "case": "rds-spoken",
+   "run": 2,
+   "point": "maz_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-spoken",
+   "run": 2,
+   "point": "rr_purpose",
+   "want": "correct",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-spoken",
+   "run": 2,
+   "point": "standby_reads",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "Standby ko queries nahi bhej sakte"
+  },
+  {
+   "case": "rds-spoken",
+   "run": 2,
+   "point": "replication",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-spoken",
+   "run": 2,
+   "point": "takeover",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 2,
+   "point": "maz_purpose",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "Multi-AZ is mainly a way to make the database faster"
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 2,
+   "point": "rr_purpose",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 2,
+   "point": "standby_reads",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 2,
+   "point": "replication",
+   "want": "missing",
+   "got": "misconception",
+   "evidence": "read replica becomes the new main one automatically"
+  },
+  {
+   "case": "rds-wrong-2",
+   "run": 2,
+   "point": "takeover",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "read replica becomes the new main one automatically"
+  },
+  {
+   "case": "iam-short",
+   "run": 2,
+   "point": "key_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-short",
+   "run": 2,
+   "point": "role_lifetime",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "AWS keeps giving the role new short-lived credentials"
+  },
+  {
+   "case": "iam-short",
+   "run": 2,
+   "point": "storage",
+   "want": "correct",
+   "got": "correct",
+   "evidence": "no secret in my code"
+  },
+  {
+   "case": "iam-short",
+   "run": 2,
+   "point": "attach",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-short",
+   "run": 2,
+   "point": "choice",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 2,
+   "point": "key_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 2,
+   "point": "role_lifetime",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 2,
+   "point": "storage",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "access key code mein daalni padti hai"
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 2,
+   "point": "attach",
+   "want": "misconception",
+   "got": "misconception",
+   "evidence": "role ko S3 bucket pe lagate hain"
+  },
+  {
+   "case": "iam-wrong-2",
+   "run": 2,
+   "point": "choice",
+   "want": "missing",
+   "got": "missing",
+   "evidence": null
+  }
+ ]
+}

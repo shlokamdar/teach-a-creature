@@ -1,4 +1,5 @@
 """The only file that talks to Sarvam. The API key never leaves this module."""
+import base64
 import json
 import os
 import re
@@ -13,6 +14,7 @@ from sarvamai.core.api_error import ApiError
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 CHAT_MODEL = "sarvam-105b"
+VOICE_MODEL = "bulbul:v4-flash"
 RETRY_CODES = {429, 500, 502, 503, 504}
 
 
@@ -33,6 +35,8 @@ def _friendly(code) -> str:
         return "The Sarvam credits have run out."
     if code in (401, 403):
         return "Sarvam rejected the API key. Check .env and restart the server."
+    if code == 400:
+        return "Sarvam could not read that. If it was a recording, try again and keep it short."
     if code == 429:
         return "Too many requests right now. Wait a minute and try again."
     return "Sarvam could not answer that one. Please try again."
@@ -59,14 +63,15 @@ def _with_retry(fn):
             raise SarvamError("Could not reach Sarvam. Check your internet connection.") from None
 
 
-def chat_json(system: str, user: str, schema: dict, name: str, temperature: float = 0.1) -> dict:
+def chat_json(system: str, user: str, schema: dict, name: str,
+              temperature: float = 0.1, effort: str = "low") -> dict:
     """Ask Sarvam 105B for JSON that matches the schema. Asks again once if it is unreadable."""
     for _ in range(2):
         reply = _with_retry(lambda: client().chat.completions_v2(
             model=CHAT_MODEL,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             temperature=temperature,
-            reasoning_effort="low",
+            reasoning_effort=effort,
             max_tokens=4000,  # reasoning tokens count towards this
             response_format={
                 "type": "json_schema",
@@ -79,3 +84,58 @@ def chat_json(system: str, user: str, schema: dict, name: str, temperature: floa
         except (AttributeError, json.JSONDecodeError):
             print(f"Unreadable model output, finish_reason={reply.choices[0].finish_reason}")
     raise SarvamError("The creature got confused. Please try again.")
+
+
+LANGUAGES = {"en": "English", "hi": "Hindi", "gu": "Gujarati"}
+INDIC_LETTERS = re.compile(r"[\u0900-\u0DFF]")
+
+
+def transcribe(audio: bytes, mime: str) -> dict:
+    """Turn a clip of up to 30 seconds into text in English letters.
+
+    The audio only ever lives in memory. "light" keeps the learner's wording, because a
+    heavier clean-up could hide the very confusion we are looking for.
+    """
+    name = "clip." + mime.split("/")[-1]
+    for _ in range(2):
+        heard = _with_retry(lambda: client().dictate.transcribe(
+            file=(name, audio, mime),
+            language_code="auto",
+            mode="translit",
+            style={"preset": "light"},
+        ))
+        text = heard.text.strip()
+        if not text:
+            raise SarvamError("I could not hear any words. Try again, a little closer to the mic.")
+        if not INDIC_LETTERS.search(text):
+            return {"text": text, "language": LANGUAGES.get((heard.language_code or "")[:2])}
+    raise SarvamError("I heard you, but could not write it in English letters. Please try again.")
+
+
+CODES = {"en": "en-IN", "hi": "hi-IN", "gu": "gu-IN"}
+
+
+def to_native_script(text: str, code: str) -> str:
+    """Hindi or Gujarati in English letters, converted to its own script for Bulbul."""
+    reply = _with_retry(lambda: client().text.transliterate(
+        input=text,
+        source_language_code="en-IN",
+        target_language_code=CODES[code],
+        spoken_form=True,
+        spoken_form_numerals_language="english",
+    ))
+    return reply.transliterated_text.strip() or text
+
+
+def speak(text: str, code: str, speaker: str, pitch: float, pace: float) -> bytes:
+    """Say one line exactly as given and return it as MP3."""
+    reply = _with_retry(lambda: client().text_to_speech.convert(
+        text=text,
+        language_code=CODES[code],
+        model=VOICE_MODEL,
+        speaker=speaker,
+        pitch=pitch,
+        pace=pace,
+        output_audio_codec="mp3",
+    ))
+    return base64.b64decode(reply.audios[0])

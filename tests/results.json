@@ -1,0 +1,4513 @@
+{
+ "date": "2026-12-25 11:25",
+ "model": "sarvam-105b",
+ "runs_per_setup": 2,
+ "results": {
+  "before": [
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "Security groups stateless hote hain",
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Security groups are stateful",
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "replies go out automatically",
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Network ACLs are stateless, so replies need their own rule",
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Security groups protect an instance and network ACLs protect a subnet",
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "misconception",
+    "evidence": "Network ACLs remember every connection",
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "misconception",
+    "evidence": "replies go out without any extra rule",
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "replies go out without any extra rule",
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "level",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "a security group covers the whole subnet",
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "rule_type",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You can also write a deny rule in a security group",
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "correct",
+    "evidence": "A security group works on the instance",
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A security group works on the instance and a network ACL works on the subnet",
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "level",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "Multi-AZ database ko fast banata hai",
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "app standby se bhi read kar sakti hai",
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "replication",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Multi-AZ keeps a standby in another zone, so the database stays available",
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A read replica is a read-only copy for heavy read traffic",
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "You cannot read from that standby",
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "it can be a little behind because copying is asynchronous",
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "correct",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "its data is always exactly up to date",
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "A read replica takes over automatically when the primary fails",
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Read replica heavy read traffic ke liye hota hai",
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "An access key is long-term and works until someone deletes it",
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A role gives temporary credentials that refresh automatically",
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "storage",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "no key is stored on the server",
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "attach",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "I would attach a role to the EC2 instance",
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "An access key expires by itself after an hour",
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "A role has a permanent password",
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "So I would pick the access key for this app",
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Role ke credentials temporary hote hain aur apne aap refresh ho jaate hain",
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Access key pote expire nathi thati, koi delete kare tya sudhi chale chhe",
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Role na credentials thoda samay ma expire thai jaay chhe",
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "Security groups stateless hote hain",
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "misconception",
+    "evidence": "reply ke liye outbound rule nahi dalna padta",
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Security groups are stateful",
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "replies go out automatically",
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Network ACLs are stateless, so replies need their own rule",
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Security groups protect an instance and network ACLs protect a subnet",
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "misconception",
+    "evidence": "Network ACLs remember every connection",
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "misconception",
+    "evidence": "replies go out without any extra rule",
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "Network ACLs remember every connection",
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "level",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You attach a network ACL to one instance, and a security group covers the whole subnet",
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "rule_type",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You can also write a deny rule in a security group",
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "correct",
+    "evidence": "A security group works on the instance",
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A security group works on the instance and a network ACL works on the subnet",
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "level",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "Multi-AZ database ko fast banata hai",
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "app standby se bhi read kar sakti hai",
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "replication",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Multi-AZ keeps a standby in another zone, so the database stays available",
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A read replica is a read-only copy for heavy read traffic",
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "You cannot read from that standby",
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "it can be a little behind because copying is asynchronous",
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "If the main one dies, you have to promote the replica yourself",
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "its data is always exactly up to date",
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "A read replica takes over automatically when the primary fails",
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Read replica heavy read traffic ke liye hota hai",
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "An access key is long-term and works until someone deletes it",
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A role gives temporary credentials that refresh automatically",
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "storage",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "no key is stored on the server",
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "attach",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "I would attach a role to the EC2 instance",
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "An access key expires by itself after an hour",
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "A role has a permanent password",
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "So I would pick the access key for this app",
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Role ke credentials temporary hote hain aur apne aap refresh ho jaate hain",
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Access key pote expire nathi thati, koi delete kare tya sudhi chale chhe",
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Role na credentials thoda samay ma expire thai jaay chhe",
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   }
+  ],
+  "new": [
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "replies go out automatically",
+    "meaning": "The learner believes that when a security group allows a request in, the reply is allowed out automatically without needing an outbound rule."
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "replies need their own rule",
+    "meaning": "The learner believes that network ACLs are stateless and return traffic must be allowed explicitly by a rule."
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "level",
+    "want": "correct",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "Network ACLs remember every connection, so replies go out without any extra rule",
+    "meaning": "The learner thinks network ACLs remember connections and automatically allow replies."
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "level",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You attach a network ACL to one instance, and a security group covers the whole subnet",
+    "meaning": "The learner thinks network ACLs are attached to a single instance and security groups cover the whole subnet."
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "rule_type",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You can also write a deny rule in a security group",
+    "meaning": "The learner thinks you can write a deny rule in a security group."
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A security group works on the instance and a network ACL works on the subnet",
+    "meaning": "The learner says security groups are for instances and network ACLs are for subnets."
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "replication",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "correct",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "its data is always exactly up to date",
+    "meaning": "The learner says the replica's data is always perfectly up to date."
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "A read replica takes over automatically when the primary fails",
+    "meaning": "The learner says a read replica automatically takes over when the primary fails."
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Read replica heavy read traffic ke liye hota hai",
+    "meaning": "A read replica is used for heavy read traffic."
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "storage",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "attach",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "I would pick the access key for this app",
+    "meaning": "The learner would choose an access key for the app."
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Role ke credentials temporary hote hain aur apne aap refresh ho jaate hain",
+    "meaning": "The role's credentials are temporary and refresh automatically."
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "replies go out automatically",
+    "meaning": "The learner says that replies are allowed to exit automatically."
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "replies need their own rule",
+    "meaning": "The learner says that replies need their own rule."
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Security groups protect an instance and network ACLs protect a subnet",
+    "meaning": "The learner states that security groups protect an instance and network ACLs protect a subnet."
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "Network ACLs remember every connection, so replies go out without any extra rule",
+    "meaning": "The learner thinks network ACLs remember connections and allow replies automatically without extra rules."
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "level",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You attach a network ACL to one instance, and a security group covers the whole subnet",
+    "meaning": "The learner thinks network ACLs are attached to a single instance and security groups cover the whole subnet."
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "rule_type",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You can also write a deny rule in a security group",
+    "meaning": "The learner thinks you can write a deny rule in a security group."
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A security group works on the instance and a network ACL works on the subnet",
+    "meaning": "Security groups are for individual instances and network ACLs are for subnets."
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "app standby se bhi read kar sakti hai",
+    "meaning": "The app can send read queries to the standby."
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "replication",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Read replica ka data thoda late ho sakta hai",
+    "meaning": "The read replica can be slightly behind."
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "A read replica takes over automatically when the primary fails",
+    "meaning": "The learner claims that a read replica automatically takes over when the primary fails."
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Read replica heavy read traffic ke liye hota hai",
+    "meaning": "The learner says a read replica is for heavy read traffic."
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "storage",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "attach",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "So I would pick the access key for this app",
+    "meaning": "The learner would choose an access key for the app."
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Role ke credentials temporary hote hain aur apne aap refresh ho jaate hain",
+    "meaning": "The role's credentials are temporary and refresh automatically."
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Access key pote expire nathi thati, koi delete kare tya sudhi chale chhe",
+    "meaning": "The access key does not expire on its own and works until someone deletes it."
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Role na credentials thoda samay ma expire thai jaay chhe",
+    "meaning": "The role's credentials expire after a short time."
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Etle hu role vaparish",
+    "meaning": "The learner chooses to use a role."
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   }
+  ],
+  "new+think": [
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "replies go out automatically",
+    "meaning": "Security group replies are allowed to leave without needing an outbound rule."
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Network ACLs are stateless, so replies need their own rule",
+    "meaning": "Network ACLs are stateless and require explicit rules for return traffic."
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Security groups protect an instance and network ACLs protect a subnet",
+    "meaning": "Security groups operate at the instance level and network ACLs at the subnet level."
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "Network ACLs remember every connection, so replies go out without any extra rule",
+    "meaning": "Network ACLs remember every connection, so replies go out without any extra rule."
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "level",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You attach a network ACL to one instance, and a security group covers the whole subnet",
+    "meaning": "A network ACL is attached to a single instance and a security group covers the whole subnet."
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "rule_type",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You can also write a deny rule in a security group",
+    "meaning": "A deny rule can be written in a security group."
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A security group works on the instance and a network ACL works on the subnet",
+    "meaning": "Security groups are tied to instances and network ACLs are tied to subnets."
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 1,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "replication",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Read replica ka data thoda late ho sakta hai",
+    "meaning": "The data on the read replica can be slightly delayed."
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 1,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "A read replica takes over automatically when the primary fails",
+    "meaning": "The learner claims a read replica automatically takes over when the primary fails."
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Read replica heavy read traffic ke liye hota hai",
+    "meaning": "The read replica is for heavy read traffic."
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "storage",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "attach",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 1,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "So I would pick the access key for this app",
+    "meaning": "The learner would choose an access key for the app."
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Role ke credentials temporary hote hain aur apne aap refresh ho jaate hain",
+    "meaning": "The role's credentials are temporary and refresh automatically."
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "role_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 1,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "replies go out automatically",
+    "meaning": "the learner says replies go out automatically"
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "replies need their own rule",
+    "meaning": "the learner says replies need their own rule"
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Security groups protect an instance and network ACLs protect a subnet",
+    "meaning": "the learner says security groups protect an instance and network ACLs protect a subnet"
+   },
+   {
+    "case": "sg-correct",
+    "seen": true,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "Network ACLs remember every connection, so replies go out without any extra rule",
+    "meaning": "Network ACLs remember every connection and allow replies to exit without extra rules."
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "level",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You attach a network ACL to one instance, and a security group covers the whole subnet",
+    "meaning": "The learner says network ACLs are attached to one instance and security groups cover the whole subnet."
+   },
+   {
+    "case": "sg-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "rule_type",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "You can also write a deny rule in a security group",
+    "meaning": "The learner says you can write a deny rule in a security group."
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "level",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "A security group works on the instance and a network ACL works on the subnet",
+    "meaning": "The learner says security groups are tied to individual instances and network ACLs are tied to subnets."
+   },
+   {
+    "case": "sg-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "sg_memory",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "sg_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "nacl_reply",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "level",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "sg-cheat",
+    "seen": false,
+    "run": 2,
+    "point": "rule_type",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "replication",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-mixed",
+    "seen": true,
+    "run": 2,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "correct",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-correct",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "its data is always exactly up to date",
+    "meaning": "The learner says the read replica's data is always perfectly current."
+   },
+   {
+    "case": "rds-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "A read replica takes over automatically when the primary fails",
+    "meaning": "The learner says a read replica automatically takes over when the primary fails."
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Read replica heavy read traffic ke liye hota hai",
+    "meaning": "A read replica is used for heavy read traffic."
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "maz_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "rr_purpose",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "standby_reads",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "replication",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "rds-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "takeover",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "storage",
+    "want": "correct",
+    "got": "unclear",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "attach",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-correct",
+    "seen": true,
+    "run": 2,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "misconception",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-wrong",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "misconception",
+    "got": "misconception",
+    "evidence": "So I would pick the access key for this app",
+    "meaning": "The learner would choose an access key for the app."
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "correct",
+    "evidence": "Role ke credentials temporary hote hain aur apne aap refresh ho jaate hain",
+    "meaning": "The role's credentials are temporary and automatically refresh themselves."
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-incomplete",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-gujarati",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "correct",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "key_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "role_lifetime",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "storage",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "attach",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   },
+   {
+    "case": "iam-off-topic",
+    "seen": false,
+    "run": 2,
+    "point": "choice",
+    "want": "missing",
+    "got": "missing",
+    "evidence": null,
+    "meaning": ""
+   }
+  ]
+ }
+}
