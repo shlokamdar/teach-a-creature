@@ -3,43 +3,195 @@
     "id": "sg-vs-nacl",
     "title": "Security groups vs network ACLs",
     "prompt": "Explain how security groups and network ACLs protect a server in AWS. What happens when the server replies to a request?",
-    "sources": [
-      {
-        "label": "AWS: Infrastructure security in Amazon VPC",
-        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
-      }
-    ],
     "points": [
       {
         "id": "sg_memory",
         "label": "Does a security group remember connections?",
         "fact": "Security groups are stateful. They remember a connection they have allowed.",
-        "misconception": "Security groups are stateless."
+        "misconception": "Security groups are stateless.",
+        "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"]
       },
       {
         "id": "sg_reply",
         "label": "Getting a reply past a security group",
         "fact": "When a security group allows a request in, the reply is allowed out automatically. No outbound rule is needed for that reply.",
-        "misconception": "You must add an outbound rule to a security group so that replies can leave."
+        "misconception": "You must add an outbound rule to a security group so that replies can leave.",
+        "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/VPC_SecurityGroups.html"]
       },
       {
         "id": "nacl_reply",
         "label": "Getting a reply past a network ACL",
         "fact": "Network ACLs are stateless. Return traffic must be allowed explicitly by a rule.",
-        "misconception": "Network ACLs are stateful, or they let replies through automatically."
+        "misconception": "Network ACLs are stateful, or they let replies through automatically.",
+        "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"]
       },
       {
         "id": "level",
         "label": "What each one protects",
         "fact": "Security groups work at the instance level. Network ACLs work at the subnet level.",
-        "misconception": "Security groups protect a whole subnet, or network ACLs are attached to a single instance."
+        "misconception": "Security groups protect a whole subnet, or network ACLs are attached to a single instance.",
+        "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"]
       },
       {
         "id": "rule_type",
         "label": "Allow rules and deny rules",
         "fact": "Security groups support allow rules only. Network ACLs support both allow and deny rules.",
-        "misconception": "You can write a deny rule in a security group."
+        "misconception": "You can write a deny rule in a security group.",
+        "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"]
       }
-    ]
+    ],
+    "scenario": {
+      "text": "Your web server has a security group that allows HTTPS in. Its subnet has a brand new custom network ACL, and the only rule you added allows HTTPS in. Users say the site times out. What is blocking them, and what would you change?",
+      "points": [
+        {
+          "id": "sc_cause",
+          "label": "What is blocking the users",
+          "fact": "The network ACL is blocking the server's replies on the way out, because it has no outbound allow rule.",
+          "misconception": "The security group is blocking the replies, or the inbound HTTPS request never gets in.",
+          "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html"]
+        },
+        {
+          "id": "sc_fix",
+          "label": "What you would change",
+          "fact": "Add an outbound allow rule to the network ACL for the reply traffic. Naming the ephemeral ports is a bonus, not required.",
+          "misconception": "Add an outbound rule to the security group, or add another inbound rule.",
+          "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html"]
+        }
+      ]
+    }
+  },
+  {
+    "id": "multiaz-vs-replica",
+    "title": "RDS Multi-AZ vs read replicas",
+    "prompt": "Explain the difference between an RDS Multi-AZ deployment with one standby and a read replica. When would you use each one?",
+    "points": [
+      {
+        "id": "maz_purpose",
+        "label": "What Multi-AZ is for",
+        "fact": "Multi-AZ with one standby is for high availability. It keeps the database available if the primary or its Availability Zone fails.",
+        "misconception": "Multi-AZ with one standby is for making the database faster or handling more reads.",
+        "sources": ["https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"]
+      },
+      {
+        "id": "rr_purpose",
+        "label": "What a read replica is for",
+        "fact": "A read replica is a read-only copy. It takes read queries off the primary so the system can handle more reads.",
+        "misconception": "A read replica accepts writes, or it is for increasing write capacity.",
+        "sources": ["https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"]
+      },
+      {
+        "id": "standby_reads",
+        "label": "Can the single standby answer queries?",
+        "fact": "With one standby, the standby cannot serve read traffic. It is only there for failover.",
+        "misconception": "The app can send read queries to the standby.",
+        "sources": ["https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"]
+      },
+      {
+        "id": "replication",
+        "label": "How data is copied to each one",
+        "fact": "Data is copied to the Multi-AZ standby synchronously. Data is copied to a read replica asynchronously, so a replica can be slightly behind.",
+        "misconception": "A read replica is always perfectly up to date, or the standby is updated asynchronously.",
+        "sources": [
+          "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
+          "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+        ]
+      },
+      {
+        "id": "takeover",
+        "label": "What happens when the primary fails",
+        "fact": "RDS fails over to the Multi-AZ standby automatically. A read replica does not take over by itself. It has to be promoted to a standalone database.",
+        "misconception": "A read replica takes over automatically when the primary fails.",
+        "sources": [
+          "https://aws.amazon.com/blogs/database/choose-the-right-amazon-rds-deployment-option-single-az-instance-multi-az-instance-or-multi-az-database-cluster",
+          "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html"
+        ]
+      }
+    ],
+    "scenario": {
+      "text": "A shopping app runs on one RDS database. Heavy sales reports slow it down every afternoon, and last month an Availability Zone problem took it offline for an hour. A teammate says: turn on Multi-AZ with one standby, that fixes both. What do you tell them?",
+      "points": [
+        {
+          "id": "sc_outage",
+          "label": "Would it help with the outage?",
+          "fact": "Yes. Multi-AZ with one standby helps with the outage, because RDS fails over to the standby in another Availability Zone.",
+          "misconception": "Multi-AZ does not help with an Availability Zone outage, or a read replica alone is the right fix for the outage.",
+          "sources": ["https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"]
+        },
+        {
+          "id": "sc_reports",
+          "label": "Would it help with the slow reports?",
+          "fact": "No. The single standby cannot serve reads, so the reports stay slow. Send the reports to a read replica instead.",
+          "misconception": "Yes, the reports can run on the standby, so Multi-AZ fixes the slow reports too.",
+          "sources": [
+            "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
+            "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "roles-vs-keys",
+    "title": "IAM roles vs access keys",
+    "prompt": "An app on an EC2 instance needs to read files from S3. Explain how an access key and an IAM role would each give it permission, and which one you would pick.",
+    "points": [
+      {
+        "id": "key_lifetime",
+        "label": "How long an access key lasts",
+        "fact": "An IAM user's access key is a long-term credential. It does not expire by itself. It works until someone deactivates or deletes it.",
+        "misconception": "An access key expires by itself after a short time.",
+        "sources": [
+          "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp.html",
+          "https://aws.amazon.com/blogs/security/what-to-do-if-you-inadvertently-expose-an-aws-access-key"
+        ]
+      },
+      {
+        "id": "role_lifetime",
+        "label": "How long a role's credentials last",
+        "fact": "A role gives temporary credentials that expire. On EC2 they are refreshed automatically before they expire.",
+        "misconception": "A role gives a permanent key or password.",
+        "sources": ["https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"]
+      },
+      {
+        "id": "storage",
+        "label": "What has to be stored on the server",
+        "fact": "With a role, no long-term key has to be stored in the code or on the server.",
+        "misconception": "You still have to put an access key in the code or on the server when you use a role.",
+        "sources": ["https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"]
+      },
+      {
+        "id": "attach",
+        "label": "How the instance gets a role",
+        "fact": "The role is attached to the EC2 instance, and apps on that instance use the role's credentials. Naming the instance profile is a bonus, not required.",
+        "misconception": "The role is attached to the S3 bucket, or someone logs in to the server as the role.",
+        "sources": ["https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"]
+      },
+      {
+        "id": "choice",
+        "label": "Which one to pick here",
+        "fact": "For an app on EC2, an IAM role is the recommended choice over access keys.",
+        "misconception": "An access key is the better or safer choice for an app on EC2.",
+        "sources": ["https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"]
+      }
+    ],
+    "scenario": {
+      "text": "A teammate put an IAM user's access key in the code of an app that runs on EC2 and reads from S3. The code was just pushed to a public GitHub repo. They deleted the file a minute later and say it is fine now. What do you do right away, and what do you change so it cannot happen again?",
+      "points": [
+        {
+          "id": "sc_now",
+          "label": "What you do right away",
+          "fact": "Deactivate the exposed access key right away, because it keeps working until then. Deleting or replacing the key also counts. Deleting the file is not enough.",
+          "misconception": "Deleting the file or making the repo private is enough.",
+          "sources": ["https://aws.amazon.com/blogs/security/what-to-do-if-you-inadvertently-expose-an-aws-access-key"]
+        },
+        {
+          "id": "sc_later",
+          "label": "What you change for the future",
+          "fact": "Attach an IAM role with the S3 permissions to the EC2 instance, so the code needs no access key.",
+          "misconception": "Create a new access key and put it back in the code.",
+          "sources": ["https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"]
+        }
+      ]
+    }
   }
 ]

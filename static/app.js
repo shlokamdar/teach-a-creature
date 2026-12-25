@@ -8,6 +8,7 @@ const VERDICTS = {
 };
 
 let topic = null;
+const drafts = {}; // keeps your text if you switch topics
 
 async function api(path, options) {
   let response;
@@ -44,9 +45,32 @@ function showResults(results) {
   $("notes-title").focus();
 }
 
+function chooseTopic(next) {
+  if (topic) drafts[topic.id] = $("explanation").value;
+  topic = next;
+  $("topic-title").textContent = topic.title;
+  $("topic-prompt").textContent = topic.prompt;
+  $("explanation").value = drafts[topic.id] || "";
+  $("status").textContent = "";
+  $("notes").hidden = true;
+}
+
+function showPicker(topics) {
+  topics.forEach((item, index) => {
+    const label = add($("topics"), "label", "topic", "");
+    const radio = add(label, "input", "", "");
+    radio.type = "radio";
+    radio.name = "topic";
+    radio.checked = index === 0;
+    radio.addEventListener("change", () => chooseTopic(item));
+    add(label, "span", "", item.title);
+  });
+  chooseTopic(topics[0]);
+}
+
 $("lesson").addEventListener("submit", async (event) => {
   event.preventDefault();
-  $("teach").disabled = true;
+  $("teach").disabled = $("picker").disabled = true;
   $("status").className = "";
   $("status").textContent = "Thinking about what you said...";
   try {
@@ -61,15 +85,13 @@ $("lesson").addEventListener("submit", async (event) => {
     $("status").className = "error";
     $("status").textContent = error.message;
   } finally {
-    $("teach").disabled = false;
+    $("teach").disabled = $("picker").disabled = false;
   }
 });
 
 api("/api/topics")
   .then((topics) => {
-    topic = topics[0];
-    $("topic-title").textContent = topic.title;
-    $("topic-prompt").textContent = topic.prompt;
+    showPicker(topics);
     $("teach").disabled = false;
   })
   .catch((error) => {
