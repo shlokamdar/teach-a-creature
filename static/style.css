@@ -1,0 +1,56 @@
+:root {
+  --pond: #dcefe9;
+  --leaf: #ffffff;
+  --ink: #12312c;
+  --soft: #48645e;
+  --line: #a9cbc1;
+  --deep: #0d5c4d;
+  --good: #1c7c4a;
+  --oops: #b8391d;
+  --quiet: #5d6f6b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--pond);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 Hind, system-ui, sans-serif;
+}
+main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1, h2 { font-family: "Baloo 2", system-ui, sans-serif; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.2rem, 9vw, 3.4rem); font-weight: 700; }
+h2 { font-size: 1.5rem; font-weight: 700; }
+h2:focus { outline: none; }
+header p { margin: .25rem 0 1.75rem; color: var(--soft); }
+form, section { background: var(--leaf); border-radius: 20px; padding: 1.25rem; }
+section { margin-top: 1.25rem; }
+form p { margin: .4rem 0 1rem; }
+label { display: block; font-weight: 600; margin-bottom: .35rem; }
+textarea {
+  width: 100%; padding: .8rem .9rem; resize: vertical;
+  border: 2px solid var(--line); border-radius: 12px;
+  background: #fff; color: inherit; font: inherit;
+}
+textarea::placeholder { color: var(--quiet); }
+button {
+  margin-top: .8rem; padding: .7rem 1.6rem; min-height: 48px;
+  border: 0; border-radius: 999px; background: var(--deep); color: #fff;
+  font: 700 1.15rem "Baloo 2", system-ui, sans-serif; cursor: pointer;
+}
+button:hover { background: #094638; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid #e59a12; outline-offset: 2px; }
+#status { margin: .6rem 0 0; min-height: 1.6em; color: var(--soft); }
+#status.error { color: var(--oops); font-weight: 600; }
+ul { list-style: none; margin: .9rem 0 0; padding: 0; }
+li { padding: .85rem 0; border-top: 1px solid var(--line); }
+li strong { display: block; font-weight: 600; }
+li q { display: block; margin-top: .25rem; color: var(--soft); overflow-wrap: anywhere; }
+li small { display: block; color: var(--soft); }
+.badge {
+  float: right; margin-left: .75rem; padding: .1rem .7rem; border-radius: 999px;
+  background: var(--quiet); color: #fff; font-size: .875rem; font-weight: 600;
+}
+.correct .badge { background: var(--good); }
+.misconception .badge { background: var(--oops); }
+.caveat { margin: .5rem 0 0; font-size: .9375rem; color: var(--soft); }

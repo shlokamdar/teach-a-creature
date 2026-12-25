@@ -1,0 +1,45 @@
+[
+  {
+    "id": "sg-vs-nacl",
+    "title": "Security groups vs network ACLs",
+    "prompt": "Explain how security groups and network ACLs protect a server in AWS. What happens when the server replies to a request?",
+    "sources": [
+      {
+        "label": "AWS: Infrastructure security in Amazon VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
+      }
+    ],
+    "points": [
+      {
+        "id": "sg_memory",
+        "label": "Does a security group remember connections?",
+        "fact": "Security groups are stateful. They remember a connection they have allowed.",
+        "misconception": "Security groups are stateless."
+      },
+      {
+        "id": "sg_reply",
+        "label": "Getting a reply past a security group",
+        "fact": "When a security group allows a request in, the reply is allowed out automatically. No outbound rule is needed for that reply.",
+        "misconception": "You must add an outbound rule to a security group so that replies can leave."
+      },
+      {
+        "id": "nacl_reply",
+        "label": "Getting a reply past a network ACL",
+        "fact": "Network ACLs are stateless. Return traffic must be allowed explicitly by a rule.",
+        "misconception": "Network ACLs are stateful, or they let replies through automatically."
+      },
+      {
+        "id": "level",
+        "label": "What each one protects",
+        "fact": "Security groups work at the instance level. Network ACLs work at the subnet level.",
+        "misconception": "Security groups protect a whole subnet, or network ACLs are attached to a single instance."
+      },
+      {
+        "id": "rule_type",
+        "label": "Allow rules and deny rules",
+        "fact": "Security groups support allow rules only. Network ACLs support both allow and deny rules.",
+        "misconception": "You can write a deny rule in a security group."
+      }
+    ]
+  }
+]

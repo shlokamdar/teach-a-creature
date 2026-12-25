@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teach a Creature</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Hind:wght@400;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Teach a Creature</h1>
+      <p>You explain. It learns, and it notices the gaps.</p>
+    </header>
+
+    <form id="lesson">
+      <h2 id="topic-title">Loading the lesson...</h2>
+      <p id="topic-prompt"></p>
+      <label for="explanation">Your explanation</label>
+      <textarea id="explanation" rows="6" maxlength="1500"
+        placeholder="English, Hindi, Gujarati or a mix, in Roman letters"></textarea>
+      <button id="teach" type="submit" disabled>Teach it</button>
+      <p id="status" role="status"></p>
+    </form>
+
+    <section id="notes" aria-labelledby="notes-title" hidden>
+      <h2 id="notes-title" tabindex="-1">What it understood</h2>
+      <ul id="results"></ul>
+      <p class="caveat">An AI compared your words with a checklist from the AWS docs. It can be wrong, so check the quotes.</p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
