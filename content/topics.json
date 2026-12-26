@@ -40,8 +40,8 @@
         "label": "What each one protects",
         "short": "What it protects",
         "side": "both",
-        "fact": "Security groups work at the instance level. Network ACLs work at the subnet level.",
-        "misconception": "Security groups protect a whole subnet, or network ACLs are attached to a single instance.",
+        "fact": "A security group protects an instance (instance level). A network ACL protects the whole subnet (subnet level).",
+        "misconception": "A security group protects a whole subnet, or a network ACL is attached to a single instance.",
         "giveaways": ["instance level", "subnet level"],
         "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"]
       },
