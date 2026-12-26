@@ -245,5 +245,29 @@
       "choice": "correct",
       "attach": "misconception"
     }
+  },
+ {
+  "id": "sg-acl-remembers",
+  "topic": "sg-vs-nacl",
+  "fresh": false,
+  "about": "True about the ACL's level, wrong about its memory, from the live showcase",
+  "explanation": "A security group is stateful, so when it lets a request in, the reply goes out automatically. A network ACL protects the whole subnet, but I think it also remembers connections.",
+  "expected": {
+   "sg_memory": "correct",
+   "sg_reply": "correct",
+   "nacl_reply": "misconception",
+   "level": "correct"
   }
+ },
+ {
+  "id": "sg-swapped-level",
+  "topic": "sg-vs-nacl",
+  "fresh": false,
+  "about": "The same words about the wrong thing",
+  "explanation": "A security group protects the whole subnet. A network ACL does not remember connections, so you need a rule for the reply.",
+  "expected": {
+   "nacl_reply": "correct",
+   "level": "misconception"
+  }
+ }
 ]

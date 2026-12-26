@@ -36,6 +36,9 @@ Judge every checklist point separately:
 Rules:
 - Read negation words such as not, never, nahi and nathi carefully.
 - One sentence can be right about one point and wrong about another.
+- First work out which thing each claim is about, also behind "it" or "that". "A does X" is not the
+  mistake "B does X", and it can be the very thing the fact says about A.
+- A fact can cover two things. If the learner states only one of them and it agrees, that is "correct".
 - Do not guess what the learner probably knows. If they did not say it, it is "missing".
 - evidence: copy the shortest part of the explanation that proves the verdict, word for
   word. Use an empty string when the verdict is "missing"."""
@@ -58,6 +61,7 @@ Rules:
 - One part can agree with several facts and conflict with others. List all of them.
 - Use an empty list when nothing fits. Many parts are not about any fact.
 - Read negation words such as not, never, nahi and nathi carefully.
+- "A does X" is not in conflict with a fact because "B does X" would be. Check which thing it is about.
 - Judge each part by what it says. A wrong reason in one part does not make another part
   wrong.
 - What the learner says they would use or pick counts as their choice.

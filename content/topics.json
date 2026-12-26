@@ -30,8 +30,8 @@
         "label": "Getting a reply past a network ACL",
         "short": "Replies going out",
         "side": "b",
-        "fact": "Network ACLs are stateless. Return traffic must be allowed explicitly by a rule.",
-        "misconception": "Network ACLs are stateful, or they let replies through automatically.",
+        "fact": "Network ACLs are stateless. They do not remember connections, so return traffic must be allowed explicitly by a rule.",
+        "misconception": "Network ACLs are stateful, they remember connections, or they let replies through automatically.",
         "giveaways": ["stateful", "stateless", "explicit", "explicitly"],
         "sources": ["https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"]
       },

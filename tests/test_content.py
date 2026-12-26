@@ -63,7 +63,7 @@ class Content(unittest.TestCase):
 class Cases(unittest.TestCase):
     def test_every_case_uses_real_topics_points_and_verdicts(self):
         cases = json.loads((Path(__file__).parent / "cases.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(cases), 22)
+        self.assertEqual(len(cases), 24)
         for case in cases:
             with self.subTest(case["id"]):
                 points = {p["id"] for p in engine.TOPICS[case["topic"]]["points"]}
