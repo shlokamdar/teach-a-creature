@@ -228,5 +228,63 @@
       "hi": "Kuch cheezein ek baar phir dekhte hain. Maine unhe tumhare map par likh diya hai.",
       "gu": "Thodi vastuo fari ek vaar joi laie. Me e tamara map par lakhi didhi chhe."
     }
+  },
+  "wobble": {
+    "got_it": [
+      {
+        "en": "Oh! That clicked!",
+        "hi": "Oh! Yeh toh click ho gaya!",
+        "gu": "Oh! Aa to click thai gayu!"
+      },
+      {
+        "en": "Ooh, that one just went steady.",
+        "hi": "Waah, yeh baat ab pakki ho gayi.",
+        "gu": "Vaah, have aa vaat paki thai gai."
+      },
+      {
+        "en": "Yes! That fits in my brain now.",
+        "hi": "Haan! Ab yeh mere dimaag mein baith gaya.",
+        "gu": "Ha! Have aa mara magaj ma besi gayu."
+      }
+    ],
+    "stuck": [
+      {
+        "en": "Hmm, that one is still wobbling. We will come back to it.",
+        "hi": "Hmm, yeh baat abhi pakki nahi hui. Baad mein phir dekhenge.",
+        "gu": "Hmm, aa vaat haji paki nathi thai. Pachhi fari joishu."
+      },
+      {
+        "en": "Still a bit shaky. I will keep it on your list.",
+        "hi": "Yeh abhi bhi thoda kaccha hai. Tumhari list mein likh deti hoon.",
+        "gu": "Aa haji thodu kachu chhe. Tamari list ma lakhi dau chhu."
+      }
+    ],
+    "noted": [
+      {
+        "en": "Thanks, I have that.",
+        "hi": "Theek hai, maine sun liya.",
+        "gu": "Barabar, me sambhlyu."
+      },
+      {
+        "en": "Okay, noted.",
+        "hi": "Achha, likh liya.",
+        "gu": "Achha, lakhi lidhu."
+      }
+    ],
+    "lead": {
+      "en": "Let's try that in a real interview. What would you say?",
+      "hi": "Chalo, ise real interview mein try karte hain. Tum kya kahoge?",
+      "gu": "Chalo, aa real interview ma try karie. Tame shu kahesho?"
+    },
+    "solved": {
+      "en": "You used it on a real case, out loud. I am so excited!",
+      "hi": "Tumne ise real case par use kiya, woh bhi bolkar. Mera dimaag khush ho gaya!",
+      "gu": "Tame aa real case par barabar use karyu. Maru magaj khush thai gayu!"
+    },
+    "revise": {
+      "en": "So close! A few things still wobble. Your briefing shows which ones.",
+      "hi": "Bas thoda sa aur! Kuch baatein abhi pakki nahi hain. Briefing mein dekho kaunsi.",
+      "gu": "Bas, thodu baki chhe! Thodi vastuo haji paki nathi. E briefing ma chhe."
+    }
   }
 }

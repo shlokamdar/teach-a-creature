@@ -11,6 +11,7 @@ The same two passes also judge the learner's answer to the creature and the new 
 import json
 import re
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -259,6 +260,19 @@ def assess_answer(topic_id: str, asked: str, question: str, answer: str, mistake
         if result["id"] != asked and len((result["evidence"] or "").split()) < FEWEST_WORDS:
             result.update(verdict="missing", evidence=None)
     return {"topic": topic_id, "results": results}
+
+
+def given_away(topic_id: str, heard_before: dict) -> list:
+    """Ideas that the creature explained before the learner did, so the learner had help.
+
+    heard_before: {idea id: what the creature had said before the learner got that idea right}
+    """
+    points = [p for p in find_topic(topic_id)["points"] if heard_before.get(p["id"], "").strip()]
+    if not points:
+        return []
+    with ThreadPoolExecutor(max_workers=len(points)) as pool:
+        verdicts = pool.map(lambda p: judge_together([p], heard_before[p["id"]])[p["id"]]["verdict"], points)
+        return [p["id"] for p, verdict in zip(points, verdicts) if verdict == "correct"]
 
 
 def assess_scenario(topic_id: str, answer: str) -> dict:

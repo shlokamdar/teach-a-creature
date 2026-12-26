@@ -48,7 +48,7 @@ def _with_retry(fn):
     """Try once, wait a moment, then try once more if the failure looks temporary."""
     for attempt in (1, 2):
         if not limits.call_allowed():
-            raise SarvamError("The creatures have learned enough for one day. Please come back tomorrow.")
+            raise SarvamError("Wobble has practised enough for one day. Please come back tomorrow.")
         try:
             return fn()
         except ApiError as err:
@@ -87,7 +87,7 @@ def chat_json(system: str, user: str, schema: dict, name: str,
             return json.loads(match.group())
         except (AttributeError, json.JSONDecodeError):
             print(f"Unreadable model output, finish_reason={reply.choices[0].finish_reason}")
-    raise SarvamError("The creature got confused. Please try again.")
+    raise SarvamError("Wobble got confused. Please try again.")
 
 
 LANGUAGES = {"en": "English", "hi": "Hindi", "gu": "Gujarati"}
@@ -127,6 +127,17 @@ def to_native_script(text: str, code: str) -> str:
         target_language_code=CODES[code],
         spoken_form=True,
         spoken_form_numerals_language="english",
+    ))
+    return reply.transliterated_text.strip() or text
+
+
+def to_english_letters(text: str, code: str) -> str:
+    """The same words, written the way people type them on a phone."""
+    reply = _with_retry(lambda: client().text.transliterate(
+        input=text[:1000],
+        source_language_code=CODES[code],
+        target_language_code="en-IN",
+        numerals_format="international",
     ))
     return reply.transliterated_text.strip() or text
 

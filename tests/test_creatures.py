@@ -15,14 +15,14 @@ QUOTE = "Security groups stateless hote hain"
 
 
 class HandWrittenQuestions(unittest.TestCase):
-    def test_all_225_questions_are_short_fair_and_different(self):
+    def test_all_270_questions_are_short_fair_and_different(self):
         for topic in engine.TOPICS.values():
             for point in topic["points"]:
                 questions = creatures.QUESTIONS[topic["id"]][point["id"]]
                 self.assertEqual(set(questions), set(creatures.CREATURES))
                 for code in ("en", "hi", "gu"):
                     lines = [q[code] for q in questions.values()]
-                    self.assertEqual(len(set(lines)), 5, "two creatures ask the same thing")
+                    self.assertEqual(len(set(lines)), 6, "two creatures ask the same thing")
                     for line in lines:
                         with self.subTest(line):
                             self.assertTrue(line.endswith("?") and line.count("?") == 1)
@@ -33,12 +33,12 @@ class HandWrittenQuestions(unittest.TestCase):
 
 
 class Openings(unittest.TestCase):
-    def test_45_openings_are_short_and_different(self):
+    def test_every_opening_is_short_and_different(self):
         self.assertEqual(set(creatures.OPENINGS), set(creatures.CREATURES))
         for moment in ("doubt", "missing", "again"):
             for code in ("en", "hi", "gu"):
                 lines = [creatures.OPENINGS[c][moment][code] for c in creatures.CREATURES]
-                self.assertEqual(len(set(lines)), 5)
+                self.assertEqual(len(set(lines)), 6)
                 for line in lines:
                     with self.subTest(line):
                         self.assertTrue(line.endswith(".") and "?" not in line and line.isascii())
@@ -116,7 +116,7 @@ class Reactions(unittest.TestCase):
                 options = [creatures.REACTIONS[c][moment] for c in creatures.CREATURES]
                 lines = [o[code] for option in options for o in (option if isinstance(option, list) else [option])]
                 self.assertEqual(len(set(lines)), len(lines))
-                self.assertEqual(len(lines), {"got_it": 15, "stuck": 10}.get(moment, 5))
+                self.assertEqual(len(lines), {"got_it": 18, "stuck": 12}.get(moment, 6))
                 for line in lines:
                     with self.subTest(line):
                         self.assertTrue(line.isascii() and len(line.split()) <= 20)

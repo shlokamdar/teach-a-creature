@@ -1,0 +1,53 @@
+/* Wobble design tokens. Change a value here and every screen follows. */
+@font-face { font-family: Fredoka; font-weight: 600; font-display: swap; src: url(fonts/fredoka-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Fredoka; font-weight: 700; font-display: swap; src: url(fonts/fredoka-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 500; font-display: swap; src: url(fonts/dm-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 700; font-display: swap; src: url(fonts/dm-sans-latin-700-normal.woff2) format("woff2"); }
+/* These four load only when Hindi or Gujarati script is on the page. */
+@font-face { font-family: Deva; font-weight: 500; font-display: swap; unicode-range: U+0900-097F, U+200C-200D; src: url(fonts/noto-sans-devanagari-devanagari-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Deva; font-weight: 700; font-display: swap; unicode-range: U+0900-097F, U+200C-200D; src: url(fonts/noto-sans-devanagari-devanagari-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Gujr; font-weight: 500; font-display: swap; unicode-range: U+0A80-0AFF, U+200C-200D; src: url(fonts/noto-sans-gujarati-gujarati-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Gujr; font-weight: 700; font-display: swap; unicode-range: U+0A80-0AFF, U+200C-200D; src: url(fonts/noto-sans-gujarati-gujarati-700-normal.woff2) format("woff2"); }
+
+:root {
+  /* Base */
+  --cream: #fff9eb;      /* the page */
+  --surface: #fffef9;    /* paper cards */
+  --ink: #281c38;        /* text and outlines */
+  --quiet: #5e5368;      /* small notes, 6.9:1 on cream */
+  --grape: #6935db;      /* the one main action */
+  --grape-dark: #5825c3; /* its hover */
+  --night: #301f4c;      /* the call */
+  --coral: #ff806f;      /* recording and hanging up */
+  --skin: #ff9994;       /* Wobble */
+
+  /* What came across. Each one also has its own mark, edge, line and name. */
+  --clicked: #9beaca;    --clicked-ink: #14573e;
+  --wobbly: #ffda68;     --wobbly-ink: #6b4500;
+  --unsure: #e3d6ff;     --unsure-ink: #4a2c9c;
+  --unsaid: #ffcabf;     --unsaid-ink: #8a3535;
+
+  /* Type */
+  --display: Fredoka, Deva, Gujr, system-ui, sans-serif;
+  --body: "DM Sans", Deva, Gujr, system-ui, sans-serif;
+  --size-hero: clamp(38px, 11.5vw, 84px);
+  --size-title: clamp(28px, 5vw, 42px);
+  --size-question: clamp(24px, 3vw, 34px);
+  --size-long-question: clamp(20px, 2.3vw, 26px);
+  --size-body: 17px;
+  --size-small: 15px;
+
+  /* Space: 4, 8, 12, 16, 24, 32, 48 */
+  --gap: 16px;
+  --pad: clamp(18px, 3vw, 32px);
+
+  /* Shape and depth. Hard edges only, no blur. */
+  --line: 2px solid var(--ink);
+  --round: 26px;
+  --lift: 0 2px 0 var(--ink);
+  --press: 0 4px 0 var(--ink);
+  --focus: 4px solid #156686;
+
+  /* Motion. Every one of these is switched off for people who prefer less motion. */
+  --quick: .16s;
+}

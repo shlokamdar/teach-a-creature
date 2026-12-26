@@ -1,5 +1,8 @@
 """Personalities. They choose the words and the voice, never the verdict.
 
+Wobble is the one on the page. The five older creatures stay here because the measured results in
+tests/ use their questions, and Wobble borrows the duck's questions as hints.
+
 Sarvam 105B finds the gap in the learner's explanation. This file picks the creature's own
 question about that gap, in the learner's language, and repeats the learner's words back.
 The AWS topics have a question for every creature. On any other topic, the creature opens in its
@@ -25,6 +28,18 @@ LONGEST_QUOTE = 14  # words. A longer quote is dull to hear read back.
 # voice: (speaker, pitch, pace). Each creature keeps its Hindi voice for Gujarati, because in a
 # listening test that sounded more natural than the Gujarati voices. A lower pitch helped too.
 CREATURES = {
+    "wobble": {
+        "name": "Wobble",
+        "sound": "",
+        "greeting": "Hi, I'm Wobble! Tell me what you know, and I'll tell you where it wobbles.",
+        "voice": {"en": ("ishita_en_social", 0.2, 1.05),
+                  "hi": ("ishita_hi_social", 0.2, 1.05),
+                  "gu": ("ishita_hi_social", 0.0, 1.05)},
+        "quote": {"en": 'I heard, "{}".', "hi": 'Maine suna, "{}".', "gu": 'Me sambhlyu, "{}".'},
+        "done": {"en": "Whoa. Everything just clicked. Nicely explained!",
+                 "hi": "Waah. Sab kuch ekdam click ho gaya. Bahut badhiya samjhaya!",
+                 "gu": "Vaah. Badhu ekdam click thai gayu. Bahu saras samjavyu!"},
+    },
     "duck": {
         "name": "Rubber duck",
         "sound": "Quack!",
@@ -94,9 +109,11 @@ WRONG_TOPIC = {
 }
 
 
+ON_THE_PAGE = ("wobble",)
+
+
 def public_creatures() -> list:
-    return [{"id": i, "name": c["name"], "sound": c["sound"], "greeting": c["greeting"]}
-            for i, c in CREATURES.items()]
+    return [{"id": i, "name": CREATURES[i]["name"], "greeting": CREATURES[i]["greeting"]} for i in ON_THE_PAGE]
 
 
 # Marks around an English name inside a line, so the voice does not treat it as Gujarati.
@@ -154,14 +171,36 @@ def first_line(creature_id: str, topic: dict, results: list, question, code: str
 
 
 def react(creature_id: str, moments: list, code: str, turn: int = 0, question: dict = None) -> dict:
-    """What the creature says after an answer. The moments are the keys in reactions.json."""
+    """What the creature says after an answer. The moments are the keys in reactions.json.
+
+    "reaction" repeats the first part, so the page can show it apart from the next question.
+    """
     said = []
     for moment in moments:
         options = REACTIONS[creature_id][moment]
         said.append((options[turn % len(options)] if isinstance(options, list) else options)[code])
+    first = said[0]
     if question:
         said.append(question["own"])
-    return _line(creature_id, " ".join(said), code, question["translate"] if question else "")
+    return {**_line(creature_id, " ".join(said), code, question["translate"] if question else ""), "reaction": first}
+
+
+HINTS_FROM = "duck"  # its questions go one step at a time, and never give the answer away
+
+
+def hint(creature_id: str, topic: dict, idea: str, code: str, tell: bool) -> dict:
+    """First a smaller question. If that does not help, the idea itself, so the learner can say it back."""
+    point = next(p for p in topic["points"] if p["id"] == idea)
+    own = OPENINGS[creature_id]["tell" if tell else "hint"][code]
+    if tell:
+        return _line(creature_id, own, code, point.get("learn", point["fact"]))
+    if topic["id"] in QUESTIONS:
+        return _line(creature_id, f"{own} {QUESTIONS[topic['id']][idea][HINTS_FROM][code]}", code)
+    return _line(creature_id, own, code, point.get("probe") or point["label"])
+
+
+def only_ask(creature_id: str, question: dict, code: str) -> dict:
+    return _line(creature_id, question["own"], code, question["translate"])
 
 
 def situation(creature_id: str, topic: dict, code: str) -> dict:

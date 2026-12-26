@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import creatures, engine, language, lessons, limits, rounds, sarvam
+from app import creatures, engine, language, lessons, limits, live, rounds, sarvam
 from app.sarvam import SarvamError
 
 # Some Windows PCs serve .js files as plain text without this.
@@ -19,7 +19,7 @@ mimetypes.add_type("text/javascript", ".js")
 STATIC = Path(__file__).resolve().parent.parent / "static"
 MAX_AUDIO_BYTES = 5_000_000  # 30 seconds from a browser is well under 1 MB
 AUDIO_TYPES = {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/mpeg"}
-app = FastAPI(title="Teach a Creature")
+app = FastAPI(title="Wobble")
 
 
 @lru_cache(maxsize=256)
@@ -32,10 +32,37 @@ class NewTopic(BaseModel):
     topic: str = Field(max_length=80)
 
 
+LANGUAGE = "^(|en|hi|gu)$"  # empty means: answer in the language the learner uses
+
+
 class Explanation(BaseModel):
     topic: str = Field(max_length=60)
     creature: str = Field(max_length=20)
     words: str = Field(max_length=3000)
+    mode: str = Field("warmup", pattern="^(warmup|interview)$")
+    language: str = Field("", pattern=LANGUAGE)
+
+
+class Scenario(BaseModel):
+    topic: str = Field(max_length=60)
+    creature: str = Field(max_length=20)
+    language: str = Field("", pattern=LANGUAGE)
+
+
+class LessonId(BaseModel):
+    lesson: str = Field(max_length=40)
+
+
+class LiveStart(BaseModel):
+    topic: str = Field(max_length=60)
+    creature: str = Field(max_length=20)
+    language: str = Field(pattern="^(en|hi|gu)$")
+
+
+class LiveWords(BaseModel):
+    lesson: str = Field(max_length=40)
+    words: str = Field("", max_length=4000)
+    creature: str = Field("", max_length=4000)  # what the creature said just before
 
 
 class Answer(BaseModel):
@@ -49,7 +76,7 @@ async def slow_down(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/") and path != "/api/content":
         if not limits.visitor_allowed(request.client.host if request.client else "unknown"):
-            return JSONResponse(status_code=429, content={"error": "That was a lot of teaching. Take a short break and try again."})
+            return JSONResponse(status_code=429, content={"error": "That was a lot of practice. Take a short break and try again."})
     return await call_next(request)
 
 
@@ -70,7 +97,8 @@ def bad_request(_: Request, err: RequestValidationError):
 
 @app.get("/api/content")
 def content():
-    return {"topics": engine.public_topics(), "creatures": creatures.public_creatures()}
+    return {"topics": engine.public_topics(), "creatures": creatures.public_creatures(),
+            "live": sorted(live.CREATURES) if live.ready() else []}
 
 
 @lru_cache(maxsize=100)
@@ -122,6 +150,11 @@ def _lesson(lesson_id: str) -> tuple:
     return lesson, topic
 
 
+def _nothing(topic: dict) -> list:
+    """Every idea before the learner has said a word."""
+    return [{"id": p["id"], "label": p["label"], "verdict": "missing", "evidence": None} for p in topic["points"]]
+
+
 def _progress(lesson: dict, gap) -> dict:
     now = lesson["now"]
     return {"lesson": lesson["id"], "results": now, "asked": gap["id"] if gap else None, "questions": len(lesson["asked"]),
@@ -149,15 +182,23 @@ def teach(body: Explanation):
         raise HTTPException(404, "That creature does not exist.")
     words = _clean(body.words, 3)
     results = judged(body.topic, words)["results"]
-    lesson = rounds.start(body.topic, body.creature, results, language.detect(words))
-    code = lesson["language"]
+    lesson = rounds.start(body.topic, body.creature, results, body.language or language.detect(words))
+    lesson["mode"] = body.mode
+    return _after_first_words(lesson, topic)
+
+
+def _after_first_words(lesson: dict, topic: dict) -> dict:
+    results, code = lesson["now"], lesson["language"]
     if all(r["verdict"] == "missing" for r in results):
-        return {**_progress(lesson, None), "line": creatures.first_line(body.creature, topic, results, None, code),
+        return {**_progress(lesson, None), "line": creatures.first_line(lesson["creature"], topic, results, None, code),
                 "situation": None}
     gap, question = _next_question(lesson, topic)
-    line = creatures.first_line(body.creature, topic, results, question, code)
+    if gap is None and lesson["mode"] == "interview":  # no praise yet, an interviewer keeps a straight face
+        line = creatures.react(lesson["creature"], ["noted", "lead"], code)
+    else:
+        line = creatures.first_line(lesson["creature"], topic, results, question, code)
     return {**_progress(lesson, gap), "line": line,
-            "situation": None if gap else creatures.situation(body.creature, topic, code)}
+            "situation": None if gap else creatures.situation(lesson["creature"], topic, code)}
 
 
 @app.post("/api/answer")
@@ -175,11 +216,27 @@ def answer(body: Answer):
     code = lesson["language"]  # one English answer does not switch the whole lesson to English
     got_it = any(r["id"] == asked and r["verdict"] == "correct" for r in result["results"])
     turn = len(lesson["asked"]) - 1
-    reaction = "got_it" if got_it else "stuck"
+    reaction = "noted" if lesson["mode"] == "interview" else "got_it" if got_it else "stuck"
     gap, question = _next_question(lesson, topic)
     line = creatures.react(lesson["creature"], [reaction] if gap else [reaction, "lead"], code, turn, question)
-    return {**_progress(lesson, gap), "line": line,
+    return {**_progress(lesson, gap), "line": line, "got_it": None if lesson["mode"] == "interview" else got_it,
             "situation": None if gap else creatures.situation(lesson["creature"], topic, code)}
+
+
+@app.post("/api/hint")
+def hint(body: LessonId):
+    """First a smaller question. The second time the idea itself, and the briefing says that it was a hint."""
+    lesson, topic = _lesson(body.lesson)
+    if lesson["mode"] == "interview":
+        raise HTTPException(409, "No hints in the Interview Room. Say what you do know, out loud.")
+    if not lesson["asked"]:
+        raise HTTPException(409, "There is no question to give a hint for.")
+    asked = lesson["asked"][-1]
+    tell = asked in lesson["hints"]
+    lesson["hints"][asked] = True
+    if tell and asked not in lesson["helped"]:
+        lesson["helped"].append(asked)
+    return {"line": creatures.hint(lesson["creature"], topic, asked, lesson["language"], tell), "told": tell}
 
 
 @app.post("/api/skip")
@@ -193,6 +250,135 @@ def skip(body: Answer):
             "situation": creatures.situation(lesson["creature"], topic, lesson["language"])}
 
 
+# ---- Live calls ----
+
+@app.post("/api/live/start")
+def live_start(body: LiveStart):
+    topic = engine.find_topic(body.topic)
+    if topic is None:
+        raise HTTPException(404, "That lesson is gone. Please build it again.")
+    if not live.ready() or body.creature not in live.CREATURES:
+        raise HTTPException(409, "Live calls are not set up yet. You can talk in turns instead.")
+    if not limits.live_call_allowed():
+        raise HTTPException(429, "Wobble has had enough calls for one day. You can still talk in turns or type.")
+    lesson = rounds.start(body.topic, body.creature, _nothing(topic), body.language)
+    lesson["live"] = "ready"
+    return {**_progress(lesson, None), "seconds": live.SECONDS, "brief": live.brief(topic, body.language)}
+
+
+@app.get("/api/live/connect/{path:path}")
+def live_connect(path: str, request: Request):
+    """The SDK asks here instead of at Sarvam. Every lesson started above can connect once."""
+    lesson = rounds.find(request.headers.get("x-lesson", ""))
+    if not lesson or lesson.get("live") != "ready":
+        raise HTTPException(403, "Please start the call again.")
+    lesson["live"] = "used"
+    return live.connect()
+
+
+@app.post("/api/live/caption")
+def live_caption(body: LiveWords):
+    _lesson(body.lesson)
+    return {"text": live.in_english_letters(body.words[:1000])}
+
+
+@app.post("/api/live/heard")
+def live_heard(body: LiveWords):
+    """One turn of the learner. The conversation goes on while this is being judged."""
+    lesson, _ = _lesson(body.lesson)
+    words = _clean(body.words, 1)[:1000]
+    spoken = lesson.setdefault("spoken", {})
+    code = live.language_of(words)
+    spoken[code] = spoken.get(code, 0) + len(words)
+
+    said = lesson.setdefault("said", [])
+    if body.creature.strip():
+        said.append(live.in_english_letters(body.creature.strip()[:1000]))
+    words = live.in_english_letters(words)
+    if len(words.split()) >= 3:  # "ha" or "okay" is not an explanation
+        before = {r["id"]: r for r in lesson["now"]}
+        mistakes = {i: r["evidence"] for i, r in before.items() if r["verdict"] == "misconception"}
+        heard = engine.assess_answer(lesson["topic"], "", said[-1] if said else "", words, mistakes)["results"]
+        lesson["now"] = rounds.merge(lesson["now"], heard)
+        lesson["first"] = [now if first["verdict"] == "missing" else first
+                           for first, now in zip(lesson["first"], lesson["now"])]
+        for r in lesson["now"]:
+            if r["verdict"] == "correct" and before[r["id"]]["verdict"] != "correct":
+                lesson.setdefault("heard_before", {})[r["id"]] = " ".join(said)[-3000:]
+    return {**_progress(lesson, None), "text": words}
+
+
+@app.post("/api/live/end")
+def live_end(body: LiveWords):
+    """After the call: which ideas the creature gave away, and a new situation without its help."""
+    lesson, topic = _lesson(body.lesson)
+    lesson["live"] = "ended"
+    if all(r["verdict"] == "missing" for r in lesson["now"]):
+        return {**_progress(lesson, None), "line": None, "situation": None}
+    right = {r["id"] for r in lesson["now"] if r["verdict"] == "correct"}
+    before = {i: said for i, said in lesson.get("heard_before", {}).items() if i in right}
+    try:
+        lesson["helped"] = engine.given_away(lesson["topic"], before)
+    except SarvamError:
+        lesson["helped"] = None  # say so on the map instead of guessing
+    spoken = lesson.get("spoken")
+    if spoken:  # the new situation comes in the language the learner used most
+        lesson["language"] = max(spoken, key=spoken.get)
+    code = lesson["language"]
+    return {**_progress(lesson, None), "helped": lesson["helped"],
+            "line": creatures.react(lesson["creature"], ["lead"], code),
+            "situation": creatures.situation(lesson["creature"], topic, code)}
+
+
+@app.post("/api/situation")
+def situation(body: Scenario):
+    """The Pressure Round starts at the new situation, without explaining the topic first."""
+    topic = engine.find_topic(body.topic)
+    if topic is None:
+        raise HTTPException(404, "That lesson is gone. Please build it again.")
+    if body.creature not in creatures.CREATURES:
+        raise HTTPException(404, "That creature does not exist.")
+    lesson = rounds.start(body.topic, body.creature, _nothing(topic), body.language or "en")
+    lesson["mode"] = "pressure"
+    return {**_progress(lesson, None), "line": None,
+            "situation": creatures.situation(body.creature, topic, lesson["language"])}
+
+
+@app.post("/api/finish")
+def finish(body: LessonId):
+    """The learner stops here. They get the briefing without the new situation."""
+    lesson, topic = _lesson(body.lesson)
+    facts = engine.revision(lesson["topic"])
+    return {"results": [], "line": None, "revision": {p["id"]: facts[p["id"]] for p in topic["points"]},
+            **_summary(lesson)}
+
+
+@app.post("/api/retry")
+def retry(body: LessonId):
+    """Fix my wobbles: keep what already came across, and ask about the rest again."""
+    old, topic = _lesson(body.lesson)
+    lesson = rounds.start(old["topic"], old["creature"], old["now"], old["language"])
+    lesson["helped"] = _helped(old) or []
+    gap, question = _next_question(lesson, topic)
+    line = creatures.only_ask(lesson["creature"], question, lesson["language"]) if gap \
+        else creatures.react(lesson["creature"], ["lead"], lesson["language"])
+    return {**_progress(lesson, gap), "line": line,
+            "situation": None if gap else creatures.situation(lesson["creature"], topic, lesson["language"])}
+
+
+def _helped(lesson: dict):
+    """Ideas that came across only after they were told. None means that we could not check."""
+    if lesson["helped"] is None:
+        return None
+    right = {r["id"] for r in lesson["now"] if r["verdict"] == "correct"}
+    return [i for i in lesson["helped"] if i in right]
+
+
+def _summary(lesson: dict) -> dict:
+    return {"first": lesson["first"], "now": lesson["now"], "questions": len(lesson["asked"]),
+            "asked": sorted(set(lesson["asked"])), "live": "live" in lesson, "helped": _helped(lesson)}
+
+
 @app.post("/api/apply")
 def apply(body: Answer):
     """Step 3: the new situation. Now the learner may see the facts."""
@@ -201,9 +387,7 @@ def apply(body: Answer):
     results = engine.assess_scenario(lesson["topic"], words)["results"]
     solved = all(r["verdict"] == "correct" for r in results)
     line = creatures.react(lesson["creature"], ["solved" if solved else "revise"], lesson["language"])
-    return {"results": results, "line": line, "revision": engine.revision(lesson["topic"]),
-            "first": lesson["first"], "now": lesson["now"], "questions": len(lesson["asked"]),
-            "asked": sorted(set(lesson["asked"]))}
+    return {"results": results, "line": line, "revision": engine.revision(lesson["topic"]), **_summary(lesson)}
 
 
 @app.get("/api/voice/{voice_id}")

@@ -83,5 +83,32 @@
       "hi": "Is par mere notes abhi bhi saaf nahi hain.",
       "gu": "Aana par mara notes haji barabar nathi."
     }
+  },
+  "wobble": {
+    "doubt": {
+      "en": "Wait, my brain is wobbling.",
+      "hi": "Ruko, mera dimaag ghoom raha hai.",
+      "gu": "Ek minute, maru magaj gol gol fare chhe."
+    },
+    "missing": {
+      "en": "There is an empty spot in my brain here.",
+      "hi": "Mere dimaag mein ek jagah abhi khaali hai.",
+      "gu": "Mara magaj ma haji ek jagya khali chhe."
+    },
+    "again": {
+      "en": "This one is still shaky for me.",
+      "hi": "Yeh baat mere liye abhi bhi pakki nahi hai.",
+      "gu": "Aa vaat mara mate haji paki nathi."
+    },
+    "hint": {
+      "en": "Let's go one step at a time.",
+      "hi": "Chalo, ek ek step dekhte hain.",
+      "gu": "Chalo, ek ek step joie."
+    },
+    "tell": {
+      "en": "I heard this somewhere.",
+      "hi": "Maine kahin suna hai.",
+      "gu": "Me kyay sambhlyu chhe."
+    }
   }
 }

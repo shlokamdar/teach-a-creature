@@ -25,6 +25,11 @@
         "en": "Quick one! A customer's request came through our security group a second ago. What does the group still know about it?",
         "hi": "Ek chhota sa sawaal! Abhi ek customer ki request hamare security group se andar aayi. Ab group ko uske baare mein kya pata hai?",
         "gu": "Ek nano sawaal! Hamna j ek customer ni request aapna security group mathi andar aavi. Have group ne ena vishe shu khabar chhe?"
+      },
+      "wobble": {
+        "en": "A customer's request came through our security group a second ago. What does the group still know about it?",
+        "hi": "Abhi ek customer ki request hamare security group se andar aayi. Ab group ko uske baare mein kya pata hai?",
+        "gu": "Hamna j ek customer ni request aapna security group mathi andar aavi. Have group ne ena vishe shu khabar chhe?"
       }
     },
     "sg_reply": {
@@ -52,6 +57,11 @@
         "en": "Quick one! Someone deleted every outbound rule on our web server's security group. What will customers see when they open the site?",
         "hi": "Ek chhota sa sawaal! Kisi ne hamare web server ke security group se saare outbound rules delete kar diye. Customer site kholega toh kya dikhega?",
         "gu": "Ek nano sawaal! Koie aapna web server na security group mathi badha outbound rules delete kari didha. Have customer site khole, to shu dekhay?"
+      },
+      "wobble": {
+        "en": "Someone deleted every outbound rule on our web server's security group. What will customers see when they open the site?",
+        "hi": "Kisi ne hamare web server ke security group se saare outbound rules delete kar diye. Customer site kholega toh kya dikhega?",
+        "gu": "Koie aapna web server na security group mathi badha outbound rules delete kari didha. Have customer site khole, to shu dekhay?"
       }
     },
     "nacl_reply": {
@@ -79,6 +89,11 @@
         "en": "Quick one! I added an inbound rule to our custom network ACL, but the site still times out. What would you check next?",
         "hi": "Ek chhota sa sawaal! Maine custom network ACL mein inbound rule daal diya, phir bhi site time out ho rahi hai. Ab kya check karun?",
         "gu": "Ek nano sawaal! Me custom network ACL ma inbound rule nakhyo, to pan site time out thay chhe. Have hu shu check karu?"
+      },
+      "wobble": {
+        "en": "I added an inbound rule to our custom network ACL, but the site still times out. What would you check next?",
+        "hi": "Maine custom network ACL mein inbound rule daal diya, phir bhi site time out ho rahi hai. Ab kya check karun?",
+        "gu": "Me custom network ACL ma inbound rule nakhyo, to pan site time out thay chhe. Have hu shu check karu?"
       }
     },
     "level": {
@@ -106,6 +121,11 @@
         "en": "Quick one! My manager wants one change that affects every server in the subnet. Do I edit the security group or the network ACL, and why?",
         "hi": "Ek chhota sa sawaal! Manager ko ek hi change chahiye jo subnet ke har server par lage. Security group badlun ya network ACL, aur kyun?",
         "gu": "Ek nano sawaal! Manager ne ek j change joie chhe, je subnet na badha server par laagu pade. Hu security group badlu ke network ACL, ane kem?"
+      },
+      "wobble": {
+        "en": "My manager wants one change that affects every server in the subnet. Do I edit the security group or the network ACL, and why?",
+        "hi": "Manager ko ek hi change chahiye jo subnet ke har server par lage. Security group badlun ya network ACL, aur kyun?",
+        "gu": "Manager ne ek j change joie chhe, je subnet na badha server par laagu pade. Hu security group badlu ke network ACL, ane kem?"
       }
     },
     "rule_type": {
@@ -133,6 +153,11 @@
         "en": "Quick one! It's 2 am and one IP address is attacking us. Where do I block just that address?",
         "hi": "Ek chhota sa sawaal! Raat ke do baje ek IP address hum par attack kar raha hai. Sirf usi ko kahan block karun?",
         "gu": "Ek nano sawaal! Raate be vaage ek IP address aapna par attack kare chhe. Khali ene kya block karu?"
+      },
+      "wobble": {
+        "en": "It's 2 am and one IP address is attacking us. Where do I block just that address?",
+        "hi": "Raat ke do baje ek IP address hum par attack kar raha hai. Sirf usi ko kahan block karun?",
+        "gu": "Raate be vaage ek IP address aapna par attack kare chhe. Khali ene kya block karu?"
       }
     }
   },
@@ -162,6 +187,11 @@
         "en": "Quick one! My manager asks why we pay for Multi-AZ. What problem do I say it solves?",
         "hi": "Ek chhota sa sawaal! Manager pooch rahe hain ki hum Multi-AZ ke paise kyun dete hain. Main kya bolun, yeh kaunsi problem solve karta hai?",
         "gu": "Ek nano sawaal! Manager puchhe chhe ke aapne Multi-AZ na paisa kem aapie chhie. Hu shu kahu, e kayo problem solve kare chhe?"
+      },
+      "wobble": {
+        "en": "My manager asks why we pay for Multi-AZ. What problem do I say it solves?",
+        "hi": "Manager pooch rahe hain ki hum Multi-AZ ke paise kyun dete hain. Main kya bolun, yeh kaunsi problem solve karta hai?",
+        "gu": "Manager puchhe chhe ke aapne Multi-AZ na paisa kem aapie chhie. Hu shu kahu, e kayo problem solve kare chhe?"
       }
     },
     "rr_purpose": {
@@ -189,6 +219,11 @@
         "en": "Quick one! What would I see on our dashboard that tells me we need a read replica?",
         "hi": "Ek chhota sa sawaal! Dashboard par aisa kya dikhega, jisse pata chale ki hamein read replica chahiye?",
         "gu": "Ek nano sawaal! Dashboard par shu dekhay, to khabar pade ke aapanne read replica joie?"
+      },
+      "wobble": {
+        "en": "What would I see on our dashboard that tells me we need a read replica?",
+        "hi": "Dashboard par aisa kya dikhega, jisse pata chale ki hamein read replica chahiye?",
+        "gu": "Dashboard par shu dekhay, to khabar pade ke aapanne read replica joie?"
       }
     },
     "standby_reads": {
@@ -216,6 +251,11 @@
         "en": "Quick one! Our reports are slow, and I see a standby doing nothing. What happens if I point the reports at it?",
         "hi": "Ek chhota sa sawaal! Reports slow hain, aur standby khaali baitha hai. Agar main reports standby par chala dun, toh kya hoga?",
         "gu": "Ek nano sawaal! Reports slow chhe, ane standby navru bethu chhe. Hu reports standby par chalavu, to shu thay?"
+      },
+      "wobble": {
+        "en": "Our reports are slow, and I see a standby doing nothing. What happens if I point the reports at it?",
+        "hi": "Reports slow hain, aur standby khaali baitha hai. Agar main reports standby par chala dun, toh kya hoga?",
+        "gu": "Reports slow chhe, ane standby navru bethu chhe. Hu reports standby par chalavu, to shu thay?"
       }
     },
     "replication": {
@@ -243,6 +283,11 @@
         "en": "Quick one! A customer changed their address, but the page that reads from our replica shows the old one. What do I tell them?",
         "hi": "Ek chhota sa sawaal! Customer ne address badla, par jo page replica se padhta hai, woh purana address dikha raha hai. Main unhe kya bolun?",
         "gu": "Ek nano sawaal! Customer e address badlyu, pan replica mathi chaltu page junu address batave chhe. Hu emne shu kahu?"
+      },
+      "wobble": {
+        "en": "A customer changed their address, but the page that reads from our replica shows the old one. What do I tell them?",
+        "hi": "Customer ne address badla, par jo page replica se padhta hai, woh purana address dikha raha hai. Main unhe kya bolun?",
+        "gu": "Customer e address badlyu, pan replica mathi chaltu page junu address batave chhe. Hu emne shu kahu?"
       }
     },
     "takeover": {
@@ -270,6 +315,11 @@
         "en": "Quick one! It's 2 am and the primary just failed. What do I do by hand for the standby, and what for the read replica?",
         "hi": "Ek chhota sa sawaal! Raat ke do baje primary fail ho gaya. Standby ke liye mujhe khud kya karna hoga, aur read replica ke liye kya?",
         "gu": "Ek nano sawaal! Raate be vaage primary fail thai gayu. Standby mate mare jaate shu karvu pade, ane read replica mate shu?"
+      },
+      "wobble": {
+        "en": "It's 2 am and the primary just failed. What do I do by hand for the standby, and what for the read replica?",
+        "hi": "Raat ke do baje primary fail ho gaya. Standby ke liye mujhe khud kya karna hoga, aur read replica ke liye kya?",
+        "gu": "Raate be vaage primary fail thai gayu. Standby mate mare jaate shu karvu pade, ane read replica mate shu?"
       }
     }
   },
@@ -299,6 +349,11 @@
         "en": "Quick one! Someone left two years ago and their access key is still in our list. What could happen with it?",
         "hi": "Ek chhota sa sawaal! Ek employee do saal pehle chala gaya, par uski access key abhi bhi list mein hai. Usse kya ho sakta hai?",
         "gu": "Ek nano sawaal! Ek employee be varas pehla jata rahya, pan emni access key haji list ma chhe. Enathi shu thai shake?"
+      },
+      "wobble": {
+        "en": "Someone left two years ago and their access key is still in our list. What could happen with it?",
+        "hi": "Ek employee do saal pehle chala gaya, par uski access key abhi bhi list mein hai. Usse kya ho sakta hai?",
+        "gu": "Ek employee be varas pehla jata rahya, pan emni access key haji list ma chhe. Enathi shu thai shake?"
       }
     },
     "role_lifetime": {
@@ -326,6 +381,11 @@
         "en": "Quick one! Our app has used the same role for three months, and nobody touched its credentials. Why does it still work?",
         "hi": "Ek chhota sa sawaal! Hamari app teen mahine se ek hi role par chal rahi hai, aur credentials kisi ne chhue bhi nahi. Phir bhi yeh kaise chal rahi hai?",
         "gu": "Ek nano sawaal! Aapni app tran mahinathi ek j role par chale chhe, ane credentials ne koi adyu pan nathi. To pan e kevi rite chale chhe?"
+      },
+      "wobble": {
+        "en": "Our app has used the same role for three months, and nobody touched its credentials. Why does it still work?",
+        "hi": "Hamari app teen mahine se ek hi role par chal rahi hai, aur credentials kisi ne chhue bhi nahi. Phir bhi yeh kaise chal rahi hai?",
+        "gu": "Aapni app tran mahinathi ek j role par chale chhe, ane credentials ne koi adyu pan nathi. To pan e kevi rite chale chhe?"
       }
     },
     "storage": {
@@ -353,6 +413,11 @@
         "en": "Quick one! I'm moving this app from access keys to a role. What do I change in the code and on the server?",
         "hi": "Ek chhota sa sawaal! Main app ko access key se hata kar role par laa rahi hoon. Code mein aur server par kya badalna hoga?",
         "gu": "Ek nano sawaal! Hu app ne access key mathi role par lai jau chhu. Code ma ane server par shu badalvu pade?"
+      },
+      "wobble": {
+        "en": "I'm moving this app from access keys to a role. What do I change in the code and on the server?",
+        "hi": "Main app ko access key se hata kar role par laa rahi hoon. Code mein aur server par kya badalna hoga?",
+        "gu": "Hu app ne access key mathi role par lai jau chhu. Code ma ane server par shu badalvu pade?"
       }
     },
     "attach": {
@@ -380,6 +445,11 @@
         "en": "Quick one! I'm looking at a brand new role for our app. What do I connect it to?",
         "hi": "Ek chhota sa sawaal! Hamari app ke liye naya role ban gaya hai. Ise kis cheez se connect karun?",
         "gu": "Ek nano sawaal! Aapni app mate navo role bani gayo chhe. Ene koni sathe connect karu?"
+      },
+      "wobble": {
+        "en": "I'm looking at a brand new role for our app. What do I connect it to?",
+        "hi": "Hamari app ke liye naya role ban gaya hai. Ise kis cheez se connect karun?",
+        "gu": "Aapni app mate navo role bani gayo chhe. Ene koni sathe connect karu?"
       }
     },
     "choice": {
@@ -407,6 +477,11 @@
         "en": "Quick one! I'm setting this app up this afternoon. Which one do I use, and what do I tell my reviewer?",
         "hi": "Ek chhota sa sawaal! Aaj dopahar yeh app set up karni hai. Main kya use karun, aur apne reviewer ko kya bolun?",
         "gu": "Ek nano sawaal! Aaje bapore aa app set up karvani chhe. Hu shu use karu, ane mara reviewer ne shu kahu?"
+      },
+      "wobble": {
+        "en": "I'm setting this app up this afternoon. Which one do I use, and what do I tell my reviewer?",
+        "hi": "Aaj dopahar yeh app set up karni hai. Main kya use karun, aur apne reviewer ko kya bolun?",
+        "gu": "Aaje bapore aa app set up karvani chhe. Hu shu use karu, ane mara reviewer ne shu kahu?"
       }
     }
   }

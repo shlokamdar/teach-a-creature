@@ -38,3 +38,18 @@ def call_allowed(now: float = None) -> bool:
         _calls.update(day=day, count=0)
     _calls["count"] += 1
     return _calls["count"] <= most
+
+
+_live = {"day": 0, "count": 0}
+
+
+def live_call_allowed(now: float = None) -> bool:
+    """Live calls are paid by the minute, so the public server has its own daily limit."""
+    most = int(os.getenv("DAILY_LIVE_CALLS") or 0)
+    if not most:
+        return True
+    day = int((time.time() if now is None else now) // 86400)
+    if _live["day"] != day:
+        _live.update(day=day, count=0)
+    _live["count"] += 1
+    return _live["count"] <= most

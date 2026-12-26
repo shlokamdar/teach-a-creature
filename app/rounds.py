@@ -6,6 +6,7 @@ import secrets
 from collections import OrderedDict
 
 MOST_QUESTIONS = 6
+FOLLOW_UPS = 1  # an interviewer asks one natural follow-up, then moves on
 ASK_EACH = 2  # an idea gets a second question only after every other gap had its first
 
 _rounds = OrderedDict()
@@ -13,7 +14,8 @@ _rounds = OrderedDict()
 
 def start(topic_id: str, creature: str, results: list, language: str) -> dict:
     lesson = {"id": secrets.token_urlsafe(9), "topic": topic_id, "creature": creature,
-              "first": results, "now": results, "asked": [], "question": "", "language": language}
+              "first": results, "now": results, "asked": [], "question": "", "language": language,
+              "mode": "warmup", "hints": {}, "helped": []}
     _rounds[lesson["id"]] = lesson
     while len(_rounds) > 500:
         _rounds.popitem(last=False)
@@ -42,7 +44,7 @@ def merge(before: list, answer: list) -> list:
 def next_gap(lesson: dict):
     """The next idea to ask about, or None when it is time for the new situation."""
     now, asked = lesson["now"], lesson["asked"]
-    if len(asked) >= MOST_QUESTIONS:
+    if len(asked) >= (FOLLOW_UPS if lesson["mode"] == "interview" else MOST_QUESTIONS):
         return None
     gaps = [r for r in now if r["verdict"] != "correct"]
     if asked and came_across(now) >= needed(now):

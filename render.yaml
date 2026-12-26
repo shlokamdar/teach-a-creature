@@ -12,6 +12,16 @@ services:
       - key: SARVAM_API_KEY
         sync: false
       - key: DAILY_CALLS
-        value: "400"
+        value: "1000"
+      - key: DAILY_LIVE_CALLS
+        value: "15"
+      - key: VOICE_API_KEY
+        sync: false
+      - key: VOICE_ORG_ID
+        sync: false
+      - key: VOICE_WORKSPACE_ID
+        sync: false
+      - key: VOICE_APP_ID
+        sync: false
       - key: PYTHON_VERSION
         value: 3.13.5
