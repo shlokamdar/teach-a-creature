@@ -1,95 +1,61 @@
-// Original drawings. Each part has a class, so style.css can animate it.
-const eye = (x, y, r = 6) =>
-  `<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="#12312c"/><circle cx="${x + r / 3}" cy="${y - r / 3}" r="${r / 3.2}" fill="#fff"/></g>`;
-
-const ART = {
-  duck: `
-    <ellipse class="ripple" cx="118" cy="188" rx="98" ry="13" fill="#9fd0d8"/>
-    <ellipse class="ripple late" cx="118" cy="190" rx="70" ry="8" fill="#c7e5ea"/>
-    <g class="body">
-      <path d="M28 112c9-9 20-2 28 9 9 12 28 9 42 1l58-14c34 0 52 16 52 40 0 32-38 45-86 45-52 0-98-22-94-81z" fill="#f6c22d"/>
-      <path class="wing" d="M76 146c14-14 48-14 64 2-4 25-52 30-64-2z" fill="#e2a516"/>
-      <g class="head">
-        <path class="jaw" d="M186 90c10 5 22 4 28 0-4 13-20 15-31 7z" fill="#cf5a17"/>
-        <circle cx="152" cy="78" r="43" fill="#f6c22d"/>
-        <path d="M184 76c15-7 32-1 36 8-10 7-26 9-37 6z" fill="#ee7a25"/>
-        ${eye(165, 66, 7)}
-        <path d="M150 34c-2-12 8-18 14-14-6 4-6 10-4 16z" fill="#f6c22d"/>
-      </g>
-    </g>`,
-
-  alien: `
-    <ellipse cx="120" cy="202" rx="62" ry="8" fill="#12312c" opacity=".12"/>
-    <g class="body">
-      <g fill="#6d58bd"><rect x="80" y="172" width="20" height="30" rx="10"/><rect x="110" y="176" width="20" height="28" rx="10"/><rect x="140" y="172" width="20" height="30" rx="10"/></g>
-      <path class="arm" d="M176 142c18-2 26-14 28-28" fill="none" stroke="#8672d6" stroke-width="13" stroke-linecap="round"/>
-      <path d="M64 142c-16 2-22 14-22 26" fill="none" stroke="#8672d6" stroke-width="13" stroke-linecap="round"/>
-      <g class="stalk"><path d="M100 108C98 88 92 76 84 62" fill="none" stroke="#8672d6" stroke-width="13" stroke-linecap="round"/><circle cx="82" cy="54" r="22" fill="#fff" stroke="#8672d6" stroke-width="7"/>${eye(86, 54, 9)}</g>
-      <g class="stalk late"><path d="M142 108c4-24 10-38 18-54" fill="none" stroke="#8672d6" stroke-width="13" stroke-linecap="round"/><circle cx="162" cy="42" r="25" fill="#fff" stroke="#8672d6" stroke-width="7"/>${eye(166, 43, 11)}</g>
-      <path d="M120 94c40 0 62 28 62 60 0 26-24 36-62 36s-62-10-62-36c0-32 22-60 62-60z" fill="#8672d6"/>
-      <g fill="#a797ea"><circle cx="80" cy="150" r="8"/><circle cx="94" cy="168" r="5"/><circle cx="160" cy="132" r="7"/></g>
-      <path class="smile" d="M104 142c8 9 24 9 32 0" fill="none" stroke="#2c2157" stroke-width="5" stroke-linecap="round"/>
-      <ellipse class="mouth" cx="120" cy="146" rx="13" ry="10" fill="#2c2157"/>
-    </g>`,
-
-  goose: `
-    <ellipse cx="112" cy="205" rx="66" ry="7" fill="#12312c" opacity=".12"/>
-    <g stroke="#e8862e" stroke-width="7" stroke-linecap="round" fill="none"><path d="M96 180v20h14M124 180v20h14"/></g>
-    <g class="body">
-      <path d="M22 128c14 6 30 0 46-6 34-10 84-6 92 22 6 26-24 42-62 42-44 0-74-24-76-58z" fill="#fff"/>
-      <path class="wing" d="M56 142c18-12 56-10 70 8-12 22-56 20-70-8z" fill="#d3dee2"/>
-      <g class="head">
-        <path d="M142 150c18-22 12-56 12-92" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/>
-        <path class="jaw" d="M178 58l34 2c-8 9-22 12-34 6z" fill="#c4661a"/>
-        <ellipse cx="162" cy="46" rx="29" ry="24" fill="#fff"/>
-        <path d="M184 36c14 2 28 10 32 20-12 4-24 4-34 2z" fill="#e8862e"/>
-        ${eye(171, 42, 6)}
-        <path class="brow" d="M160 28l20 6" stroke="#12312c" stroke-width="5" stroke-linecap="round"/>
-      </g>
-    </g>`,
-
-  sloth: `
-    <g class="swing">
-      <path d="M12 26c50-8 160-8 216 2" fill="none" stroke="#6f4f34" stroke-width="15" stroke-linecap="round"/>
-      <path d="M196 22c6-14 20-18 30-14-4 12-14 20-30 14z" fill="#5d9a55"/>
-      <path d="M40 28c-4 14-16 20-26 18 2-12 10-20 26-18z" fill="#5d9a55"/>
-      <g fill="none" stroke="#94775b" stroke-width="25" stroke-linecap="round"><path d="M86 128C66 100 64 66 72 34"/><path d="M154 128c20-28 22-62 14-94"/></g>
-      <g stroke="#f0e6d2" stroke-width="5" stroke-linecap="round"><path d="M64 20v14M73 18v14M82 18v14M158 18v14M167 18v14M176 20v14"/></g>
-      <g class="body">
-        <ellipse cx="120" cy="152" rx="50" ry="48" fill="#94775b"/>
-        <ellipse cx="120" cy="164" rx="30" ry="30" fill="#b89d7e"/>
-        <g class="head">
-          <circle cx="120" cy="96" r="43" fill="#a4866a"/>
-          <ellipse cx="120" cy="102" rx="34" ry="29" fill="#efdfc4"/>
-          <g fill="#6f543d"><ellipse cx="101" cy="98" rx="14" ry="9" transform="rotate(24 101 98)"/><ellipse cx="139" cy="98" rx="14" ry="9" transform="rotate(-24 139 98)"/></g>
-          ${eye(104, 97, 6)}${eye(136, 97, 6)}
-          <g class="lids" fill="#6f543d"><rect x="95" y="87" width="18" height="9" rx="3"/><rect x="127" y="87" width="18" height="9" rx="3"/></g>
-          <ellipse cx="120" cy="106" rx="7" ry="5" fill="#3b2a1d"/>
-          <path class="smile" d="M108 116c7 7 17 7 24 0" fill="none" stroke="#3b2a1d" stroke-width="4" stroke-linecap="round"/>
-          <ellipse class="mouth" cx="120" cy="118" rx="9" ry="6" fill="#3b2a1d"/>
-        </g>
-      </g>
-    </g>`,
-
-  intern: `
-    <g class="body">
-      <path d="M36 206c0-38 30-56 84-56s84 18 84 56z" fill="#e4633f"/>
-      <path d="M96 150l24 30 24-30-24-8z" fill="#fff"/>
-      <path d="M92 151l27 42M148 151l-27 42" stroke="#0d5c4d" stroke-width="6" fill="none"/>
-      <rect x="104" y="186" width="32" height="22" rx="4" fill="#fff"/><rect x="109" y="191" width="9" height="11" rx="2" fill="#e4633f"/><path d="M122 193h9M122 199h7" stroke="#48645e" stroke-width="2.5"/>
-      <g class="head">
-        <rect x="106" y="120" width="28" height="34" rx="12" fill="#a96f48"/>
-        <path d="M66 88c-6-46 24-70 56-68 36 0 60 26 52 72-2 16-8 30-14 36H78c-6-8-10-22-12-40z" fill="#2b1d18"/>
-        <ellipse cx="120" cy="92" rx="42" ry="44" fill="#bd8157"/>
-        <path d="M78 82c4-30 24-40 44-40 24 0 38 14 40 38-20-2-34-8-46-20-8 12-20 20-38 22z" fill="#2b1d18"/>
-        ${eye(104, 94, 6)}${eye(138, 94, 6)}
-        <path class="brow" d="M95 80c5-4 11-4 16-1M130 79c5-3 11-3 16 1" stroke="#2b1d18" stroke-width="4" stroke-linecap="round" fill="none"/>
-        <path class="smile" d="M108 114c7 8 19 8 26 0" fill="none" stroke="#5a2c1b" stroke-width="4.5" stroke-linecap="round"/>
-        <ellipse class="mouth" cx="121" cy="117" rx="10" ry="7.5" fill="#5a2c1b"/>
-        <path class="pencil" d="M160 74l28-22 6 8-28 22-9 2z" fill="#f6c22d"/>
-      </g>
-      <g class="arm"><rect x="160" y="156" width="44" height="50" rx="5" transform="rotate(8 182 180)" fill="#fff"/><path d="M170 170l24 3M168 180l24 3M167 190l16 2" stroke="#a9cbc1" stroke-width="3" stroke-linecap="round"/></g>
-    </g>`,
+// A portrait and a wide lesson pose share the same eyes, hands and expressions.
+const paints = {
+  duck: ["#ffdb39", "#ffb523", "#fff1ac"],
+  alien: ["#9ce875", "#63c765", "#daf6cc"],
+  goose: ["#fffefa", "#dfe6ef", "#d9edff"],
+  sloth: ["#bc835c", "#976046", "#ffddcb"],
+  intern: ["#ffc899", "#f79a73", "#e4dcff"],
 };
-
-const drawCreature = (id) => `<svg class="creature ${id}" viewBox="0 0 240 212" aria-hidden="true">${ART[id]}</svg>`;
+function drawCreature(id, wide = false, extra = 0) {
+  const [skin, shade, bg] = paints[id] || paints.duck;
+  const circle = (x, y, r, fill) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+  const both = (f) =>
+    [1, -1].map((s) => `<g transform="scale(${s} 1)">${f}</g>`).join("");
+  const eyes =
+    both(`<g class="eye" stroke="none">${circle(31, 0, id === "alien" ? 15 : 9, "#202033")}${circle(28, -3, 3, "white")}${circle(34, 3, 1.4, "white")}</g>
+ <ellipse cx="46" cy="13" rx="10" ry="5.6" stroke="none" fill="#ff8376" opacity=".8"/>`);
+  const mouth =
+    '<path class="jaw" d="M-12 10Q0 18 12 10Q10 30 0 29Q-10 30-12 10Z" fill="#fb7980"/>';
+  const bills = `<g fill="#ff862c"><path class="jaw" d="M-20 15Q0 47 20 15Z"/><path d="M-25 12Q-23 7-14 6Q0 -6 14 6Q28 8 25 14Q21 20 0 20Q-28 20-25 12Z"/><path stroke-width="3" d="M-5 8h.1M5 8h.1"/></g>`;
+  const faces = {
+    duck: eyes + bills,
+    alien: eyes + mouth,
+    goose: eyes + bills + '<path d="M-42 -18l17 7M42 -18l-17 7" fill="none"/>',
+    sloth:
+      '<ellipse rx="63" ry="42" cy="4" fill="#ffe4b9" stroke="none"/>' +
+      both(
+        '<path d="M20 -11Q34 -22 52 -7L60 13Q58 28 43 33L20 13Q10 2 20 -11" stroke="none" fill="#84503d"/>',
+      ) +
+      eyes +
+      '<path d="M-10 4Q0 -1 10 4Q0 20-10 4" fill="#202033"/><path d="M-11 16Q0 26 11 16" fill="none"/>',
+    intern:
+      eyes +
+      both('<circle cx="31" r="22" fill="none"/><path d="M53 -4L67 -9"/>') +
+      '<path d="M-9 -3Q0 -8 9 -3" fill="none"/>' +
+      mouth,
+  };
+  const tops = {
+    duck: '<path d="M-17 4Q-42 -27 -13 -15Q-5 -36 10 -26Q18 -21 9 -14Q37 -23 16 4" />',
+    goose: '<path d="M-18 4L-27 -16L-8 -9L-6 -24L13 -9L26 -15L18 4"/>',
+    alien: both('<path d="M35 11L48 -14"/>' + circle(48, -14, 10, "#b5fa85")),
+    sloth: "",
+    intern:
+      '<path fill="#483140" d="M-66 55Q-85 12 -56 9Q-43 -15 -15 -9Q7 -28 22 -12Q51 -22 55 2Q84 7 65 55L51 29Q13 37 -10 18Q-20 38 -53 34Z"/>',
+  };
+  const shape = wide
+    ? `M-252 ${198 + extra}V146Q-252 17 -116 17H116Q252 17 252 146V${198 + extra}q-1 62 -81 62H-171q-80 0 -81 -62Z`
+    : "M-71 75C-71 -20 71 -20 71 75Q82 135 0 135Q-82 135 -71 75Z";
+  const dx = wide ? 206 : 55,
+    y = wide ? 247 + extra : 121;
+  return `<svg viewBox="${wide ? `-270 -14 540 ${295 + extra}` : "-101 -40 202 202"}" aria-hidden="true" stroke="#222235" stroke-width="${wide ? 4 : 4.5}" stroke-linejoin="round" stroke-linecap="round" fill="${skin}">
+ ${wide ? '<ellipse cy="' + (260 + extra) + '" rx="254" ry="13" fill="#252341" opacity=".12" stroke="none"/>' : circle(0, 61, 94, bg).replace("<circle", '<circle stroke="none"')}
+ <g class="portrait">
+ <path d="${shape}"/>
+ ${wide ? '<path transform="translate(0 ' + extra + ')" d="M-248 199Q-228 243 -164 243H164Q228 243 248 199Q248 258 170 258H-170Q-248 258 -248 199" fill="' + shade + '" stroke="none"/>' : '<path d="M-68 81Q-48 138 68 81Q70 133 0 133Q-72 133-68 81" stroke="none" fill="' + shade + '"/>'}
+ <g transform="translate(0 ${wide ? 18 : 4})">${tops[id]}</g>
+ ${id === "intern" ? "" : '<path d="M-47 36q4 -9 14 -13" transform="translate(' + (wide ? "-135 22" : "0 0") + ')" stroke="white" opacity=".68" stroke-width="8"/>'}
+ <g transform="translate(0 ${wide ? 185 + extra : 68}) scale(${wide ? 1.74 : 1})">${faces[id]}</g>
+ ${both(`<g transform="translate(${dx} ${y}) rotate(-24)"><ellipse rx="22" ry="15"/><path d="M-16 1Q0 14 19 -1Q15 14 0 13Q-16 13-16 1" fill="${shade}" stroke="none"/></g>`)}
+ </g></svg>`;
+}

@@ -9,9 +9,24 @@ const VERDICTS = {
 
 // What the form says at each stage. The creature's bubble carries the question itself.
 const STAGES = {
-  teach: { label: "Your explanation", send: "Teach it", record: "Explain out loud", wait: "Thinking about what you said..." },
-  answer: { label: "Your answer", send: "Answer", record: "Answer out loud", wait: "Thinking about your answer..." },
-  apply: { label: "What you would do", send: "Show my map", record: "Answer out loud", wait: "Trying your idea on the new situation..." },
+  teach: {
+    label: "Your explanation",
+    send: "Teach it",
+    record: "Explain out loud",
+    wait: "Thinking about what you said...",
+  },
+  answer: {
+    label: "Your answer",
+    send: "Answer",
+    record: "Answer out loud",
+    wait: "Thinking about your answer...",
+  },
+  apply: {
+    label: "What you would do",
+    send: "Show my map",
+    record: "Answer out loud",
+    wait: "Trying your idea on the new situation...",
+  },
 };
 
 let stage = "teach";
@@ -29,17 +44,22 @@ async function api(path, options) {
     throw new Error("The server is not answering. Is it still running?");
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+  if (!response.ok)
+    throw new Error(data.error || "Something went wrong. Please try again.");
   return data;
 }
 
 // Voice messages sit next to the mic button, the rest next to the send button.
 function say(message, isError = false, place = "status") {
-  $("status").textContent = $("voice-status").textContent = $("own-status").textContent = "";
+  $("status").textContent =
+    $("voice-status").textContent =
+    $("own-status").textContent =
+      "";
   $(place).className = isError ? "error" : "";
   $(place).textContent = message;
 }
-const sayVoice = (message, isError = false) => say(message, isError, "voice-status");
+const sayVoice = (message, isError = false) =>
+  say(message, isError, "voice-status");
 
 let working = false; // waiting for the server
 let talk = null; // what the mic is recording now
@@ -53,13 +73,24 @@ function busy(isBusy) {
 // One place decides what can be pressed, because a call, a recording and a request can overlap.
 function refresh() {
   const taken = Boolean(working || talk || call);
-  for (const id of ["teach", "picker", "topic-picker", "back", "skip"]) $(id).disabled = taken;
+  $("change").disabled = $("type").disabled = taken;
+  $("type").hidden = !CAN_LISTEN || !!call;
+  $("languages").hidden = !CAN_LISTEN || !!call || stage !== "teach";
+  $("record").hidden = !CAN_LISTEN;
+  $("editor").hidden =
+    !!call || $("type").getAttribute("aria-expanded") !== "true";
+  $("hear").disabled = Boolean(talk) || working;
+  for (const id of ["teach", "picker", "topic-picker", "back", "skip"])
+    $(id).disabled = taken;
   $("record").disabled = working || Boolean(call);
   $("call").disabled = !call && (working || Boolean(talk));
   $("voice").classList.toggle("live", Boolean(talk && !call));
   $("voice").classList.toggle("on-call", Boolean(call));
-  $("record-label").textContent = talk && !call ? "Stop" : (STAGES[stage] || STAGES.teach).record;
-  $("call-label").textContent = call ? "End the call" : `Call the ${creature ? creature.name.toLowerCase() : "creature"}`;
+  $("record-label").textContent =
+    talk && !call ? "Stop" : (STAGES[stage] || STAGES.teach).record;
+  $("call-label").textContent = call
+    ? "End the call"
+    : `Call the ${creature ? creature.name.toLowerCase() : "creature"}`;
 }
 
 // textContent everywhere: learner text is never treated as HTML.
@@ -79,7 +110,13 @@ function showResults(results) {
     add(row, "span", "badge", VERDICTS[item.verdict]);
     add(row, "strong", "", item.label);
     if (item.evidence) add(row, "q", "", item.evidence);
-    if (item.verdict === "unclear") add(row, "small", "", "No exact quote backed this up, so it was not judged.");
+    if (item.verdict === "unclear")
+      add(
+        row,
+        "small",
+        "",
+        "No exact quote backed this up, so it was not judged.",
+      );
   }
   $("notes").hidden = false;
 }
@@ -92,7 +129,7 @@ const player = new Audio();
 function chooseCreature(next) {
   creature = next;
   document.body.dataset.creature = creature.id;
-  $("art").innerHTML = drawCreature(creature.id); // our own drawing, never learner text
+  $("art").innerHTML = drawCreature(creature.id, true); // our own drawing, never learner text
   $("sound").textContent = creature.sound; // drawn like a comic, because spoken quacks sound silly
   player.pause();
   refresh();
@@ -116,7 +153,8 @@ function speak() {
   if (player.error) player.load();
   player.currentTime = 0;
   spoken = new Promise((done) => {
-    for (const end of ["pause", "ended", "error"]) player.addEventListener(end, done, { once: true });
+    for (const end of ["pause", "ended", "error"])
+      player.addEventListener(end, done, { once: true });
     // If the browser or the voice says no, the words are still on screen.
     player.play().catch(() => {
       mood("idle");
@@ -132,15 +170,21 @@ player.addEventListener("playing", () => {
 for (const end of ["pause", "ended", "error"]) {
   player.addEventListener(end, () => {
     if ($("stage").dataset.mood === "talk") mood("idle");
-    $("hear").textContent = end === "error" ? "No sound. Try the voice again" : "Hear it again";
+    $("hear").textContent =
+      end === "error" ? "No sound. Try the voice again" : "Hear it again";
   });
 }
-$("hear").addEventListener("click", () => (player.paused ? speak() : player.pause()));
+$("hear").addEventListener("click", () =>
+  player.paused ? speak() : player.pause(),
+);
 
 // ---- Choosing ----
 
 function enter(next) {
   stage = next;
+  $("room").dataset.step = stage;
+  $("change").hidden = next === "map";
+  if (next !== "map") paintMind(next === "teach" ? [] : lesson.results);
   const words = STAGES[next];
   for (const step of $("steps").children) {
     if (step.dataset.stage === next) step.setAttribute("aria-current", "step");
@@ -163,30 +207,41 @@ function enter(next) {
   if (next === "answer") {
     prompt.textContent = `Answer the ${creature.name.toLowerCase()}'s question in your own words.`;
     const enough = lesson.came_across >= lesson.needed;
-    $("so-far").textContent = `Question ${lesson.questions}. ${lesson.came_across} of ${topic.points.length} ideas so far. `
-      + (enough && lesson.open_mistakes ? "One thing still needs another look." : `It needs ${lesson.needed}.`);
+    $("so-far").textContent =
+      `Question ${lesson.questions}. ${lesson.came_across} of ${topic.points.length} ideas so far. ` +
+      (enough && lesson.open_mistakes
+        ? "One thing still needs another look."
+        : `It needs ${lesson.needed}.`);
   }
   if (next === "apply") {
     prompt.textContent = lesson.situation.text;
     $("in-english").textContent = `In English: ${lesson.situation.english}`;
     $("in-english").hidden = !lesson.situation.english;
-    prompt.lang = lesson.situation.language === "en" ? "en" : `${lesson.situation.language}-Latn`;
+    prompt.lang =
+      lesson.situation.language === "en"
+        ? "en"
+        : `${lesson.situation.language}-Latn`;
   }
 }
 
 function startAgain(text) {
+  lesson = null;
+  wrongTopic = false;
   $("explanation").value = text;
   enter("teach");
   say("");
   player.pause();
   showLine(creature.greeting);
-  $("stage").scrollIntoView({ block: "nearest" });
+  $("stage").scrollIntoView({ block: "start" });
 }
 
 function chooseTopic(next) {
   const text = $("explanation").value;
   if (topic) drafts[topic.id] = wrongTopic ? "" : text;
   topic = next;
+  $("own").value = "";
+  $("title").textContent = topic.title;
+  lesson = null;
   for (const note of document.querySelectorAll(".source")) {
     note.textContent = topic.made_by_ai
       ? "Sarvam wrote this lesson and checked it once more. No person has checked it, so look up anything that surprises you. The verdicts can be wrong too, so check the quotes."
@@ -203,6 +258,7 @@ function chooseTopic(next) {
 function addChoice(place, item, choose, fill, checked) {
   const label = add($(place), "label", "choice", "");
   const radio = add(label, "input", "", "");
+  radio.value = item.id;
   radio.type = "radio";
   radio.name = place;
   radio.checked = checked;
@@ -211,24 +267,39 @@ function addChoice(place, item, choose, fill, checked) {
 }
 
 function showChoices(place, items, choose, fill) {
-  items.forEach((item, index) => addChoice(place, item, choose, fill, index === 0));
+  items.forEach((item, index) =>
+    addChoice(place, item, choose, fill, index === 0),
+  );
   choose(items[0]);
 }
 
 const topicName = (box, item) => (box.textContent = item.title);
 
 async function buildLesson() {
+  if (!$("own").value.trim()) {
+    if (topic) openRoom();
+    else say("Type a topic or pick one below.", true, "own-status");
+    return;
+  }
+  $("setup").classList.add("building");
+  $("build").textContent = "Building your lesson…";
   busy(true);
   player.pause();
   mood("think");
-  say(`Reading up on "${$("own").value.trim()}" and checking the facts. This takes a little while...`, false, "own-status");
+  say(
+    `Reading up on "${$("own").value.trim()}" and checking the facts. This takes a little while...`,
+    false,
+    "own-status",
+  );
   try {
     const made = await api("/api/lesson", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ topic: $("own").value }),
     });
-    const old = [...$("topics").querySelectorAll("input")].find((radio) => radio.value === made.id);
+    const old = [...$("topics").querySelectorAll("input")].find(
+      (radio) => radio.value === made.id,
+    );
     if (old) old.checked = true;
     else {
       addChoice("topics", made, chooseTopic, topicName, true);
@@ -236,10 +307,12 @@ async function buildLesson() {
     }
     chooseTopic(made);
     $("own").value = "";
-    $("topic-prompt").scrollIntoView({ block: "center" });
+    openRoom();
   } catch (error) {
     say(error.message, true, "own-status");
   } finally {
+    $("setup").classList.remove("building");
+    $("build").textContent = "Start lesson →";
     mood("idle");
     busy(false);
   }
@@ -254,11 +327,12 @@ $("own").addEventListener("keydown", (event) => {
 
 // ---- The lesson: teach, answer, new situation, map ----
 
-const send = (path, body) => api(path, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body),
-});
+const send = (path, body) =>
+  api(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 
 // The server decides what comes next: another question, or the new situation.
 function follow(data) {
@@ -273,14 +347,21 @@ function follow(data) {
 const NEXT = {
   async teach() {
     const words = $("explanation").value;
-    const data = await send("/api/teach", { topic: topic.id, creature: creature.id, words });
+    const data = await send("/api/teach", {
+      topic: topic.id,
+      creature: creature.id,
+      words,
+    });
     lesson = { text: words };
     wrongTopic = data.results.every((item) => item.verdict === "missing");
     showResults(data.results);
     return follow(data);
   },
   async answer() {
-    const data = await send("/api/answer", { lesson: lesson.lesson, words: $("explanation").value });
+    const data = await send("/api/answer", {
+      lesson: lesson.lesson,
+      words: $("explanation").value,
+    });
     showResults(data.results);
     return follow(data);
   },
@@ -288,7 +369,11 @@ const NEXT = {
     return follow(await send("/api/skip", { lesson: lesson.lesson }));
   },
   async apply() {
-    const data = await send("/api/apply", { lesson: lesson.lesson, words: $("explanation").value });
+    const data = await send("/api/apply", {
+      lesson: lesson.lesson,
+      words: $("explanation").value,
+    });
+    paintMind(data.now);
     showMap(topic, data);
     enter("map");
     $("explanation").value = "";
@@ -306,12 +391,20 @@ async function go(step, waiting) {
     say("");
     $("restore").hidden = true;
     showLine(line.text, line.voice, line.language);
+    if (wrongTopic)
+      say("Different topic? Choose Change lesson to keep your words.", true);
+    if (wrongTopic) {
+      paintMind(lesson.results);
+      edit(true);
+    } else if (!call && stage !== "map")
+      edit(!CAN_LISTEN || !$("editor").hidden);
     $("bubble").focus({ preventScroll: true });
-    $("stage").scrollIntoView({ block: "nearest" });
+    $("stage").scrollIntoView({ block: "start" });
     return true;
   } catch (error) {
     mood("idle");
     say(error.message, true);
+    edit(true);
     return false;
   } finally {
     busy(false);
@@ -320,21 +413,32 @@ async function go(step, waiting) {
 
 $("lesson").addEventListener("submit", (event) => {
   event.preventDefault();
-  go(stage, STAGES[stage].wait);
+  if (!working && !talk && !call) go(stage, STAGES[stage].wait);
 });
-$("skip").addEventListener("click", () => go("skip", "Finding a new situation..."));
-$("back").addEventListener("click", () => startAgain(lesson.text));
-$("again").addEventListener("click", () => startAgain(""));
+$("skip").addEventListener("click", () =>
+  go("skip", "Finding a new situation..."),
+);
+$("back").addEventListener("click", () => {
+  startAgain(lesson.text);
+  edit(true);
+});
+$("again").addEventListener("click", () => {
+  startAgain("");
+  setup();
+});
 
 // ---- Voice ----
 
 let oldText = "";
 
-const transcribe = async (clip) => (await api("/api/transcribe", {
-  method: "POST",
-  headers: { "Content-Type": clip.type },
-  body: clip,
-})).text;
+const transcribe = async (clip) =>
+  (
+    await api("/api/transcribe", {
+      method: "POST",
+      headers: { "Content-Type": clip.type },
+      body: clip,
+    })
+  ).text;
 
 // One recording: talk, press stop, check the words, then send them yourself.
 async function record() {
@@ -351,7 +455,9 @@ async function record() {
   talk = listen({
     handsFree: false,
     transcribe,
-    onTick: (seconds) => ($("timer").textContent = `${seconds} seconds. Take up to ${LONGEST_TALK / 60} minutes.`),
+    onTick: (seconds) =>
+      ($("timer").textContent =
+        `${seconds} seconds. Take up to ${LONGEST_TALK / 60} minutes.`),
   });
   refresh();
   const text = talk.text; // finish() below clears talk
@@ -364,9 +470,14 @@ async function record() {
   $("timer").textContent = "";
   sayVoice("Writing down what you said...");
   try {
-    if (performance.now() - started < 1000) throw new Error("That was too short. Press the button, talk, then press it again.");
+    if (performance.now() - started < 1000)
+      throw new Error(
+        "That was too short. Press the button, talk, then press it again.",
+      );
     writeIn(await text);
-    sayVoice('Check the words before you send them. One small word, like "nahi" or "not", changes everything.');
+    sayVoice(
+      'Check the words before you send them. One small word, like "nahi" or "not", changes everything.',
+    );
     $("explanation").focus();
   } catch (error) {
     sayVoice(error.message, true);
@@ -396,7 +507,13 @@ function writeIn(text) {
 // A call: the creature talks, then it is your turn, until the map or until you hang up.
 async function startCall() {
   let hungUp = false;
-  call = { stop: () => { hungUp = true; if (talk) talk.cancel(); player.pause(); } };
+  call = {
+    stop: () => {
+      hungUp = true;
+      if (talk) talk.cancel();
+      player.pause();
+    },
+  };
   refresh();
   say("");
   player.pause();
@@ -409,8 +526,13 @@ async function startCall() {
   let misses = 0;
   while (mic && !hungUp && stage !== "map") {
     mood("listen");
-    sayVoice(stage === "apply" ? "Your turn. Take your time, and stop talking when you are done." : "Your turn. I am listening.");
+    sayVoice(
+      stage === "apply"
+        ? "Your turn. Take your time, and stop talking when you are done."
+        : "Your turn. I am listening.",
+    );
     talk = listen({ handsFree: true, transcribe, onTick: () => {} });
+    refresh();
     let text;
     try {
       text = await talk.text;
@@ -423,6 +545,7 @@ async function startCall() {
       break;
     } finally {
       talk = null;
+      refresh();
     }
     mood("idle");
     writeIn(text);
@@ -434,7 +557,7 @@ async function startCall() {
     if (hungUp || !(await go(stage, STAGES[stage].wait))) break;
     await spoken;
     if (!hungUp && wasTeaching && stage === "teach") break; // the wrong topic, so let them choose
-    if (!hungUp && stage === "apply") {
+    if (!hungUp && stage === "apply" && lesson.situation.voice) {
       showLineAgain(lesson.situation);
       await spoken;
     }
@@ -443,7 +566,14 @@ async function startCall() {
   call = null;
   if ($("stage").dataset.mood === "listen") mood("idle");
   refresh();
-  sayVoice(problem);
+  if (problem) {
+    sayVoice(problem, true);
+    edit(true);
+  } else if ($("status").classList.contains("error") && $("status").textContent)
+    edit(true);
+  else if ($("voice-status").textContent && !$("status").textContent)
+    sayVoice("");
+  if (!$("editor").hidden && stage !== "map") $("explanation").focus();
 }
 
 // The situation is already on the page, so only play it.
@@ -454,12 +584,15 @@ function showLineAgain({ voice }) {
 
 function noObjection() {
   sayVoice("Sending your words...");
-  $("fix").hidden = false;
+  $("transcript").textContent = $("explanation").value;
+  $("review").hidden = $("fix").hidden = false;
+  $("fix").focus();
+  $("fix").scrollIntoView({ block: "nearest" });
   return new Promise((done) => {
     const timer = setTimeout(() => answer(true), 2500);
     const answer = (fine) => {
       clearTimeout(timer);
-      $("fix").hidden = true;
+      $("review").hidden = $("fix").hidden = true;
       done(fine);
     };
     $("fix").onclick = () => answer(false);
@@ -484,10 +617,85 @@ api("/api/content")
       box.innerHTML = drawCreature(item.id);
       add(box, "b", "", item.name);
     });
-    showChoices("topics", topics, chooseTopic, topicName);
+    topics.forEach((item) =>
+      addChoice("topics", item, chooseTopic, topicName, false),
+    );
+    $("build").disabled = false;
     refresh();
   })
   .catch((error) => {
     $("topic-prompt").textContent = "The lesson did not load.";
-    say(error.message, true);
+    say(error.message, true, "own-status");
+    $("reload").hidden = false;
   });
+
+function edit(open) {
+  $("type").setAttribute("aria-expanded", String(open));
+  $("type").textContent = open ? "Close keyboard" : "Type instead";
+  refresh();
+}
+function setup() {
+  player.pause();
+  $("setup").hidden = false;
+  $("room").hidden = true;
+  say("");
+  scrollTo(0, 0);
+}
+function openRoom() {
+  const keep = wrongTopic;
+  chooseTopic(topic);
+  $("setup").hidden = true;
+  $("room").hidden = false;
+  fitHead();
+  edit(!CAN_LISTEN || keep || !!$("explanation").value);
+  scrollTo(0, 0);
+  $("bubble").focus({ preventScroll: true });
+}
+function paintMind(results = []) {
+  const mind = $("mind");
+  mind.replaceChildren();
+
+  for (const p of topic.points) {
+    const state = verdictOf(results, p.id)?.verdict || "missing";
+    const node = add(mind, "span", "idea " + state, "");
+    const name = p.short || p.label;
+    let prefix = "";
+    if (topic.sides && topic.points.filter((x) => x.short === name).length > 1)
+      prefix = topic.sides[p.side === "a" ? 0 : 1] + " · ";
+    add(node, "b", "mark", MARKS[state]);
+    add(node, "span", "", prefix + name);
+    node.title = `${p.label} (${VERDICTS[state]})`;
+    add(node, "span", "unseen", `: ${VERDICTS[state]}`);
+  }
+  fitHead();
+}
+$("mind").setAttribute("aria-live", "polite");
+$("change").onclick = setup;
+$("help").onclick = () => $("guide").showModal();
+drawKey($("guide-key"));
+drawKey($("live-key"));
+$("reload").onclick = () => location.reload();
+$("type").onclick = () => {
+  edit($("editor").hidden);
+  if (!$("editor").hidden) $("explanation").focus();
+};
+$("own").oninput = () => {
+  for (const radio of $("topics").querySelectorAll("input"))
+    radio.checked = !$("own").value.trim() && topic?.id === radio.value;
+};
+$("build").disabled = true;
+
+// Extend the outline below its crown so wrapped labels never cover the eyes.
+function fitHead() {
+  const width = $("scene").clientWidth;
+  if (!width || !creature) return;
+  const scale = width / 540;
+  const offset = creature.id === "intern" ? 94 : 72;
+  $("mind").style.top = offset * scale + "px";
+  const extra = Math.max(
+    0,
+    Math.ceil($("mind").offsetHeight / scale + offset - 143),
+  );
+  $("art").innerHTML = drawCreature(creature.id, true, extra);
+}
+new ResizeObserver(fitHead).observe($("mind"));

@@ -4,23 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Teach a Creature</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Hind:wght@400;600&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
-<body data-creature="duck">
+<body data-page="setup" data-creature="duck">
+  <header>
+    <div class="brand"><svg width="40" height="40" viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M3 28Q0 6 21 6T41 28Q40 38 32 38H12L5 42Z" fill="#4659f4"/><g stroke="white" stroke-width="4" stroke-linecap="round"><path d="M15 19v4m13-4v4M19 28q3 3 6 0" stroke-width="3"/></g><path d="M22 8Q17 1 12 3M22 8Q23 2 29 2" stroke="#4659f4" stroke-width="3"/></svg> Teach a Creature</div>
+    <button id="help"><b>?</b> How it works</button>
+  </header>
+  <dialog id="guide"><form method="dialog"><h2>How it works</h2><p>Pick a student and a topic. Call them and explain it in English, Hindi, Gujarati or a mix. You can also type.</p><p>Pause to finish a thought. You have 2.5 seconds to interrupt before your words go through. Tap “Wait, let me fix the words” to edit.</p><p>Watch ideas fill in, answer questions, then try a new situation. Check the quotes and revision notes at the end.</p><ul id="guide-key"></ul><button class="primary">Got it</button></form></dialog>
   <main>
-    <header>
-      <h1>Teach a Creature</h1>
-      <p>You explain. It learns, and it notices the gaps.</p>
-    </header>
+    <section id="setup">
+      <svg class="scribble" viewBox="0 0 1000 400" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path stroke="#292638" fill="#ffdc45" d="M136 30q2 24 22 27q-21 2-24 26q-3-21-23-25q20-5 25-28Z"/><path stroke="#4963ff" d="M93 75v16m-8-8h16M854 62l14-23m-1 35l27-8m-50-15l-2-17"/>
+      <path stroke="#4963ff" d="M24 294q-26 31-1 36t27-15t-31 7t33 41"/><path stroke="#292638" fill="#ffdc45" d="M945 310q2 20 20 24q-17 2-21 22q-3-17-21-21q20-6 22-25Z"/></svg>
+      <fieldset id="picker">
+          <legend>Who are you <span>teaching?<svg viewBox="0 0 230 16" aria-hidden="true"><path d="M3 12Q90 -2 226 9Q125 6 9 16" fill="#4963ff"/></svg></span></legend>
+          <div id="creatures"></div>
+        </fieldset>
+        <fieldset id="topic-picker">
+          <legend>What’s the topic?</legend>
+          
+          <label id="own-label" for="own">Type your own topic</label>
+          <div id="own-row">
+            <input id="own" type="text" maxlength="80" autocomplete="off" placeholder="Try phishing, chai or cricket…">
+            <svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"><path d="M4 20l1-5L17 3q1-1 3 1t1 3L9 19zM14 6l4 4"/></svg>
+          </div>
+          <div id="topics"></div>
+          <button id="build" type="button" class="primary">Start lesson <span>→</span></button>
+          <p id="own-status" role="status"></p>
+        </fieldset>
 
+        
+      <button id="reload" hidden>Try again</button>
+    </section>
+    <section id="room" hidden>
+    <div id="bar"><button id="change">← Change lesson</button><strong id="title"></strong></div>
     <section id="stage" data-mood="idle" aria-label="Your student">
       <div id="scene">
-        <div id="art"></div>
+        <div id="art"></div><div id="mind"></div>
         <span id="sound" aria-hidden="true"></span>
       </div>
+      <ul id="live-key" aria-label="Idea states"></ul>
       <div id="bubble" tabindex="-1">
         <p id="line" aria-live="polite"></p>
         <button id="hear" type="button" hidden>Hear it again</button>
@@ -28,53 +52,36 @@
     </section>
 
     <div id="work">
-      <ol id="steps" aria-label="Your progress">
-        <li data-stage="teach">Teach</li>
-        <li data-stage="answer">Answer</li>
-        <li data-stage="apply">New situation</li>
-        <li data-stage="map">Your map</li>
-      </ol>
-
+      <ol id="steps" hidden></ol>
       <form id="lesson">
-        <fieldset id="picker">
-          <legend>Who are you teaching?</legend>
-          <div id="creatures"></div>
-        </fieldset>
-        <fieldset id="topic-picker">
-          <legend>What are you teaching?</legend>
-          <div id="topics"></div>
-          <label id="own-label" for="own">Or teach anything else</label>
-          <div id="own-row">
-            <input id="own" type="text" maxlength="80" autocomplete="off" placeholder="Phishing, chai, cricket...">
-            <button id="build" type="button">Build it</button>
-          </div>
-          <p id="own-status" role="status"></p>
-        </fieldset>
-
-        <p id="topic-prompt">Loading the lesson...</p>
-        <p id="in-english" hidden></p>
         <p id="so-far" hidden></p>
+        <p id="topic-prompt"></p>
+        <p id="in-english" hidden></p>
+        <p id="status" role="status"></p>
+        <p id="voice-status" role="status"></p>
+        <div id="review" hidden><p id="transcript"></p><button id="fix" type="button" hidden>Wait, let me fix the words</button></div>
+        <p id="languages">Speak English, Hindi, Gujarati or a mix.</p>
         <div id="voice" hidden>
           <button id="call" type="button">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.600 3h3l1.600 4.500-2.200 1.700a13 13 0 0 0 5.800 5.800l1.700-2.200L21 14.400v3A3.500 3.500 0 0 1 17.500 21 14.500 14.500 0 0 1 3 6.500 3.500 3.500 0 0 1 6.600 3z" fill="currentColor"/></svg>
             <span id="call-label">Call the creature</span>
           </button>
+          <span id="timer"></span>
+        </div>
+        <button id="type" type="button" aria-expanded="false" aria-controls="editor">Type instead</button>
+        <div id="editor" hidden>
           <button id="record" type="button">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             <span id="record-label">Explain out loud</span>
           </button>
-          <span id="timer"></span>
-        </div>
-        <p id="voice-status" role="status"></p>
-        <button id="fix" type="button" hidden>Wait, let me fix the words</button>
         <label id="words-label" for="explanation">Your explanation</label>
-        <textarea id="explanation" rows="6" maxlength="3000"
+        <textarea id="explanation" rows="3" maxlength="3000"
           placeholder="Talk or type. English, Hindi, Gujarati or a mix, in English letters."></textarea>
         <button id="restore" type="button" hidden>Bring back my old text</button>
         <button id="teach" type="submit" disabled>Teach it</button>
+        </div>
         <button id="skip" type="button" hidden>Skip to the new situation</button>
         <button id="back" type="button" hidden>Go back and change my explanation</button>
-        <p id="status" role="status"></p>
       </form>
 
       <section id="notes" aria-labelledby="notes-title" hidden>
@@ -94,6 +101,7 @@
         <button id="again" type="button">Teach something else</button>
       </section>
     </div>
+    </section>
   </main>
   <script src="creatures.js"></script>
   <script src="map.js"></script>
