@@ -2,240 +2,260 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Wobble</title>
   <meta name="description" content="Voice-first interview practice. Explain it out loud, and find the shaky bits before the interview does.">
-  <meta name="theme-color" content="#a9d9ff">
+  <meta name="theme-color" content="#0e1126">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="app-icon.svg">
+  <link rel="preload" as="image" href="art/room-night.webp">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-screen="home">
   <a class="skip" href="#main">Skip to the main part</a>
 
-  <header>
-    <button id="logo" class="logo" type="button"><span class="logo-art"></span>Wobble</button>
-    <div id="session" hidden>
-      <span id="session-mode" class="tag soft"></span>
-      <span id="clock" class="tag gold" hidden></span>
+  <!-- Wobble's room. Pictures only, behind everything. -->
+  <div id="scenery" aria-hidden="true">
+    <div class="night">
+      <img src="art/room-night.webp" alt="" width="1376" height="768">
+      <span class="lamp"></span>
+      <span class="star" style="left:78.200%;top:8.200%"></span><span class="star" style="left:88.200%;top:6.700%"></span>
+      <span class="star" style="left:76.900%;top:14.900%"></span><span class="star" style="left:86.200%;top:31.300%"></span>
     </div>
-    <nav>
-      <button id="help" type="button">How it works</button>
-      <button id="call-top" class="chip mint" type="button"><i data-icon="phone"></i>Call Wobble</button>
-      <button id="end" type="button" hidden><i data-icon="x"></i>End<span class="wide"> session</span></button>
+    <img class="corner window" src="art/corner-window.webp" alt="">
+    <img class="corner shelf" src="art/corner-shelf.webp" alt="">
+    <span class="glow"></span>
+  </div>
+
+  <header id="top">
+    <button id="logo" class="logo" type="button"><img src="favicon.svg" alt="" width="28" height="28">wobble.</button>
+    <nav id="site-nav" aria-label="Main">
+      <button id="nav-practice" type="button">Practice</button>
+      <button id="nav-recap" type="button"><span class="wide">Learning recap</span><span class="slim">Recap</span></button>
     </nav>
+    <div class="right">
+      <button id="calm" class="pill" type="button" aria-pressed="false"><i data-icon="pause"></i>Calm motion</button>
+      <label id="home-language" class="pill"><i data-icon="languages"></i><span class="sr">Spoken language</span><select id="language-top"></select></label>
+      <button id="call-top" class="pill" type="button"><i data-icon="phone"></i><span>Call<span class="wide"> Wobble</span></span></button>
+    </div>
+  </header>
+
+  <header id="session" hidden>
+    <button id="back" class="round" type="button" aria-label="Back to practice"><i data-icon="arrow-left"></i></button>
+    <img src="favicon.svg" alt="" width="24" height="24">
+    <p><b id="session-mode" class="mono"></b><span id="session-topic"></span></p>
+    <div class="right">
+      <span id="clock" class="pill" role="timer" hidden></span>
+      <span id="session-language" class="pill wide"></span>
+    </div>
   </header>
 
   <main id="main" tabindex="-1">
 
-    <!-- 1. Landing -->
+    <!-- 1. Welcome -->
     <section id="home" aria-labelledby="home-title">
-      <div class="hero">
-        <div class="copy">
-          <h1 id="home-title" tabindex="-1">Your interview is in 30 minutes?</h1>
-          <p class="lead">Get your wobbles out before the interview.</p>
-          <p>Explain it out loud to Wobble, a very curious brain. Shaky ideas wobble. Steady ones click.</p>
-          <div class="row">
-            <button id="start" class="primary" type="button"><i data-icon="mic"></i>Start practising</button>
-            <button id="ring-me" class="chip" type="button"><i data-icon="phone"></i>Let Wobble call you</button>
-          </div>
-        </div>
-        <div class="art">
-          <p id="hero-says" class="says" role="status">Hi, I'm Wobble!</p>
-          <div id="hero-mind"></div>
-          <button id="poke" class="chip" type="button">Steady a wobble</button>
-          <p class="small">An example of a session, not your results.</p>
-        </div>
+      <p class="tag"><span class="dot"></span>Wobble's night study room</p>
+      <h1 id="home-title" tabindex="-1">Big interview tomorrow?</h1>
+      <p class="lead">Let's get those wobbles out.</p>
+      <p class="body">You're not going into tomorrow alone. Practise out loud in a quiet study corner, untangle messy answers, and speak naturally in English, Hindi or Gujarati.</p>
+      <div class="row">
+        <button id="start" class="primary" type="button">Practise with Wobble<i data-icon="arrow-right"></i></button>
+        <button id="call-home" class="secondary" type="button"><i data-icon="phone"></i>Call Wobble</button>
       </div>
-      <h2>Three ways to practise</h2>
-      <div id="home-modes" class="cards"></div>
-      <div class="band">
-        <div id="band-art"></div>
-        <div>
-          <h2>Or just call</h2>
-          <p>A real conversation of up to 3 minutes, in English, Hindi or Gujarati. Cut in, think out loud, or ask for a hint.</p>
-        </div>
-        <button id="call-band" class="primary light" type="button"><i data-icon="phone"></i>Call Wobble</button>
-      </div>
+      <p class="foot mono"><span class="wide">Nervous, curious, practising, steady</span><span>Your voice goes to Sarvam to be understood. This app does not store it.</span></p>
     </section>
 
-    <!-- 2. Setup -->
+    <!-- 2. Practice -->
     <section id="setup" aria-labelledby="setup-title" hidden>
-      <h1 id="setup-title" tabindex="-1">What are we practising?</h1>
+      <div class="intro">
+        <div>
+          <p class="mono amber">Study desk</p>
+          <h1 id="setup-title" tabindex="-1">What are we getting ready for?</h1>
+          <p>Pick a topic and your spoken language. Start gentle at the desk, or step into a real case.</p>
+        </div>
+        <img class="wobble" data-pose="thinking" alt="">
+      </div>
       <form id="setup-form">
-        <div class="paper">
-          <fieldset id="topic-field">
-            <legend>Cloud engineer, AWS</legend>
-            <div id="topics" class="chips"></div>
-            <label for="own" class="own-label">Or type any role or topic</label>
-            <input id="own" type="text" maxlength="80" autocomplete="off" placeholder="Phishing, SQL joins, product sense" aria-describedby="own-note own-error">
-            <p id="own-note" class="small">For your own topic, Sarvam writes the lesson and checks it once more. No person has checked it.</p>
-            <p id="own-error" class="error" role="alert"></p>
-          </fieldset>
+        <fieldset id="topic-field">
+          <legend>Topic</legend>
+          <div id="topics" class="chips"></div>
+          <label for="own" class="own-label">Or type any role or topic</label>
+          <input id="own" type="text" maxlength="80" autocomplete="off" placeholder="Rate limiting, SQL joins, product sense" aria-describedby="own-note own-error">
+          <p id="own-note" class="small">Sarvam writes and checks a lesson for your own topic. No person has checked it.</p>
+          <p id="own-error" class="error" role="alert"></p>
+        </fieldset>
+        <div>
           <fieldset>
-            <legend>How long have you got?</legend>
+            <legend>Spoken language</legend>
+            <div id="languages" class="chips"></div>
+            <p class="small">Wobble asks in this language. You can always mix English, Hindi and Gujarati.</p>
+          </fieldset>
+          <fieldset class="tight">
+            <legend>Session clock</legend>
             <div id="lengths" class="chips"></div>
           </fieldset>
-          <fieldset>
-            <legend>Wobble speaks</legend>
-            <div id="languages" class="chips"></div>
-            <p class="small">You can always mix English, Hindi and Gujarati.</p>
-          </fieldset>
         </div>
-        <fieldset class="bare">
-          <legend>Choose a mode</legend>
-          <div id="modes" class="cards"></div>
+        <fieldset class="full">
+          <legend>Choose how to practise</legend>
+          <div id="modes"></div>
         </fieldset>
-        <div class="row end">
-          <button id="begin" class="primary" type="submit" disabled><span id="begin-label">Start Warm Up</span><i data-icon="arrow-right"></i></button>
-        </div>
-        <button id="reload" class="chip" type="button" hidden>Try again</button>
+        <button id="reload" class="secondary" type="button" hidden>Try again</button>
       </form>
-      <div id="building" class="paper center" hidden>
-        <div id="building-art" class="pose"></div>
+      <div id="building" class="card center" hidden>
+        <img class="wobble" data-pose="thinking" alt="">
         <h2>Reading up on your topic</h2>
         <p id="building-note" role="status"></p>
+        <span class="bars busy" aria-hidden="true"></span>
       </div>
+      <p class="foot"><button id="help" class="text" type="button">How it works</button><span class="small">Your voice goes to Sarvam to be understood. This app does not store it.</span></p>
     </section>
 
     <!-- 3, 4 and 5. Warm Up, Interview Room and Pressure Round -->
     <section id="room" aria-labelledby="line" hidden>
-      <div id="stage">
-        <div id="room-mind"></div>
-        <p id="fold-note" role="status"></p>
-        <ul id="room-key" class="key" aria-label="What the folds mean"></ul>
+      <div id="ask">
+        <img id="room-wobble" class="wobble" alt="">
+        <div>
+          <p id="who" class="mono"></p>
+          <p id="reaction" hidden></p>
+          <h1 id="line" tabindex="-1" aria-live="polite"></h1>
+          <button id="hear" class="text" type="button" hidden><i data-icon="volume"></i><span>Hear it again</span></button>
+        </div>
       </div>
 
-      <article class="paper bubble">
-        <div class="where"><b id="where"></b><span id="where-more"></span></div>
-        <ol id="steps" aria-label="Where you are"></ol>
-        <p id="reaction" class="reaction" hidden></p>
-        <h1 id="line" tabindex="-1" aria-live="polite"></h1>
-        <p id="situation" hidden></p>
+      <article id="case" class="card coral" aria-labelledby="case-title" hidden>
+        <div class="spread"><h2 id="case-title">Real case</h2><span class="mono amber">Apply your thinking</span></div>
+        <p id="situation"></p>
         <p id="in-english" class="small" hidden></p>
-        <button id="hear" type="button" hidden><i data-icon="volume"></i><span>Hear it again</span></button>
-
-        <ul id="verdicts" class="verdicts" hidden></ul>
-
-        <div id="notice" class="notice" role="alert" hidden>
-          <p id="notice-text"></p>
-          <div id="notice-actions" class="row"></div>
-        </div>
-
-        <p id="status" class="status" role="status"></p>
-        <div id="review" hidden>
-          <p id="heard" class="heard"></p>
-          <button id="fix" class="chip" type="button">Wait, let me fix the words</button>
-        </div>
-
-        <form id="editor" hidden>
-          <label for="words" id="words-label">Your answer</label>
-          <textarea id="words" rows="4" maxlength="3000" placeholder="English, Hindi, Gujarati or a mix, in English letters"></textarea>
-          <button id="send" class="primary small-primary" type="submit"><i data-icon="send"></i>Send answer</button>
-        </form>
-
-        <div id="dock">
-          <button id="hint" type="button"><i data-icon="lightbulb"></i><span>Hint</span></button>
-          <button id="mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="mic-label">Answer out loud</span></button>
-          <button id="type" type="button" aria-expanded="false" aria-controls="editor"><i data-icon="keyboard"></i><span>Type</span></button>
-        </div>
-        <p id="mic-note" class="small center"></p>
-
-        <div id="after" class="row center" hidden></div>
-        <div id="extras" class="row center">
-          <button id="skip" type="button" hidden><i data-icon="skip-forward"></i><span></span></button>
-          <label id="countdown-row" class="check" hidden><input id="countdown" type="checkbox">Two-minute countdown</label>
-          <b id="countdown-left" role="timer" hidden></b>
+        <div id="countdown-row" class="row" hidden>
+          <label class="check"><input id="countdown" type="checkbox">Two-minute countdown</label>
+          <b id="countdown-left" class="mono" role="timer" hidden></b>
+          <button id="skip" class="text" type="button"><i data-icon="skip-forward"></i>Skip this case</button>
         </div>
       </article>
+
+      <form id="talk" class="card">
+        <div class="spread">
+          <label for="words">Your words</label>
+          <span id="voice-state" class="mono" role="status"></span>
+        </div>
+        <textarea id="words" rows="4" maxlength="3000" placeholder="Tap the mic and talk, or type here. English, Hindi, Gujarati or a mix."></textarea>
+        <div id="controls">
+          <button id="mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="mic-label">Answer out loud</span></button>
+          <span id="room-bars" class="bars" aria-hidden="true"></span>
+          <p id="status" class="small"></p>
+          <button id="hint" class="text" type="button"><i data-icon="lightbulb"></i>Hint</button>
+          <button id="restart" class="text" type="button"><i data-icon="rotate-ccw"></i><span>Restart<span class="wide"> thought</span></span></button>
+          <button id="send" class="primary" type="submit"><span>Send<span class="wide"> to Wobble</span></span></button>
+        </div>
+      </form>
+
+      <div id="notice" class="card alert" role="alert" hidden>
+        <p id="notice-text"></p>
+        <div id="notice-actions" class="row"></div>
+      </div>
+
+      <article id="next" class="card" tabindex="-1" aria-live="polite" hidden></article>
+
+      <div id="progress">
+        <p id="where" class="mono"></p>
+        <ul id="room-ideas" class="ideas"></ul>
+        <p id="idea-note" class="small" role="status"></p>
+      </div>
 
       <details id="log">
         <summary>Conversation so far</summary>
         <ol id="turns"></ol>
       </details>
+
+      <p class="foot">
+        <span class="mono wide" id="room-foot"></span>
+        <button id="to-call" class="text" type="button">Switch to voice call</button>
+        <button id="end" class="text" type="button">End session and see recap</button>
+      </p>
     </section>
 
     <!-- 6. Call Wobble -->
     <section id="phone" aria-labelledby="phone-title" hidden>
       <div id="handset" data-state="ready">
-        <div id="call-brain">
-          <div id="call-mind"></div>
-          <ul id="call-key" class="key" aria-label="What the folds mean"></ul>
-        </div>
-        <div id="call-side">
-        <div class="row spread">
-          <span id="call-kind" class="tag"></span>
-          <b id="call-left" role="timer"></b>
-        </div>
+        <img id="call-wobble" class="wobble" alt="">
+        <span id="call-bars" class="bars" aria-hidden="true"></span>
         <h1 id="phone-title" tabindex="-1">Call Wobble</h1>
-        <p id="call-now"><span id="meter" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span id="call-state" role="status"></span></p>
-        <p id="call-line" aria-live="polite"></p>
-        <p id="you-said"></p>
-        <p id="call-tip" role="status"></p>
+
+        <div id="captions-card" class="card">
+          <p class="spread mono"><span id="call-state" role="status"></span><b id="call-left" role="timer"></b></p>
+          <p id="call-line" aria-live="polite"></p>
+          <p id="you-said"></p>
+          <p id="call-tip" role="status"></p>
+          <div id="call-over" class="row" hidden></div>
+        </div>
 
         <div id="call-ready">
           <fieldset>
             <legend>Start the call in</legend>
             <div id="call-languages" class="chips"></div>
           </fieldset>
-          <button id="call-go" class="primary light" type="button"><i data-icon="phone"></i><span>Call Wobble</span></button>
-          <button id="call-turns" type="button">Talk in turns instead</button>
+          <button id="call-go" class="primary" type="button"><i data-icon="phone"></i>Call Wobble</button>
           <p id="call-note" class="small"></p>
+          <div class="row center">
+            <button id="ring-me" class="text" type="button">Let Wobble call me instead</button>
+            <button id="call-turns" class="text" type="button">Talk in turns</button>
+          </div>
         </div>
 
-        <div id="call-incoming" class="controls" hidden>
-          <button id="decline" class="hang" type="button"><i data-icon="phone-off"></i>Not now</button>
-          <button id="accept" class="pick-up" type="button"><i data-icon="phone"></i>Answer</button>
-        </div>
+        <ul id="call-ideas" class="ideas" aria-label="Ideas on this call"></ul>
 
-        <div id="call-controls" class="controls" hidden>
-          <button id="mute" type="button" aria-pressed="false"><i data-icon="mic"></i><span>Mute</span></button>
-          <button id="cut-in" type="button"><i data-icon="hand"></i><span>Let me talk</span></button>
-          <button id="captions" type="button" aria-pressed="true"><i data-icon="captions"></i><span>Captions on</span></button>
-          <button id="hang-up" class="hang" type="button"><i data-icon="phone-off"></i>Hang up</button>
+        <div id="call-incoming" class="calls" hidden>
+          <button id="decline" class="secondary" type="button">Not now</button>
+          <button id="accept" class="primary" type="button"><i data-icon="phone"></i>Answer</button>
         </div>
-
-        <div id="call-over" class="row" hidden></div>
+        <div id="call-controls" class="calls" hidden>
+          <button id="mute" class="round" type="button" aria-pressed="false" aria-label="Mute my mic"><i data-icon="mic"></i></button>
+          <button id="cut-in" class="secondary" type="button"><i data-icon="hand"></i><span>Let me talk</span></button>
+          <button id="captions" class="round" type="button" aria-pressed="true" aria-label="Captions"><i data-icon="captions"></i></button>
+          <button id="hang-up" class="hang" type="button"><i data-icon="phone-off"></i>End call</button>
         </div>
       </div>
     </section>
 
-    <!-- 7. Last-minute briefing -->
+    <!-- 7. Learning Recap -->
     <section id="briefing" aria-labelledby="briefing-title" hidden>
-      <div id="briefing-mind"></div>
-      <div id="briefing-top">
-        <p class="spread"><b id="receipt-what"></b><span id="receipt-when"></span></p>
-        <h1 id="briefing-title" tabindex="-1"></h1>
-        <ul id="tally" class="key"></ul>
-        <p id="briefing-says" class="says"></p>
-        <div class="row">
-          <button id="fix-wobbles" class="primary" type="button"><i data-icon="rotate-ccw"></i><span>Fix my wobbles</span></button>
-          <button id="copy" class="chip" type="button"><i data-icon="copy"></i>Copy briefing</button>
-          <button id="another" class="chip" type="button">Practise something else</button>
+      <div class="intro">
+        <div>
+          <p class="mono"><span>The morning after</span><span id="recap-what"></span></p>
+          <h1 id="briefing-title" tabindex="-1"></h1>
+          <p id="recap-says"></p>
+          <p id="recap-count" class="mono"></p>
         </div>
+        <img class="morning" src="art/room-morning.webp" width="1376" height="768" alt="Sunrise in the study room. Wobble sits at the desk and smiles.">
       </div>
-      <article id="receipt" aria-label="Your briefing">
-        <div id="receipt-body"></div>
-        <p id="caveat" class="small"></p>
-      </article>
+      <div id="recap-body"></div>
+      <div id="recap-next" class="card">
+        <div>
+          <p class="mono">One concrete next step</p>
+          <h2 id="next-title"></h2>
+          <p id="next-text"></p>
+        </div>
+        <button id="fix-wobbles" class="primary" type="button"></button>
+      </div>
+      <div id="recap-more"></div>
+      <div id="recap-actions" class="row">
+        <button id="copy" class="secondary" type="button"><i data-icon="copy"></i>Copy my recap</button>
+        <button id="another" class="secondary" type="button">Practise something else</button>
+      </div>
+      <p id="caveat" class="small"></p>
     </section>
   </main>
-
-  <footer>
-    <span>Wobble. Built with Sarvam.</span>
-    <span>Your voice goes to Sarvam to be understood. This app does not store it.</span>
-  </footer>
 
   <p id="toast" role="status"></p>
 
   <dialog id="guide" aria-labelledby="guide-title">
     <form method="dialog">
       <h2 id="guide-title" tabindex="-1" autofocus>How it works</h2>
-      <ol class="how">
-        <li class="warmup"><div data-pose="listening"></div><h3>Explain it out loud</h3><p>Pick a topic and teach it to Wobble. English, Hindi, Gujarati or a mix.</p></li>
-        <li class="pressure"><div data-pose="confused"></div><h3>Watch the folds</h3><p>Each fold holds one idea, and it changes as you talk.</p><ul id="guide-key" class="key"></ul></li>
-        <li class="interview"><div data-pose="celebrating"></div><h3>Steady the wobbles</h3><p>Answer the shaky ones, try a real case, and leave with a briefing in your own words.</p></li>
+      <ol>
+        <li><img class="wobble" data-pose="listening" alt=""><div><h3>Explain it out loud</h3><p>Pick a topic and teach it to Wobble, or call it. Mix languages if you like.</p></div></li>
+        <li><img class="wobble" data-pose="confused" alt=""><div><h3>Untangle the shaky parts</h3><p>Wobble finds ideas in your words and asks about the ones that don't hold up yet.</p><ul id="guide-key" class="key"></ul></div></li>
+        <li><img class="wobble" data-pose="happy" alt=""><div><h3>Wake up steadier</h3><p>Try a real case, then leave with a recap in your own words.</p></div></li>
       </ol>
       <p class="small">An AI compares your words with a checklist. It can be wrong, so check the quotes.</p>
       <button class="primary">Got it</button>

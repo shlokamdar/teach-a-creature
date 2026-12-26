@@ -1,59 +1,70 @@
-/* Wobble design tokens. Change a value here and every screen follows. */
-@font-face { font-family: Fredoka; font-weight: 600; font-display: swap; src: url(fonts/fredoka-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: Fredoka; font-weight: 700; font-display: swap; src: url(fonts/fredoka-latin-700-normal.woff2) format("woff2"); }
-@font-face { font-family: "DM Sans"; font-weight: 500; font-display: swap; src: url(fonts/dm-sans-latin-500-normal.woff2) format("woff2"); }
-@font-face { font-family: "DM Sans"; font-weight: 700; font-display: swap; src: url(fonts/dm-sans-latin-700-normal.woff2) format("woff2"); }
+/* Wobble design tokens, from the Stitch design system. Change a value here and every screen follows. */
+@font-face { font-family: "Instrument Sans"; font-weight: 600; font-display: swap; src: url(fonts/instrument-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 700; font-display: swap; src: url(fonts/instrument-sans-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Recursive; font-weight: 400; font-display: swap; src: url(fonts/recursive-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Recursive; font-weight: 600; font-display: swap; src: url(fonts/recursive-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Source Code Pro"; font-weight: 500; font-display: swap; src: url(fonts/source-code-pro-latin-500-normal.woff2) format("woff2"); }
 /* These four load only when Hindi or Gujarati script is on the page. */
-@font-face { font-family: Deva; font-weight: 500; font-display: swap; unicode-range: U+0900-097F, U+200C-200D; src: url(fonts/noto-sans-devanagari-devanagari-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Deva; font-weight: 400; font-display: swap; unicode-range: U+0900-097F, U+200C-200D; src: url(fonts/noto-sans-devanagari-devanagari-500-normal.woff2) format("woff2"); }
 @font-face { font-family: Deva; font-weight: 700; font-display: swap; unicode-range: U+0900-097F, U+200C-200D; src: url(fonts/noto-sans-devanagari-devanagari-700-normal.woff2) format("woff2"); }
-@font-face { font-family: Gujr; font-weight: 500; font-display: swap; unicode-range: U+0A80-0AFF, U+200C-200D; src: url(fonts/noto-sans-gujarati-gujarati-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Gujr; font-weight: 400; font-display: swap; unicode-range: U+0A80-0AFF, U+200C-200D; src: url(fonts/noto-sans-gujarati-gujarati-500-normal.woff2) format("woff2"); }
 @font-face { font-family: Gujr; font-weight: 700; font-display: swap; unicode-range: U+0A80-0AFF, U+200C-200D; src: url(fonts/noto-sans-gujarati-gujarati-700-normal.woff2) format("woff2"); }
 
-:root {
-  /* Base */
-  --cream: #fff9eb;      /* behind the cards on the first page */
-  --surface: #fffef9;    /* paper cards */
-  --ink: #281c38;        /* text and outlines */
-  --quiet: #5e5368;      /* small notes, 6.9:1 on cream */
-  --grape: #6935db;      /* the one main action */
-  --grape-dark: #5825c3; /* its hover */
-  --night: #301f4c;      /* the call */
-  --coral: #ff806f;      /* recording and hanging up */
-  --skin: #ff9994;       /* Wobble */
+:root, .night-theme {
+  color-scheme: dark;
+  /* Night */
+  --page: #0e1126;         /* midnight */
+  --card: #161a33;
+  --raised: #1f2444;
+  --well: #11142c;         /* the text field */
+  --border: #2e345c;
+  --edge: #737699;         /* the border of anything you can type in or press, 3:1 */
+  --text: #f4f0e8;
+  --muted: #b8b9d4;
 
-  /* Where you are. The whole page takes this colour. */
-  --sky: #a9d9ff;        /* home */
-  --leaf: #63cfae;       /* Warm Up */
-  --lilac: #bba6ff;      /* Interview Room */
-  --amber: #ffb961;      /* Pressure Round */
-
-  /* What came across. Each one also has its own mark, edge, line and name. */
-  --clicked: #9beaca;    --clicked-ink: #14573e;
-  --wobbly: #ffda68;     --wobbly-ink: #6b4500;
-  --unsure: #e3d6ff;     --unsure-ink: #4a2c9c;
-  --unsaid: #ffcabf;     --unsaid-ink: #8a3535;
+  --amber: #f5b864;        --on-amber: #1a1205;   --amber-hover: #ffe2b3;   --amber-ink: #ffe2b3;
+  --lavender: #a78bdf;     --lavender-soft: #262042;  --lavender-ink: #e5d9ff;
+  --coral: #f58e88;        --coral-soft: #331d24;     --coral-ink: #ffd4d0;   --on-coral: #2e0d0c;
+  --mint: #8dd8b5;         --mint-soft: #152d2b;      --mint-ink: #c7f5df;
 
   /* Type */
-  --display: Fredoka, Deva, Gujr, system-ui, sans-serif;
-  --body: "DM Sans", Deva, Gujr, system-ui, sans-serif;
-  --size-hero: clamp(42px, 12.6vw, 100px);
-  --size-title: clamp(32px, 5.4vw, 56px);
-  --size-question: clamp(24px, 3vw, 34px);
-  --size-long-question: clamp(20px, 2.3vw, 26px);
+  --display: "Instrument Sans", Deva, Gujr, system-ui, sans-serif;
+  --body: Recursive, Deva, Gujr, system-ui, sans-serif;
+  --mono: "Source Code Pro", ui-monospace, monospace;
+  --size-hero: clamp(36px, 5.200vw, 60px);
+  --size-title: clamp(28px, 3.400vw, 40px);
+  --size-question: clamp(22px, 2.600vw, 30px);
+  --size-long-question: clamp(19px, 2vw, 23px);
   --size-body: 17px;
   --size-small: 15px;
+  --size-mono: 13px;
 
-  /* Space: 4, 8, 12, 16, 24, 32, 48 */
+  /* Space and shape */
   --gap: 16px;
-  --pad: clamp(18px, 3vw, 32px);
+  --pad: clamp(16px, 2.400vw, 26px);
+  --round: 20px;
+  --round-small: 14px;
+  --focus: 3px solid var(--amber);
 
-  /* Shape and depth. Hard edges only, no blur. */
-  --line: 2px solid var(--ink);
-  --round: 26px;
-  --lift: 0 2px 0 var(--ink);
-  --press: 0 4px 0 var(--ink);
-  --focus: 4px solid #156686;
+  /* Motion. Ambient motion also stops with "Calm motion" and with reduced motion. */
+  --quick: .15s ease-out;
+  --enter: .28s cubic-bezier(.2, 0, 0, 1);
+}
 
-  /* Motion. Every one of these is switched off for people who prefer less motion. */
-  --quick: .16s;
+/* The morning after */
+body[data-screen="briefing"] {
+  color-scheme: light;
+  --page: #faf5ec;
+  --card: #ffffff;
+  --raised: #f0e7d8;
+  --well: #ffffff;
+  --border: #ddd2c0;
+  --edge: #857a68;
+  --text: #1f1b2e;
+  --muted: #4f4963;
+  --amber-ink: #7d4a00;
+  --lavender-soft: #ece4fb;  --lavender-ink: #46308c;
+  --coral-soft: #fde4e0;     --coral-ink: #8f2b24;
+  --mint-soft: #dcf3e8;      --mint-ink: #14573e;
+  --focus: 3px solid #7a4fd0;
 }

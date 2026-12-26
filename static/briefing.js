@@ -1,4 +1,4 @@
-// The last screen: a receipt with your own words, the facts, and what to practise next.
+// The learning recap: your own words, the facts, and one thing to practise next.
 // There is no score, because one short talk cannot give an honest one.
 // Every learner word goes through add(), which uses textContent.
 
@@ -23,13 +23,8 @@ function drawKey(parent, states = ["correct", "misconception", "unclear", "missi
 }
 
 function headline(results) {
-  const parts = [
-    [count(results, "correct"), "clicked"],
-    [count(results, "misconception"), "still wobbly"],
-    [count(results, "unclear"), "not sure"],
-    [count(results, "missing"), "not said yet"],
-  ].filter(([n]) => n);
-  return `${parts.map(([n, name]) => `${n} ${name}`).join(", ")}.`;
+  return ["correct", "misconception", "unclear", "missing"].map((state) => [count(results, state), STATES[state].name.toLowerCase()])
+    .filter(([n]) => n).map(([n, name]) => `${n} ${name}`).join(", ");
 }
 
 const PAGES = {
@@ -53,122 +48,127 @@ const linkName = (url) => {
   return `${url.includes("/blogs/") ? "AWS blog" : "AWS docs"}: ${PAGES[page] || words}`;
 };
 
-// session: { topic, mode, data, cases }. cases is only used by the Pressure Round.
-function showBriefing({ topic, mode, data, cases }) {
-  const body = $("receipt-body");
-  body.replaceChildren();
-  const text = []; // the same briefing as plain text, for the copy button
+// Where an idea stands. "Getting there" is an idea that is right, but only after Wobble told it.
+const GROUPS = [
+  { id: "shaky", name: "Shaky" },
+  { id: "getting", name: "Getting there" },
+  { id: "steady", name: "Steady" },
+  { id: "unsaid", name: "Not said yet" },
+];
+function groupOf(result, helped) {
+  if (result.verdict === "missing") return "unsaid";
+  if (result.verdict === "misconception") return "shaky";
+  return result.verdict === "unclear" || helped.includes(result.id) ? "getting" : "steady";
+}
+
+// { topic, data, cases }. cases is only used by the Pressure Round.
+function showRecap({ topic, data, cases }) {
+  const text = []; // the same recap as plain text, for the copy button
   const write = (words) => text.push(words);
-
-  // Two columns on a wide screen: what you still have to say, and what you already said.
-  const [first, second, rest] = ["column", "column", "rest"].map((name) => add(body, "div", name, ""));
-  const section = (title, className = "", place = first) => {
-    const box = add(place, "section", className, "");
-    add(box, "h2", "", title);
-    write(`\n${title}`);
-    return add(box, "ul", "", "");
-  };
-  const tick = (list, task) => {
-    const row = add(list, "label", "check", "");
-    add(row, "input", "", "").type = "checkbox";
-    row.append(task);
-  };
-  // practise: an idea you still have to say, so it comes with the line to say and a box to tick.
-  const item = (list, result, { tries = [], note, practise }) => {
-    const row = add(list, "li", "item", "");
-    mark(row, result.verdict);
-    add(row, "strong", "", result.label);
-    write(`${practise ? "[ ]" : "-"} ${result.label} (${STATES[result.verdict].name})`);
-    for (const [when, words] of tries) {
-      if (!words) continue;
-      add(add(row, "p", "", `${when}: `), "q", "", words);
-      write(`  ${when}: "${words}"`);
-    }
-    if (practise) {
-      const fact = facts[result.id]?.fact || "";
-      add(row, "p", "fact", fact);
-      write(`  Say this: ${fact}`);
-    }
-    if (note) add(row, "p", "small", note);
-    if (practise) tick(row, "I said it out loud");
-  };
-
   const rounds = cases || [{ topic, data }];
-  const ideas = cases ? [] : data.now;
-  const real = rounds.flatMap((r) => r.data.results);
+  const ideas = cases ? rounds.flatMap((r) => r.data.results) : data.now;
+  const real = cases ? [] : data.results;
   const facts = Object.assign({}, ...rounds.map((r) => r.data.revision));
-  const all = cases ? real : ideas;
-  const right = count(all, "correct");
-  $("briefing-title").textContent = all.length ? `${right} of ${all.length} clicked` : "Nothing to brief you on yet";
-  $("tally").replaceChildren();
-  for (const state of ["misconception", "unclear", "missing"]) {
-    const n = count(all, state);
-    if (!n) continue;
-    const chip = add($("tally"), "li", state, "");
-    const node = add(chip, "span", "mark", "");
-    node.setAttribute("aria-hidden", "true");
-    node.innerHTML = markIcon(state);
-    chip.append(`${n} ${STATES[state].name.toLowerCase()}`);
-  }
-  $("receipt-what").textContent = cases ? "Pressure Round" : topic.title;
-  $("receipt-when").textContent = new Date().toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-  write(`Wobble briefing: ${cases ? "Pressure Round" : topic.title}\n${all.length ? headline(all) : ""}`);
-
   const helped = data?.helped || [];
-  const tries = (result) => {
+  const weak = ideas.filter((r) => groupOf(r, helped) !== "steady");
+  const steady = !weak.length && real.every((r) => r.verdict === "correct");
+  const what = cases ? "Pressure Round" : topic.title;
+
+  const share = count(ideas, "correct") / (ideas.length || 1);
+  $("recap-what").textContent = what;
+  $("briefing-title").textContent = !ideas.length ? "The desk is ready when you are." : share > 0 ? "One less thing to wobble about." : "The hard part is done. You started.";
+  $("recap-says").textContent = steady ? "Everything you talked about held up, in your own words."
+    : `Sunrise over the study desk. Here is where each idea settled, going by what you said out loud.${count(ideas, "misconception") ? "" : " Nothing shaky this time."}`;
+  $("recap-count").textContent = ideas.length ? headline(ideas) : "";
+  write(`Wobble learning recap: ${what}\n${headline(ideas)}`);
+
+  const body = $("recap-body");
+  body.replaceChildren();
+  const quotes = (result) => {
     const before = data && !cases && verdictOf(data.first, result.id);
     return before?.evidence && before.evidence !== result.evidence && result.evidence
       ? [["At first", before.evidence], ["Then", result.evidence]] : [["You said", result.evidence]];
   };
-  const steadyIdea = (r) => r.verdict === "correct" && !helped.includes(r.id);
-  const worst = ["misconception", "unclear", "missing", "correct"]; // a mistake is worse than a gap
-  const todo = ideas.filter((r) => !steadyIdea(r)).sort((a, b) => worst.indexOf(a.verdict) - worst.indexOf(b.verdict));
-  const clicked = ideas.filter(steadyIdea);
+  // One idea: what it is, what you said, and the line to say if it is not steady yet.
+  const concept = (list, result, { note = "", said, check }) => {
+    const row = add(list, "li", "concept", "");
+    add(row, "strong", "", result.label);
+    write(`- ${result.label}`);
+    if (note) add(row, "span", "small", note);
+    for (const [when, words] of said) {
+      if (!words) continue;
+      const line = add(row, "p", "said", `${when}: `);
+      add(line, "q", "", words);
+      write(`  ${when}: "${words}"`);
+    }
+    if (!check) return;
+    const fact = facts[result.id]?.fact || "";
+    add(row, "span", "", fact);
+    write(`  Say this: ${fact}`);
+    const box = add(row, "label", "check", "");
+    add(box, "input", "", "").type = "checkbox";
+    box.append("I said it out loud");
+  };
 
-  if (todo.length) {
-    const list = section("Say these out loud", "todo");
-    for (const r of todo)
-      item(list, r, { tries: tries(r), practise: true,
-        note: r.verdict === "unclear" ? "I found no exact words to back this up, so I did not judge it."
-          : r.verdict === "correct" ? "Wobble told you this one first, so say it again without help." : "" });
+  const column = (parent, { id, name }, items, number = "idea") => {
+    const box = add(parent, "section", `card column ${id}`, "");
+    const head = add(box, "header", "", "");
+    add(head, "h2", "", name);
+    add(head, "span", "mono", `${items.length} ${number}${items.length === 1 ? "" : "s"}`);
+    write(`\n${name}`);
+    return add(box, "ul", "", "");
+  };
+
+  if (ideas.length) {
+    const columns = add(body, "div", "columns", "");
+    const filled = GROUPS.map((group) => ({ ...group, items: ideas.filter((r) => groupOf(r, helped) === group.id) })).filter((group) => group.items.length);
+    for (const { items, ...group } of filled) {
+      const list = column(filled.length > 3 && group.id === "unsaid" ? body : columns, group, items);
+      for (const r of items)
+        concept(list, r, { said: quotes(r), check: group.id !== "steady",
+          note: r.verdict === "unclear" ? "I found no exact words to back this up, so I did not judge it."
+            : helped.includes(r.id) && r.verdict === "correct" ? "Wobble told you this one first. Say it again without help." : "" });
+    }
   }
-  if (clicked.length) {
-    const list = section("These clicked", "done", todo.length ? second : first);
-    for (const r of clicked) item(list, r, { tries: tries(r) });
-  }
-  if (data?.helped === null) {
-    const words = "I could not check which ideas needed a hint.";
-    add(second, "p", "small", words);
-    write(words);
-  }
-  for (const [i, round] of rounds.entries()) {
-    if (!round.data.results.length) continue;
-    const list = section(cases ? round.topic.title : "The real case", "", cases && i % 2 === 0 ? first : second);
-    for (const r of round.data.results) item(list, r, { tries: [["You said", r.evidence]], practise: r.verdict !== "correct" });
+  if (data?.helped === null) add(body, "p", "small", "I could not check which ideas needed a hint.");
+
+  if (real.length) {
+    const right = real.every((r) => r.verdict === "correct");
+    const list = column(body, { id: right ? "steady case" : "getting case", name: right ? "The real case held up" : "The real case" }, real, "point");
+    for (const r of real) concept(list, r, { said: [["You said", r.evidence]], check: r.verdict !== "correct" });
   }
 
-  const steady = !todo.length && !real.some((r) => r.verdict !== "correct");
-  const last = section(todo.length ? "Then, before you go in" : "Before you go in", "last", todo.length ? first : second);
-  for (const task of steady ? ["Say the whole answer once more, in under a minute."] : ["Say the whole answer in under a minute.", "Give one example from your own work."]) {
-    tick(add(last, "li", "", ""), task);
-    write(`[ ] ${task}`);
+  // One next step, about the idea that needs it most: a mistake is worse than a gap.
+  const worst = ["misconception", "unclear", "missing", "correct"];
+  const first = [...weak].sort((a, b) => worst.indexOf(a.verdict) - worst.indexOf(b.verdict))[0];
+  $("recap-next").hidden = false;
+  if (cases) {
+    $("next-title").textContent = first ? "Try the shaky cases once more." : "Take it to a call.";
+    $("next-text").textContent = first ? `Start with ${first.label.replace(/[?.]$/, "").toLowerCase()}, then say why out loud.` : "Every case held up. Say it out loud to Wobble, without notes.";
+  } else {
+    $("next-title").textContent = first ? `Untangle this in Warm Up: ${first.label}` : "Put it under pressure.";
+    $("next-text").textContent = first ? "Wobble starts with this one and keeps everything that is already steady." : "Everything is steady at the desk. Try real cases next.";
   }
+  write(`\nNext: ${$("next-title").textContent}`);
 
-  const order = cases ? real : topic.points;
+  const more = $("recap-more");
+  more.replaceChildren();
+  const order = cases ? ideas : topic.points;
   if (order.length) {
-    const box = add(rest, "details", "", "");
-    add(box, "summary", "", cases ? "The answers, in order" : "The whole answer, in order");
-    write(`\n${cases ? "The answers, in order" : "The whole answer, in order"}`);
-    const list = add(box, "ol", "outline", "");
+    const box = add(more, "details", "", "");
+    add(box, "summary", "", "The whole answer, in order");
+    write("\nThe whole answer, in order");
+    const list = add(box, "ol", "", "");
     for (const point of order) {
-      add(add(list, "li", "", ""), "span", "", facts[point.id].fact);
+      add(list, "li", "", facts[point.id].fact);
       write(`- ${facts[point.id].fact}`);
     }
   }
-
   const links = [...new Set(Object.values(facts).flatMap((f) => f.sources))];
   if (links.length) {
-    const list = section("Where this comes from", "sources", rest);
+    const box = add(more, "details", "", "");
+    add(box, "summary", "", "Where this comes from");
+    const list = add(box, "ul", "", "");
     for (const url of links) {
       const link = add(add(list, "li", "", ""), "a", "", linkName(url));
       link.href = url;
@@ -178,12 +178,24 @@ function showBriefing({ topic, mode, data, cases }) {
     }
   }
 
-  const madeByAi = rounds.some((r) => r.topic.made_by_ai);
-  $("caveat").textContent = `${madeByAi
+  $("recap-actions").hidden = false;
+  $("copy").hidden = false;
+  $("caveat").textContent = `${rounds.some((r) => r.topic.made_by_ai)
     ? "Sarvam wrote this lesson and checked it once more. No person has checked it, so look up anything that surprises you."
     : "The facts come from the AWS docs. An AI compared your words with them and it can be wrong, so check the quotes."
   } This is what came across today. It does not prove that you know the whole topic.`;
   write(`\n${$("caveat").textContent}`);
+  return { text: text.join("\n"), next: { weak: cases ? Boolean(weak.length) : Boolean(first) } };
+}
 
-  return { text: text.join("\n"), weak: cases ? !steady : todo.length > 0, steady };
+// Nothing practised yet. An invitation, not an example.
+function emptyRecap() {
+  $("recap-what").textContent = "";
+  $("briefing-title").textContent = "Nothing to look back on yet.";
+  $("recap-says").textContent = "After a session, you find your own words here, sorted into shaky, getting there and steady.";
+  $("recap-count").textContent = "";
+  for (const id of ["recap-body", "recap-more"]) $(id).replaceChildren();
+  $("recap-next").hidden = $("copy").hidden = true;
+  $("recap-actions").hidden = false;
+  $("caveat").textContent = "";
 }

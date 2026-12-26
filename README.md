@@ -2,16 +2,16 @@
 
 **Get your wobbles out before the interview.**
 
-You have an interview in 30 minutes. Reading your notes again feels safe, but it does not
-show you what you can't explain yet. Saying it out loud does.
+Your interview is tomorrow. Reading your notes again feels safe, but it does not show you what
+you can't explain yet. Saying it out loud does.
 
-Explain a topic to Wobble, a very curious brain. Every fold holds one idea. When you explain
-an idea well, its fold clicks. When something is off, it wobbles, and Wobble asks about it. At
-the end you get a one-page briefing with your own words in it.
+Explain a topic to Wobble, a very curious brain with headphones, in its night study room. Wobble
+listens, shows which ideas are steady and which are shaky, and asks about the shaky ones. In the
+morning you get a recap with your own words in it, and one thing to practise next.
 
 It works in English, Hindi, Gujarati, or the mix you really speak.
 
-![The first page: Wobble's brain, with two steady folds and two shaky ones](design/screens/home.png)
+![The welcome screen: Wobble studies at a desk by a rainy window at night](design/screens/welcome.jpg)
 
 Built solo for the Sarvam Year-End Hackathon.
 
@@ -20,27 +20,34 @@ Built solo for the Sarvam Year-End Hackathon.
 | Mode | What happens |
 |---|---|
 | **Warm Up** | Explain a topic in your own words. Wobble asks about the shaky parts, and you can ask for a hint. |
-| **Interview Room** | One question, one follow-up, one real case. No verdicts until the end, like a real interview. |
+| **Interview Room** | One question, one follow-up, one real case. After each answer you see what landed and one thing to sharpen. |
 | **Pressure Round** | Straight into real cases, with a two-minute countdown if you want one. |
 | **Call Wobble** | A live phone-style conversation of up to 3 minutes. Cut in, think out loud, ask for a hint. |
 
 There are three AWS lessons with facts from the AWS docs. You can also type any other topic, and
 Sarvam writes a lesson for it on the spot.
 
-![A live call: Wobble asks about a mistake while the folds change](design/screens/call.png)
+What you record lands in a box first. Fix a misheard word, add to it, then send it.
+
+| Warm Up | Call Wobble |
+|---|---|
+| ![Warm Up: a follow-up question that quotes the learner's own words](design/screens/warm-up.jpg) | ![A live call: captions, and ideas that turn steady or shaky](design/screens/call.jpg) |
 
 ## What makes it different
 
-- **The folds are a live map.** You see which ideas came across while you are still talking.
+- **You see where you stand while you talk.** Every idea in a topic is steady, shaky, not sure or not
+  said yet. Tap one to see the words behind it.
 - **Every verdict needs proof.** The AI must quote your exact words. If the quote is not really in
   what you said, the verdict is thrown away and a second check reads your answer part by part. If
-  that does not settle it, the fold says "Not sure" instead of guessing.
+  that does not settle it, the idea says "Not sure" instead of guessing.
 - **Wobble does not hand you the answer.** It repeats what you said and asks what would happen in a
-  real situation. If it had to tell you an idea, your briefing says so.
+  real situation. If it had to tell you an idea, your recap says so.
 - **Then comes a case you have not seen.** Repeating a definition is easy. Using it is the test.
 - **No score.** One short talk cannot give an honest one.
 
-![The briefing: what to say out loud first, then what clicked](design/screens/briefing.png)
+![The recap: the study room at sunrise, what is steady and what is not, and one next step](design/screens/recap.jpg)
+
+The pictures on this page were taken on a test server with sample answers.
 
 ## How it uses Sarvam
 
@@ -146,7 +153,7 @@ them. All answers and verdicts are in `tests/`.
 
 ## What it can't do yet
 
-- The AI can misjudge you. That is why the briefing shows your exact words.
+- The AI can misjudge you. That is why the recap shows your exact words.
 - Lessons on your own topics are written by AI and checked by a second AI call, not by a person.
 - Sessions live in memory. A server restart ends them, and nothing is saved between visits.
 
@@ -160,10 +167,10 @@ the server and never reach the browser.
 | Folder | What is in it |
 |---|---|
 | `app/` | The FastAPI server. `engine.py` judges, `live.py` opens calls, `lessons.py` writes lessons. |
-| `static/` | The page: plain HTML, CSS and JavaScript, with no build step. Wobble is drawn in code in `wobble.js`. |
+| `static/` | The page: plain HTML, CSS and JavaScript, with no build step. The pixel art is in `static/art/`. |
 | `content/` | The AWS lessons, the questions and everything Wobble says, in three languages |
 | `voice-agent/` | The instructions for the live agent |
-| `design/` | The expressions, the logo and notes on how the design works |
+| `design/` | Screenshots, and notes on how the design works |
 | `demo/` | The offline demo |
 | `tests/` | The tests and the measured results |
 
@@ -171,5 +178,6 @@ The project started as *Teach a Creature*, so the repo still has that name.
 
 ## Credits
 
-Fonts: Fredoka, DM Sans and Noto Sans. Icons: [Lucide](https://lucide.dev). Their licences are in
+The screens and the pixel art started as a design made in Google Stitch. Fonts: Instrument Sans,
+Recursive, Source Code Pro and Noto Sans. Icons: [Lucide](https://lucide.dev). The licences are in
 `static/fonts/`.

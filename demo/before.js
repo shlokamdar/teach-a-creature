@@ -82,14 +82,14 @@ if (!window.AudioContext) window.AudioContext = class {};
     let gaps = lesson.now.filter((r) => r.verdict !== "correct");
     if (lesson.asked.length && right(lesson) >= lesson.now.length - 1) gaps = gaps.filter((r) => r.verdict === "misconception");
     for (const times of [0, 1])
-      for (const verdict of ["misconception", "missing"]) {
+      for (const verdict of ["misconception", "unclear", "missing"]) {
         const next = gaps.find((r) => r.verdict === verdict && lesson.asked.filter((id) => id === r.id).length === times);
         if (next) return next;
       }
     return null;
   }
   function ask(lesson, next) {
-    const again = lesson.asked.includes(next.id);
+    const again = lesson.asked.includes(next.id) || next.verdict === "unclear";
     lesson.asked.push(next.id);
     const quote = next.verdict === "misconception" && !again && next.evidence.split(" ").length <= 14 ? `I heard, "${next.evidence}". ` : "";
     return `${quote}${again ? `${DATA.openings.again.en} ` : ""}${DATA.questions[lesson.topic.id][next.id].wobble}`;

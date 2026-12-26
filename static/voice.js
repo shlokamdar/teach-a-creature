@@ -46,9 +46,9 @@ async function openMic() {
 }
 
 function micProblem(error) {
-  if (error.name === "NotAllowedError") return "The mic is blocked. Allow it next to the web address, or type below.";
-  if (error.name === "NotFoundError") return "No mic found. You can type below instead.";
-  return "The mic did not start. You can type below instead.";
+  if (error.name === "NotAllowedError") return "The mic is blocked. Allow it next to the web address, or type your answer.";
+  if (error.name === "NotFoundError") return "No mic found. You can type your answer instead.";
+  return "The mic did not start. You can type your answer instead.";
 }
 
 function newClip() {
@@ -61,8 +61,9 @@ function newClip() {
 }
 
 // Returns { text, finish, cancel }. text is a promise with everything that was said.
-function listen({ handsFree, transcribe, onTick, onQuiet = () => {} }) {
+function listen({ handsFree, transcribe, onTick, onQuiet = () => {}, onText = () => {} }) {
   const texts = [];
+  const soFar = []; // the pieces that are already written down, in order
   const started = performance.now();
   let clip = newClip();
   let quietSince = started;
@@ -73,7 +74,14 @@ function listen({ handsFree, transcribe, onTick, onQuiet = () => {} }) {
 
   function send(done) {
     done.recorder.stop();
-    if (handsFree ? done.voice >= 250 : performance.now() - done.started > 900) texts.push(done.audio.then(transcribe));
+    if (handsFree ? done.voice >= 250 : performance.now() - done.started > 900) {
+      const place = texts.length;
+      texts.push(done.audio.then(transcribe));
+      texts[place].then((piece) => {
+        soFar[place] = piece;
+        onText(soFar.filter(Boolean).join(" "));
+      }, () => {});
+    }
   }
 
   async function finish() {

@@ -33,20 +33,25 @@ const transcribe = async (clip) =>
 // ---- What you can choose ----
 
 const MODES = {
-  warmup: { name: "Warm Up", icon: "flame", text: "Explain a concept in your own words. Wobble asks about the shaky parts.", steps: ["Explain", "Questions", "Real case"] },
-  interview: { name: "Interview Room", icon: "messages-square", text: "One question, one follow-up, one real case. No verdicts until the end.", steps: ["Question", "Follow-up", "Real case"] },
-  pressure: { name: "Pressure Round", icon: "zap", text: "Straight into real cases. Skip one, or try it again.", steps: [] },
+  warmup: { name: "Warm Up", icon: "flame", tag: "The desk, think out loud", place: "The desk",
+    text: "Think out loud without judgment. Wobble listens, writes it down, and asks about the shaky parts.",
+    go: "Sit at the desk", foot: "No timer. Think at your own pace." },
+  interview: { name: "Interview Room", icon: "messages-square", tag: "The rehearsal, one question", place: "The rehearsal",
+    text: "One question, one follow-up and one real case, with feedback on your own words each time.",
+    go: "Start rehearsal", foot: "One question at a time." },
+  pressure: { name: "Pressure Round", icon: "zap", tag: "Think on your feet, real cases", place: "Think on your feet",
+    text: "Straight into real cases. Practise staying calm when things break.",
+    go: "Test my thinking", foot: "No multiple choice. Real reasoning." },
 };
-const LENGTHS = [[15, "15 minutes, last-minute sprint"], [5, "5 minutes"], [30, "30 minutes"], [0, "No clock"]];
-const LANGUAGES = [["", "What I speak"], ["en", "English"], ["hi", "Hindi"], ["gu", "Gujarati"]];
+const LENGTHS = [[0, "Off"], [5, "5 min"], [15, "15 min"], [30, "30 min"]];
+const LANGUAGES = [["", "Any mix"], ["en", "English"], ["hi", "Hindi (हिन्दी, Hinglish)"], ["gu", "Gujarati (ગુજરાતી, Gujlish)"]];
 const SLOW = 8000;
-const TIME_TO_OBJECT = 2500;
 const CASE_SECONDS = 120;
 
 let topics = [];
 let topic = null;
 let mode = "warmup";
-let minutes = 15;
+let minutes = 0;
 let language = "";
 let liveReady = false;
 
@@ -61,33 +66,37 @@ let call = null;
 let deadline = 0;
 let timeIsUp = false;
 let lastWords = ""; // so that nothing is lost when a request fails
+let answered = false; // your words are in, and Wobble's reply is on the screen
+let ending = null; // the end of an interview: the recap waits until you have read the feedback
+let recapOf = null; // the lesson or the round that the recap shows
 
-const roomMind = mindOn($("room-mind"));
-const callMind = mindOn($("call-mind"));
-const heroMind = mindOn($("hero-mind"));
-const briefingMind = mindOn($("briefing-mind"));
+const roomWobble = wobbleWith($("room-wobble"), $("room-ideas"));
+const callWobble = wobbleWith($("call-wobble"), $("call-ideas"));
 
 // ---- Screens ----
 
 const inSession = () => ["room", "phone"].includes(document.body.dataset.screen);
 
 function show(screen, focus = true) {
+  if (!["home", "setup"].includes(screen)) $("toast").textContent = "";
   document.body.dataset.screen = screen;
-  paintPage();
+  document.body.dataset.mode = mode;
   for (const name of ["home", "setup", "room", "phone", "briefing"]) $(name).hidden = name !== screen;
+  $("top").hidden = inSession();
   $("session").hidden = !inSession();
-  $("end").hidden = screen !== "room";
-  $("help").hidden = $("call-top").hidden = inSession();
-  document.title = { home: "Wobble", setup: "Set up. Wobble", room: `${MODES[mode].name}. Wobble`, phone: "Call. Wobble", briefing: "Your briefing. Wobble" }[screen];
+  for (const [id, name] of [["nav-practice", "setup"], ["nav-recap", "briefing"]])
+    screen === name ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
+  document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).getPropertyValue("--page").trim();
+  document.title = { home: "Wobble", setup: "Practice. Wobble", room: `${MODES[mode].name}. Wobble`, phone: "Call. Wobble", briefing: "Learning recap. Wobble" }[screen];
   if (!focus) return;
   scrollTo(0, 0);
   $(screen).querySelector("h1")?.focus({ preventScroll: true });
 }
 
-// The colour of the page says where you are: one for each mode, and night for a call.
-function paintPage() {
-  document.body.dataset.mode = mode;
-  document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).getPropertyValue("--page-top").trim();
+function sessionBar(label, about) {
+  $("session-mode").textContent = label;
+  $("session-topic").textContent = about;
+  $("session-language").textContent = language ? LANGUAGES.find(([code]) => code === language)[1].split(" (")[0] : "Mixed languages welcome";
 }
 
 let toastTimer;
@@ -107,7 +116,7 @@ function mood(name) {
   if (!flashing) feel(name);
 }
 function feel(name) {
-  (document.body.dataset.screen === "phone" ? callMind : roomMind).feel(name);
+  (document.body.dataset.screen === "phone" ? callWobble : roomWobble).feel(name);
 }
 function flash(name, time = 1300) {
   feel(name);
@@ -119,7 +128,7 @@ function flash(name, time = 1300) {
 }
 const calmMood = () => (mode === "interview" || stage === "apply" ? "asking" : "idle");
 
-// ---- The brain as a map ----
+// ---- The map of ideas ----
 
 function sideOf(point) {
   const twins = topic.points.filter((other) => other.short === point.short).length > 1;
@@ -129,41 +138,36 @@ function sideOf(point) {
 function ideasFrom(results, note) {
   return topic.points.map((point) => {
     const result = results && results.find((item) => item.id === point.id);
-    const state = result ? result.verdict : "missing";
-    return { id: point.id, name: point.short || point.label, side: sideOf(point), state,
+    return { id: point.id, name: point.short || point.label, side: sideOf(point), state: result ? result.verdict : "missing",
       onPick: note && (() => note(point, result)) };
   });
 }
 
-function explainFold(place) {
-  return (point, result) => {
-    place.replaceChildren();
-    const state = result ? result.verdict : "missing";
-    if (state === "missing") place.textContent = point.label;
-    else if (state === "unclear") place.textContent = "I found no exact words to back this one up, so I did not judge it.";
-    else {
-      place.append(`${STATES[state].name}. You said: `);
-      add(place, "q", "", result.evidence || "");
-    }
-  };
+function explainIdea(point, result) {
+  const place = $("idea-note");
+  place.replaceChildren();
+  const state = result ? result.verdict : "missing";
+  if (state === "missing") place.textContent = `Not said yet: ${point.label}`;
+  else if (state === "unclear") place.textContent = "I found no exact words to back this one up, so I did not judge it.";
+  else {
+    place.append(`${STATES[state].name}. You said: `);
+    add(place, "q", "", result.evidence || "");
+  }
 }
 
-// In the Pressure Round every fold is one case. In the Interview Room the folds stay closed.
+// In the Pressure Round every chip is one case. In the Interview Room the feedback card does this job.
+function caseState(item) {
+  const results = item.data?.results;
+  const some = (verdict) => results.some((r) => r.verdict === verdict);
+  return !results ? "missing" : results.every((r) => r.verdict === "correct") ? "correct"
+    : some("misconception") ? "misconception" : some("unclear") ? "unclear" : some("correct") ? "unclear" : "missing";
+}
 function paint(name = calmMood()) {
-  const sealed = mode === "interview";
-  const ideas = cases
-    ? cases.map((item, i) => {
-        const results = item.data?.results;
-        const state = !results ? "missing" : results.every((r) => r.verdict === "correct") ? "correct"
-          : results.some((r) => r.verdict === "misconception") ? "misconception" : results.some((r) => r.verdict === "unclear") ? "unclear" : "missing";
-        return { id: item.topic.id, name: item.topic.title, side: item.skipped ? "Skipped" : "", state };
-      })
-    : sealed ? topic.points.map((point) => ({ id: point.id, name: "", side: "", state: "sealed" }))
-      : ideasFrom(lesson?.results, explainFold($("fold-note")));
-  roomMind.show({ ideas, mood: name });
+  const ideas = cases ? cases.map((item) => ({ id: item.topic.id, name: item.topic.title, side: item.skipped ? "Skipped" : "", state: caseState(item) }))
+    : mode === "interview" ? [] : ideasFrom(lesson?.results, explainIdea);
+  roomWobble.show({ ideas, mood: name });
   resting = name;
-  $("room-key").hidden = sealed;
-  if (sealed) $("fold-note").textContent = "Wobble keeps a straight face here. You see what clicked in your briefing.";
+  $("progress").hidden = !ideas.length;
 }
 
 // ---- The clock ----
@@ -181,7 +185,7 @@ function tick() {
   if (left || timeIsUp) return;
   timeIsUp = true;
   if (document.body.dataset.screen === "room" && stage !== "judged")
-    notice("Time's up. Finish this thought if you like, then open your briefing.", [["See my briefing", finish]]);
+    notice("Time's up. Finish this thought if you like, then open your recap.", [["See my recap", finish]]);
   else toast("Time's up. Finish this thought.");
 }
 setInterval(tick, 1000);
@@ -189,7 +193,7 @@ setInterval(tick, 1000);
 let caseTimer;
 function startCountdown() {
   clearInterval(caseTimer);
-  const on = $("countdown").checked && mode === "pressure" && stage === "apply";
+  const on = $("countdown").checked && mode === "pressure" && stage === "apply" && !answered;
   $("countdown-left").hidden = !on;
   if (!on) return;
   const end = Date.now() + CASE_SECONDS * 1000;
@@ -206,6 +210,9 @@ $("countdown").onchange = startCountdown;
 // ---- Messages ----
 
 const say = (text) => ($("status").textContent = text);
+
+// Moves as little as possible.
+const bringUp = (id) => $(id).scrollIntoView({ block: "nearest" });
 
 // Every problem says what happened, what is safe, and what to press.
 function notice(text, actions = []) {
@@ -224,28 +231,27 @@ function notice(text, actions = []) {
 }
 const clearNotice = () => ($("notice").hidden = true);
 
-function editor(open, text) {
-  $("editor").hidden = !open;
-  $("type").setAttribute("aria-expanded", String(open));
-  if (text !== undefined) $("words").value = text;
-  if (open) $("words").focus();
+// What the mic and Wobble are doing right now. Only this one state is ever on the screen.
+const VOICE_WORDS = { ready: "Ready", edit: "Check your words", recording: "Recording", writing: "Writing it down", thinking: "Wobble is thinking", sent: "Sent", blocked: "Mic is off" };
+function voiceState(state, extra = "") {
+  document.body.dataset.voice = state;
+  $("voice-state").textContent = VOICE_WORDS[state] + extra;
+  if (state === "edit" && /^Tap the mic/.test($("status").textContent)) say(""); // you know how by now
+  buttons();
 }
 
 function problem(error, words) {
   mood("tired");
   if (words) $("words").value = words;
+  voiceState(words ? "edit" : "ready");
   const again = ["Try again", () => submit(words)];
-  const fix = ["Fix my words", () => editor(true)];
   if (error.status === 404 && stage !== "teach")
     return notice("I lost track of this session, probably because the server restarted. Your words are still here.",
       [["Start this topic again", () => begin(words)]]);
-  if (error.status === 400 || error.status === 422) {
-    notice(error.message);
-    return editor(true);
-  }
+  if (error.status === 400 || error.status === 422) return notice(error.message);
   if (/credits have run out|enough for one day/.test(error.message))
-    return notice(error.message, lesson?.lesson && stage !== "teach" ? [["See my briefing", finish]] : []);
-  notice(error.message, words ? [again, fix] : [["Type instead", () => editor(true)]]);
+    return notice(error.message, lesson?.lesson && stage !== "teach" ? [["See my recap", finish]] : []);
+  notice(error.message, words ? [again] : []);
 }
 
 // ---- Wobble's voice ----
@@ -255,7 +261,7 @@ let quiet = false; // the voice failed once, so say that it is text only
 
 function voice(id) {
   player.pause();
-  $("hear").hidden = !id;
+  $("hear").hidden = !id || answered; // the reply card has its own button
   if (!id) return Promise.resolve();
   player.src = `/api/voice/${id}`;
   return speak();
@@ -268,15 +274,21 @@ function speak() {
     player.play().catch(() => done()); // the words are on screen, whatever the browser says
   });
 }
+// The button at the top and the one on the reply card say the same thing.
+let hearLabel = "Hear it again";
+function hearing(label) {
+  hearLabel = label;
+  for (const button of document.querySelectorAll("#hear, .hear")) button.lastElementChild.textContent = label;
+}
 player.addEventListener("playing", () => {
   quiet = false;
   mood("talking");
-  $("hear").lastElementChild.textContent = "Stop";
+  hearing("Stop");
 });
 for (const end of ["pause", "ended", "error"])
   player.addEventListener(end, () => {
-    if (resting === "talking") mood(document.body.dataset.screen === "phone" ? "listening" : calmMood());
-    $("hear").lastElementChild.textContent = end === "error" ? "No sound. Try the voice again" : "Hear it again";
+    if (resting === "talking") mood(document.body.dataset.screen === "phone" ? "listening" : answered ? "idle" : calmMood());
+    hearing(end === "error" ? "No sound. Try the voice again" : "Hear it again");
     if (end === "error" && !quiet && document.body.dataset.screen === "room") {
       quiet = true;
       say("No sound right now. Everything Wobble says is written here.");
@@ -288,56 +300,53 @@ $("hear").onclick = () => (player.paused ? speak() : player.pause());
 
 function buttons() {
   const taken = working || Boolean(talk);
-  const open = ["teach", "answer", "apply"].includes(stage);
-  $("dock").hidden = !open;
+  const open = !answered && stage !== "judged";
+  const has = Boolean($("words").value.trim());
+  $("controls").hidden = !open;
+  $("words").readOnly = taken || !open;
   $("mic").disabled = working || !CAN_LISTEN;
   $("mic").classList.toggle("on", Boolean(talk));
   setIcon($("mic").firstElementChild, talk ? "square" : CAN_LISTEN ? "mic" : "mic-off");
-  $("mic-label").textContent = talk ? "Stop and send my answer" : "Answer out loud";
-  for (const id of ["hint", "type", "send", "skip", "end", "countdown"]) $(id).disabled = taken;
-  $("hint").style.visibility = mode === "interview" || stage === "apply" ? "hidden" : "";
-  $("mic-note").hidden = !open || Boolean(talk) || working;
-  $("mic-note").textContent = CAN_LISTEN ? "Tap to talk, tap again when you are done" : "This browser can't record here. Type your answer.";
-  const skipTo = mode === "pressure" && stage === "apply" ? "Skip this case" : stage === "answer" ? "Skip to the real case" : "";
-  $("skip").hidden = !skipTo;
-  $("skip").lastElementChild.textContent = skipTo;
-  $("countdown-row").hidden = !(mode === "pressure" && stage === "apply");
+  $("mic-label").textContent = talk ? "Stop recording" : has ? "Record more" : "Answer out loud";
+  $("send").disabled = taken || !has;
+  $("restart").disabled = working;
+  $("restart").hidden = !has && !talk;
+  $("hint").hidden = mode !== "warmup" || stage === "apply" || Boolean(talk);
+  $("hint").disabled = taken || Boolean(lesson?.told);
+  $("end").disabled = $("to-call").disabled = $("skip").disabled = working;
+  for (const button of $("next").querySelectorAll("button")) button.disabled = working || Boolean(button.dataset.spent);
+  $("countdown-row").hidden = !(mode === "pressure" && stage === "apply") || answered;
 }
+$("words").oninput = () => {
+  if (!talk && !working) voiceState($("words").value.trim() ? "edit" : "ready");
+};
+
+const STEP = { teach: 1, answer: 2, apply: 3, judged: 3 };
 
 function where() {
-  const steps = MODES[mode].steps;
-  $("steps").replaceChildren();
-  $("steps").hidden = !steps.length;
-  const at = { teach: 0, answer: 1, apply: 2, judged: 3 }[stage];
-  steps.forEach((name, i) => {
-    const step = add($("steps"), "li", i < at ? "done" : "", name);
-    if (i === at) step.setAttribute("aria-current", "step");
-  });
-  if (cases) {
-    $("where").textContent = `Case ${current + 1} of ${cases.length}`;
-    $("where-more").textContent = topic.title;
-    return;
-  }
-  const counting = mode !== "interview" && stage === "answer";
-  $("where").textContent = counting ? `${lesson.came_across} of ${topic.points.length} ideas clicked` : topic.title;
-  $("where-more").textContent = counting ? topic.title : "";
+  sessionBar(cases ? `Pressure Round, case ${current + 1} of ${cases.length}`
+    : mode === "interview" ? `The rehearsal, question ${STEP[stage] - (answered && stage !== "judged" ? 1 : 0)} of 3` : `${MODES[mode].place}, ${MODES[mode].name}`, topic.title);
+  $("where").textContent = cases ? "Your cases" : lesson?.results ? `${count(lesson.results, "correct")} of ${topic.points.length} ideas steady` : "Ideas Wobble listens for";
 }
 
-function speakLine(text, { reaction = "", good, language: code = "en" } = {}) {
+function speakLine(text, { who = "Wobble asks", reaction = "", good, language: code = "en" } = {}) {
+  $("who").textContent = who;
   $("reaction").hidden = !reaction;
   $("reaction").textContent = reaction;
-  $("reaction").className = `reaction ${good === true ? "good" : good === false ? "shaky" : ""}`;
+  $("reaction").className = good === true ? "good" : good === false ? "shaky" : "";
   $("line").textContent = text;
-  $("line").lang = code === "en" ? "en" : `${code}-Latn`; // helps screen readers
+  $("line").lang = langOf(code); // helps screen readers
   $("line").classList.toggle("long", text.length > 95);
 }
+const langOf = (code) => (!code || code === "en" ? "en" : `${code}-Latn`);
 
 function showSituation(here) {
-  $("situation").hidden = !here;
+  $("case").hidden = !here;
   $("in-english").hidden = !here?.english;
+  $("case-title").textContent = `Real case: ${topic.title}`;
   if (!here) return;
   $("situation").textContent = here.text;
-  $("situation").lang = here.language === "en" ? "en" : `${here.language}-Latn`;
+  $("situation").lang = langOf(here.language);
   $("in-english").textContent = here.english ? `In English: ${here.english}` : "";
 }
 
@@ -353,22 +362,28 @@ function enterRoom(words = "") {
   stage = cases ? "apply" : "teach";
   turns = [];
   lastWords = "";
+  ending = null;
   $("turns").replaceChildren();
-  $("log").open = mode === "interview";
-  $("session-mode").textContent = MODES[mode].name;
-  resetCard();
-  editor(Boolean(words) || !CAN_LISTEN, words);
+  $("log").open = false;
+  $("room-foot").textContent = MODES[mode].foot;
+  $("to-call").hidden = mode === "interview";
+  $("to-call").textContent = mode === "pressure" ? "Talk it through on a call" : "Switch to voice call";
+  freshCard(words);
   show("room");
   tick();
 }
 
-function resetCard() {
+// An empty transcript for the next answer.
+function freshCard(words = "") {
+  answered = false;
   clearNotice();
-  say("");
-  $("review").hidden = $("verdicts").hidden = $("after").hidden = true;
-  $("fold-note").textContent = "";
+  $("next").hidden = true;
+  $("next").replaceChildren();
+  $("idea-note").textContent = "";
   $("hear").hidden = true;
-  $("words").value = "";
+  $("words").value = words;
+  say(CAN_LISTEN ? "Tap the mic, talk, and tap it again. You can edit the words before you send them." : "This browser can't record here. Type your answer.");
+  voiceState(words ? "edit" : "ready");
 }
 
 function begin(words = "") {
@@ -377,19 +392,19 @@ function begin(words = "") {
   startClock();
   if (mode === "pressure") return beginPressure();
   enterRoom(words);
-  speakLine(topic.prompt);
+  speakLine(topic.prompt, { who: mode === "interview" ? "Your question" : "Wobble asks" });
   showSituation(null);
   log("Wobble", topic.prompt);
   where();
-  paint(mode === "interview" ? "asking" : "excited");
+  paint(mode === "interview" ? "asking" : "listening");
   buttons();
 }
 
-// Reads what the server decided, and moves to the next step.
+// Reads what the server decided, and shows Wobble's reply.
 function follow(data) {
   const before = lesson?.results || [];
   const results = data.results;
-  lesson = { ...lesson, ...data };
+  lesson = { ...lesson, ...data, told: false };
   const line = data.line;
   const nothing = !data.asked && !data.situation;
   if (data.asked) stage = "answer";
@@ -401,35 +416,182 @@ function follow(data) {
 
   const reaction = line.reaction || "";
   const rest = line.text.slice(reaction.length).trim();
-  speakLine(rest || "Here is a real case.", { reaction, good: data.got_it ?? undefined, language: line.language });
-  $("fold-note").textContent = "";
+  const reply = { text: rest, reaction, good: data.got_it ?? undefined, language: line.language, situation: data.situation };
   log("Wobble", line.text);
-  showSituation(data.situation);
   if (data.situation) log("Wobble", data.situation.text);
+  $("idea-note").textContent = "";
 
-  where();
-  paint();
-  if (mode !== "interview") {
-    if (clicked) flash("clicking");
-    else if (wobbled || nothing) flash("confused");
+  if (nothing) {
+    answerCard({ title: "Let's untangle that", tag: "Nothing to build on yet", reply, actions: [["Say it again", () => freshCard(lastWords), "rotate-ccw"], ["Choose another topic", () => show("setup")]] });
+  } else if (mode === "interview" && before !== results && lastWords) {
+    interviewFeedback(data, reply);
+  } else if (data.asked) {
+    followUp(data, reply);
+  } else {
+    nextQuestion(reply);
   }
-  if (nothing) notice("Different topic? Go back and choose another one, or say it again.", [["Choose another topic", () => show("setup")]]);
-  editor(!CAN_LISTEN || nothing, nothing ? lastWords : "");
+  where();
+  paint(nothing ? "confused" : answered ? "idle" : calmMood());
+  if (clicked) flash("clicking");
+  else if (wobbled) flash("confused");
   buttons();
-  $("line").focus({ preventScroll: true });
-  scrollTo(0, 0); // the brain has just changed
-  bringUp(data.situation ? "situation" : "line");
   voice(line.voice).then(() => {
     if (data.situation?.voice && stage === "apply" && !talk && !working && document.body.dataset.screen === "room") voice(data.situation.voice);
   });
 }
 
-// Moves as little as possible, so the brain stays in sight while a fold changes.
-const bringUp = (id = "line") => $(id).scrollIntoView({ block: "nearest" });
-
-async function busy(message, job) {
-  working = true;
+// The question goes to the top, and the transcript is empty again.
+function nextQuestion({ text, reaction, good, language: code, situation }, record = false) {
+  freshCard();
+  $("hear").hidden = !player.src;
+  speakLine(situation ? text || "Here is a real case." : text, { who: situation ? "Now a real case" : "Wobble asks", reaction, good, language: code });
+  showSituation(situation);
+  where();
+  mood(calmMood());
   buttons();
+  scrollTo(0, 0);
+  $("line").focus({ preventScroll: true });
+  if (record && CAN_LISTEN) $("mic").click();
+  else if (record !== false) $("words").focus();
+}
+
+// ---- Wobble's reply under your words ----
+
+function openNext(className) {
+  answered = true;
+  voiceState("sent");
+  say("");
+  const card = $("next");
+  card.className = `card ${className}`;
+  card.replaceChildren();
+  card.hidden = false;
+  return card;
+}
+
+function actionRow(card, actions) {
+  const row = add(card, "div", "row", "");
+  actions.filter(Boolean).forEach(([label, act, icon], i) => {
+    const button = add(row, "button", i ? "secondary" : "primary", "");
+    button.type = "button";
+    if (icon) setIcon(add(button, "i", "", ""), icon);
+    button.append(label);
+    button.onclick = act;
+  });
+  card.scrollIntoView({ block: "nearest" });
+  card.focus({ preventScroll: true });
+  return row;
+}
+
+function answerCard({ title, tag, reply, actions }) {
+  const card = openNext("follow");
+  const head = add(card, "div", "spread", "");
+  add(head, "h2", "", title);
+  add(head, "span", "mono", tag);
+  if (reply.reaction) add(card, "p", `reaction ${reply.good === true ? "good" : reply.good === false ? "shaky" : ""}`, reply.reaction);
+  const question = add(card, "p", "question", reply.text);
+  question.lang = langOf(reply.language);
+  actionRow(card, actions);
+  return card;
+}
+
+function hearAgain(row) {
+  const button = add(row, "button", "text hear", "");
+  button.type = "button";
+  setIcon(add(button, "i", "", ""), "volume");
+  add(button, "span", "", hearLabel);
+  button.onclick = () => (player.paused ? speak() : player.pause());
+}
+
+const speakOrType = (reply) => [
+  CAN_LISTEN && ["Answer out loud", () => nextQuestion(reply, true), "mic"],
+  ["Type my answer", () => nextQuestion(reply, null), "keyboard"],
+];
+
+function followUp(data, reply) {
+  const card = answerCard({ title: "Targeted follow-up", tag: "Gentle nudge", reply, actions: speakOrType(reply) });
+  const more = add(card, "div", "row", "");
+  const hint = add(more, "button", "text", "");
+  hint.type = "button";
+  setIcon(add(hint, "i", "", ""), "lightbulb");
+  hint.append("Give me a hint");
+  hint.onclick = () => askHint((line, told) => {
+    reply.text = line.text;
+    reply.reaction = told ? TOLD : "A smaller step";
+    reply.good = undefined;
+    reply.language = line.language;
+    followUp(data, reply);
+    if (told) $("next").querySelector(".text").dataset.spent = "yes";
+  });
+  const skip = add(more, "button", "text", "Skip to the real case");
+  skip.type = "button";
+  skip.onclick = skipAhead;
+  hearAgain(more);
+}
+
+// Feedback uses only what the server found: your quotes, the idea that is still open, and its fact.
+function feedbackCard({ title, shaky, state, landed, sharpen, question, actions }) {
+  const card = openNext(`feedback ${shaky ? "shaky" : ""}`);
+  const head = add(card, "div", "head", "");
+  const face = add(head, "img", "wobble", "");
+  face.alt = "";
+  pose(face, shaky ? "confused" : landed.length ? "clicking" : "thinking");
+  const words = add(head, "div", "", "");
+  add(words, "h2", "", title);
+  add(words, "p", "mono", "Feedback on your own words");
+  add(head, "span", "state", state);
+  const boxes = add(card, "div", "boxes", "");
+  const landedBox = add(boxes, "div", "box", "");
+  add(landedBox, "p", "mono", "What landed");
+  if (!landed.length) add(landedBox, "p", "", "Nothing I can quote yet. That is what rehearsals are for.");
+  const list = add(landedBox, "ul", "", "");
+  for (const item of landed) {
+    const row = add(list, "li", "", "");
+    add(row, "strong", "", item.label);
+    if (item.evidence) add(row, "q", "", item.evidence);
+  }
+  if (sharpen.length) {
+    const box = add(boxes, "div", "box sharpen", "");
+    add(box, "p", "mono", sharpen.length > 1 ? "Things to sharpen" : "One thing to sharpen");
+    const rows = add(box, "ul", "", "");
+    for (const item of sharpen) {
+      const row = add(rows, "li", "", "");
+      add(row, "strong", "", item.label);
+      if (item.evidence) add(row, "q", "", item.evidence);
+      if (item.text) add(row, "span", "", item.text);
+    }
+  }
+  if (question?.text) {
+    const p = add(card, "p", "question", question.text);
+    p.lang = langOf(question.language);
+  }
+  const row = actionRow(card, actions);
+  if (question?.text) hearAgain(row);
+}
+
+// In words, because one answer cannot give an honest score.
+const standing = (results) => (results.every((r) => r.verdict === "correct") ? "Steady" : results.some((r) => r.verdict === "correct") ? "Getting there"
+  : results.some((r) => r.verdict === "misconception") ? "Shaky" : "Just started");
+
+function interviewFeedback(data, reply) {
+  const landed = data.results.filter((r) => r.verdict === "correct");
+  const wrong = data.results.find((r) => r.verdict === "misconception");
+  const open = data.results.find((r) => r.id === data.asked) || wrong || data.results.find((r) => r.verdict !== "correct");
+  const sharpen = !open ? [] : [{ label: open.label, evidence: open.verdict === "misconception" ? open.evidence : "",
+    text: open.verdict === "misconception" ? "This part does not hold up yet." : open.verdict === "unclear" ? "I could not tell from your words. Say it more directly." : "You have not touched on this yet." }];
+  const steady = landed.length === data.results.length;
+  feedbackCard({
+    title: steady ? "That holds together." : landed.length ? "Wait, I think it's clicking." : "Let's untangle that.",
+    state: standing(data.results), landed, sharpen,
+    question: data.situation ? null : reply,
+    actions: data.situation ? [["Next: a real case", () => nextQuestion({ ...reply, reaction: "", text: "" })]] : speakOrType(reply),
+  });
+}
+
+// ---- Talking and sending ----
+
+async function busy(message, job, state = "thinking") {
+  working = true;
+  voiceState(state);
   clearNotice();
   say(message);
   player.pause();
@@ -441,7 +603,8 @@ async function busy(message, job) {
     clearTimeout(slow);
     working = false;
     if ($("status").textContent === message || $("status").textContent.startsWith("Still thinking")) say("");
-    buttons();
+    voiceState(answered ? "sent" : $("words").value.trim() ? "edit" : "ready");
+    mood(answered ? "idle" : calmMood());
   }
 }
 
@@ -449,8 +612,7 @@ async function submit(words) {
   words = (words ?? $("words").value).trim();
   if (!words || working || talk) return;
   lastWords = words;
-  $("review").hidden = true;
-  editor(false, words);
+  $("words").value = words;
   try {
     if (stage === "teach") {
       const data = await busy("Wobble is thinking about what you said", () =>
@@ -464,16 +626,15 @@ async function submit(words) {
     } else if (stage === "apply") {
       const data = await busy("Wobble is trying your idea on the case", () => send("/api/apply", { lesson: lesson.lesson, words }));
       log("You", words);
-      if (cases) judged(data);
+      if (cases || mode === "interview") judged(data);
       else brief(data);
     }
   } catch (error) {
     problem(error, words);
-    buttons();
   }
 }
 
-$("editor").onsubmit = (event) => {
+$("talk").onsubmit = (event) => {
   event.preventDefault();
   submit();
 };
@@ -481,103 +642,111 @@ $("words").onkeydown = (event) => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) submit();
 };
 
-$("skip").onclick = async () => {
-  if (cases) {
-    cases[current].skipped = true;
-    return nextCase();
-  }
+async function skipAhead() {
   try {
+    lastWords = "";
     follow(await busy("Finding you a real case", () => send("/api/skip", { lesson: lesson.lesson })));
   } catch (error) {
     problem(error);
   }
-};
+}
 
-$("hint").onclick = async () => {
-  if (stage === "teach") {
-    const names = topic.points.map((point) => point.label.replace(/[?.]$/, ""));
-    say(`Start with what it is, then give one example. Listen out for: ${names[0]}.`);
-    return flash("encouraging", 2200);
-  }
+const TOLD = "Here it is. Now say it back in your own words.";
+async function askHint(use) {
   try {
     const { line, told } = await busy("Finding a smaller step", () => send("/api/hint", { lesson: lesson.lesson }));
-    speakLine(line.text, { reaction: told ? "Here it is. Now say it back in your own words." : "A smaller step", language: line.language });
     log("Wobble", line.text);
-    if (told) $("hint").disabled = true;
+    lesson.told = told;
+    use(line, told);
     mood("encouraging");
     voice(line.voice);
+    buttons();
   } catch (error) {
     problem(error);
   }
+}
+$("hint").onclick = () => {
+  if (stage === "teach")
+    return say(`Start with what it is, then give one example. Listen out for: ${topic.points[0].label.replace(/[?.]$/, "")}.`);
+  askHint((line, told) => speakLine(line.text, { reaction: told ? TOLD : "A smaller step", language: line.language }));
 };
 
-$("type").onclick = () => editor($("editor").hidden);
+$("restart").onclick = () => {
+  if (talk) talk.cancel();
+  $("words").value = "";
+  voiceState("ready");
+  $("words").focus();
+};
 
-// Tap, talk, tap. Then you have a moment to fix a misheard word before it counts.
+// Tap, talk, tap. The words land in the box, where you can fix or add to them before you send.
 $("mic").onclick = async () => {
   if (talk) return talk.finish();
   if (working) return;
   clearNotice();
-  say("");
   player.pause();
-  editor(false);
-  $("review").hidden = true;
+  const before = $("words").value.trim();
+  const together = (text) => [before, text].filter(Boolean).join(" ").slice(0, 3000);
   try {
     await openMic();
   } catch (error) {
     mood("tired");
-    notice(micProblem(error), [["Type instead", () => editor(true)]]);
+    voiceState("blocked");
+    notice(micProblem(error), [["Type instead", () => {
+      voiceState("ready");
+      $("words").focus();
+    }]]);
     return;
   }
   const started = performance.now();
   mood("listening");
-  talk = listen({ handsFree: false, transcribe, onTick: (seconds) => say(`Listening. ${clock(seconds)}`) });
-  buttons();
-  const finish = talk.finish;
-  const text = talk.text;
+  let cancelled = false;
+  const recording = listen({ handsFree: false, transcribe,
+    onTick: (seconds) => ($("voice-state").textContent = `Recording ${clock(seconds)}`),
+    onText: (text) => {
+      if (cancelled) return;
+      $("words").value = together(text); // a long answer appears piece by piece
+      $("words").scrollTop = $("words").scrollHeight;
+    } });
+  const text = recording.text;
   text.catch(() => {});
+  const meter = setInterval(() => $("room-bars").style.setProperty("--loud", mic ? Math.min(1, mic.level() * 9).toFixed(2) : 0), 80);
   await new Promise((done) => {
-    talk.finish = () => {
-      done();
-      return finish();
+    talk = {
+      finish() {
+        done();
+        return recording.finish();
+      },
+      cancel() {
+        cancelled = true;
+        recording.cancel();
+        done();
+      },
     };
+    say("Listening. Tap again when you are done.");
+    voiceState("recording");
     text.then(done, done);
   });
+  clearInterval(meter);
+  $("room-bars").style.setProperty("--loud", 0);
   if (mic) mic.close();
   talk = null;
+  if (cancelled) {
+    mood(calmMood());
+    return buttons();
+  }
   try {
     const words = await busy("Writing down what you said", async () => {
       if (performance.now() - started < 1000) throw new Error("That was too short. Tap the mic, talk, then tap it again.");
-      return (await text).slice(0, 3000);
-    });
-    if (await noObjection(words)) submit(words);
-    else editor(true, words);
+      return text;
+    }, "writing");
+    $("words").value = together(words);
+    say("Fix what I misheard, or add more.");
+    voiceState("edit");
+    $("send").focus({ preventScroll: true });
   } catch (error) {
-    problem(error);
+    problem(error, $("words").value.trim());
   }
 };
-
-function noObjection(words) {
-  mood(calmMood());
-  $("heard").textContent = words;
-  $("review").hidden = false;
-  say("Sending your words");
-  working = true;
-  buttons();
-  $("fix").focus({ preventScroll: true });
-  return new Promise((done) => {
-    const answer = (fine) => {
-      clearTimeout(timer);
-      $("review").hidden = true;
-      say("");
-      working = false;
-      buttons();
-      done(fine);
-    };
-    const timer = setTimeout(() => answer(true), TIME_TO_OBJECT);
-    $("fix").onclick = () => answer(false);
-  });
-}
 
 // ---- Pressure Round ----
 
@@ -596,59 +765,64 @@ async function openCase() {
   stage = "apply";
   item.data = null;
   item.skipped = false;
-  resetCard();
-  speakLine("Reading you the next case");
+  freshCard();
+  speakLine("Okay, but what if it fails?", { who: "Your next case is on its way" });
   showSituation(null);
   where();
   paint("asking");
+  scrollTo(0, 0);
   try {
     const data = await busy("Getting the case ready", () => send("/api/situation", { topic: topic.id, creature: "wobble", language }));
     lesson = data;
-    speakLine("What would you say in the interview?");
+    speakLine("Okay, but what if it fails?", { who: "What would you do, and why?" });
     showSituation(data.situation);
     log("Wobble", data.situation.text);
     mood("asking");
-    editor(!CAN_LISTEN);
+    say(CAN_LISTEN ? "Tap the mic and talk me through what you do first." : "Type what you would do first, and why.");
     startCountdown();
     $("line").focus({ preventScroll: true });
     voice(data.situation.voice);
   } catch (error) {
-    speakLine("This case did not load.");
+    speakLine("This case did not load.", { who: "One moment" });
     notice(error.message, [["Try again", openCase]]);
   }
 }
 
+// The case is judged. In the Interview Room this is the last step before the recap.
 function judged(data) {
-  const item = cases[current];
-  item.data = data;
+  const item = cases?.[current];
+  if (item) item.data = data;
   stage = "judged";
   startCountdown();
   const good = data.results.every((r) => r.verdict === "correct");
-  speakLine(good ? "That holds up." : "Here is what to add.", { reaction: data.line.reaction || data.line.text, good });
-  $("verdicts").replaceChildren();
-  for (const r of data.results) {
-    const row = add($("verdicts"), "li", r.verdict, "");
-    const node = add(row, "span", "mark", "");
-    node.innerHTML = markIcon(r.verdict);
-    add(row, "strong", "", `${r.label}: ${STATES[r.verdict].name.toLowerCase()}`);
-    if (r.evidence) add(row, "q", "", r.evidence);
-    if (r.verdict !== "correct") add(row, "span", "", data.revision[r.id].fact);
-  }
-  $("verdicts").hidden = false;
-  const last = cases.every((other) => other.data || other.skipped);
-  $("after").replaceChildren();
-  const on = add($("after"), "button", "primary", last ? "See my briefing" : "Next case");
-  on.onclick = nextCase;
-  const again = add($("after"), "button", "chip", "Try this one again");
-  again.onclick = openCase;
-  $("after").hidden = false;
+  const landed = data.results.filter((r) => r.verdict === "correct");
+  const sharpen = data.results.filter((r) => r.verdict !== "correct").map((r) => ({ label: r.label, evidence: r.evidence, text: data.revision[r.id].fact }));
+  const last = !cases || cases.every((other) => other.data || other.skipped);
+  if (!cases) ending = data;
+  const recap = ["See my recap", finish];
+  feedbackCard({
+    title: good ? "That holds up." : landed.length ? "Nearly there." : "Let's untangle that.",
+    shaky: data.results.some((r) => r.verdict === "misconception"),
+    state: standing(data.results), landed, sharpen,
+    actions: cases ? [last ? recap : ["Next case", nextCase], ["Try that again", openCase, "rotate-ccw"]]
+      : [recap, ["Next: Pressure Round", () => {
+          remember(data);
+          pickMode("pressure");
+          begin();
+        }]],
+  });
   where();
   paint(good ? "excited" : "encouraging");
   if (good) flash("celebrating", 1800);
   buttons();
-  $("line").focus({ preventScroll: true });
   voice(data.line.voice);
 }
+
+$("skip").onclick = () => {
+  if (talk) talk.cancel();
+  cases[current].skipped = true;
+  nextCase();
+};
 
 function nextCase() {
   const next = cases.findIndex((item) => !item.data && !item.skipped);
@@ -657,21 +831,23 @@ function nextCase() {
   openCase();
 }
 
-// ---- Briefing ----
+// ---- Learning recap ----
 
 let copyText = "";
 
 async function finish() {
   player.pause();
   clearInterval(caseTimer);
+  if (talk) talk.cancel();
   if (cases) {
     const done = cases.filter((item) => item.data);
-    if (!done.length) return leave("No cases answered yet, so there is no briefing.");
+    if (!done.length) return leave("No cases answered yet, so there is nothing to recap.");
     return brief(null, done);
   }
-  if (!lesson?.lesson || stage === "teach") return leave("You haven't said anything yet, so there is no briefing.");
+  if (ending) return brief(ending);
+  if (!lesson?.lesson || stage === "teach") return leave("You haven't said anything yet, so there is nothing to recap.");
   try {
-    brief(await busy("Writing your briefing", () => send("/api/finish", { lesson: lesson.lesson })));
+    brief(await busy("Putting your recap together", () => send("/api/finish", { lesson: lesson.lesson })));
   } catch (error) {
     problem(error);
   }
@@ -682,46 +858,47 @@ function leave(reason) {
   if (reason) toast(reason);
 }
 
-function brief(data, done) {
-  const { text, weak, steady } = showBriefing({ topic, mode, data, cases: done });
+// Fills the recap page without opening it.
+function remember(data, done) {
+  recapOf = { topic, mode, lesson: lesson?.lesson, done };
+  const { text, next } = showRecap({ topic, data, cases: done });
   copyText = text;
-  if (done) {
-    briefingMind.show({ mood: steady ? "celebrating" : "encouraging", ideas: done.map((item) => ({ id: item.topic.id, name: item.topic.title, side: "",
-      state: item.data.results.every((r) => r.verdict === "correct") ? "correct" : item.data.results.some((r) => r.verdict === "misconception") ? "misconception" : "missing" })) });
-  } else {
-    briefingMind.show({ ideas: ideasFrom(data.now), mood: steady ? "celebrating" : "encouraging" });
-  }
-  const all = done ? done.flatMap((item) => item.data.results) : data.now;
-  const share = count(all, "correct") / all.length;
-  $("briefing-says").textContent = steady ? "Whoa. Look how steady I am!"
-    : !share ? "First try done. That is the hard one." : share >= 0.6 ? "So close. Only a few wobbles left." : "Good start. Now say the rest out loud.";
-  $("fix-wobbles").lastElementChild.textContent = weak ? "Fix my wobbles" : "Try another real case";
-  $("fix-wobbles").onclick = weak ? () => fixWobbles(done) : () => {
-    mode = "pressure";
+  $("fix-wobbles").textContent = next.weak ? "Untangle this next" : "Try a Pressure Round";
+  $("fix-wobbles").onclick = next.weak ? () => untangle(done) : () => {
+    pickMode("pressure");
     begin();
   };
+}
+function brief(data, done) {
+  remember(data, done);
   show("briefing");
-  if (data?.line) voice(data.line.voice);
+  if (data?.line && !ending) voice(data.line.voice);
 }
 
-async function fixWobbles(done) {
+async function untangle(done) {
   if (done) {
-    mode = "pressure";
+    pickMode("pressure");
     startClock();
     return beginPressure(done.filter((item) => item.data.results.some((r) => r.verdict !== "correct")).map((item) => item.topic));
   }
-  const old = lesson;
+  topic = recapOf.topic;
   $("fix-wobbles").disabled = true;
   try {
-    const data = await send("/api/retry", { lesson: old.lesson });
-    mode = "warmup";
+    const data = await send("/api/retry", { lesson: recapOf.lesson });
+    pickMode("warmup");
+    cases = null;
     startClock();
     enterRoom();
-    lesson = { results: data.results };
-    follow(data);
+    if (!data.asked) return follow(data);
+    lesson = { ...data, told: false };
+    stage = "answer";
+    log("Wobble", data.line.text);
+    nextQuestion({ text: data.line.text, reaction: "", language: data.line.language });
+    paint("listening");
+    voice(data.line.voice);
   } catch (error) {
     if (error.status === 404) {
-      mode = "warmup";
+      pickMode("warmup");
       begin();
       return toast("The server restarted, so we start this topic fresh.");
     }
@@ -734,7 +911,7 @@ async function fixWobbles(done) {
 $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(copyText);
-    toast("Briefing copied");
+    toast("Recap copied");
   } catch {
     toast("This browser did not allow copying. Print the page instead.");
   }
@@ -749,13 +926,13 @@ const CALL_WORDS = {
   incoming: "Incoming practice call",
   connecting: "Ringing",
   listening: "Your turn. Take your time.",
-  speaking: "Wobble is talking. Talk to cut in.",
-  thinking: "Thinking",
+  speaking: "Wobble is speaking. Talk to cut in.",
+  thinking: "Wobble is thinking",
   muted: "You are muted",
-  paused: "Still here when you are",
+  paused: "Call paused",
   over: "Call ended",
 };
-const CALL_MOODS = { paused: "idle", ready: "excited", incoming: "ringing", connecting: "ringing", listening: "listening", speaking: "talking", thinking: "thinking", muted: "idle", over: "tired" };
+const CALL_MOODS = { paused: "idle", ready: "idle", incoming: "ringing", connecting: "ringing", listening: "listening", speaking: "talking", thinking: "thinking", muted: "idle", over: "tired" };
 let stopRing = () => {};
 let captionsOn = true;
 let muted = false;
@@ -773,8 +950,12 @@ function callState(state) {
   const done = state === "listening" && call && !call.live;
   $("cut-in").disabled = !(state === "speaking" || done);
   setIcon($("cut-in").firstElementChild, done ? "send" : "hand");
-  $("phone-title").textContent = { ready: "Call Wobble", incoming: "Wobble is calling" }[state] || "Wobble";
+  $("phone-title").textContent = { ready: "Call Wobble", incoming: "Wobble is calling" }[state] || "On a call with Wobble";
+  $("captions-card").hidden = state === "ready";
+  $("call-bars").classList.toggle("talking", state === "speaking");
+  $("call-bars").classList.toggle("busy", ["connecting", "thinking"].includes(state));
   $("cut-in").lastElementChild.textContent = done ? "I'm done" : "Let me talk";
+  if (["paused", "over"].includes(state)) flashing = clearTimeout(flashing); // no cheering about a dropped line
   mood(CALL_MOODS[shown]);
 }
 
@@ -787,29 +968,30 @@ function openPhone(incoming = false) {
   topic = topic || topics[0];
   if (!topic) return toast("The topics are still loading.");
   player.pause();
+  if (talk) talk.cancel();
   mode = "warmup";
   cases = null;
   lesson = null;
+  ending = null;
   call = null;
   deadline = 0;
   muted = false;
   $("clock").hidden = true;
-  $("session-mode").textContent = topic.title;
-  $("call-kind").textContent = liveReady ? "Live call" : "Call in turns";
+  sessionBar(liveReady ? "Late-night call" : "Call in turns", topic.title);
   $("call-turns").hidden = !liveReady;
   $("call-languages").parentElement.hidden = !liveReady;
-  $("call-note").textContent = liveReady ? "Talk normally, cut in, or ask for a hint. Up to 3 minutes."
-    : "Talk, then pause or tap I'm done. Wobble answers a few seconds later.";
+  $("call-note").textContent = `About ${topic.title}. ` + (liveReady ? "Talk normally, cut in, or ask for a hint. Up to 3 minutes."
+    : "Talk, then pause or tap I'm done. Wobble answers a few seconds later.");
+  choices("call-languages", "call-languages", LANGUAGES.slice(1).map(([code, name]) => [code, name.split(" (")[0]]), language || "en", () => {});
   hideTip();
   callUi.level(0);
   show("phone");
-  callMind.show({ ideas: ideasFrom(null), mood: "idle" });
-  caption("call-line", `Teach me this: ${topic.title}`);
+  callWobble.show({ ideas: [], mood: "idle" });
+  caption("call-line", `Got a minute for ${topic.title}?`);
   caption("you-said", "");
   $("call-left").textContent = "";
   callState(incoming ? "incoming" : "ready");
   if (!incoming) return;
-  caption("call-line", `Got a minute for ${topic.title}?`);
   stopRing = ring();
   navigator.vibrate?.([200, 120, 200]);
 }
@@ -833,7 +1015,7 @@ const callUi = {
     log("You", text);
   },
   left: (text) => ($("call-left").textContent = text),
-  level: (loud) => $("meter").style.setProperty("--loud", loud.toFixed(2)),
+  level: (loud) => $("call-bars").style.setProperty("--loud", loud.toFixed(2)),
   // Silence is fine. The screen offers a way on, so Wobble does not have to ask.
   // It stays long enough to read, whatever happens in between: a cough, a word, or Wobble talking.
   quiet(on) {
@@ -859,15 +1041,15 @@ const callUi = {
     over.replaceChildren();
     return new Promise((choose) => {
       const button = (label, className, more) => (add(over, "button", className, label).onclick = () => choose(more));
-      button("Keep talking", "primary light", true);
-      button(said ? "Go to the real case" : "Stop here", "chip", false);
+      button("Keep talking", "primary", true);
+      button(said ? "Go to the real case" : "Stop here", "secondary", false);
       over.querySelector("button").focus({ preventScroll: true });
     });
   },
   progress(data) {
     const before = lesson?.results || [];
     lesson = { ...lesson, ...data };
-    callMind.show({ ideas: ideasFrom(data.results), mood: resting });
+    callWobble.show({ ideas: ideasFrom(data.results), mood: resting });
     const was = (item) => before.find((old) => old.id === item.id)?.verdict;
     if (before.length && data.results.some((item) => item.verdict === "correct" && was(item) !== "correct")) flash("clicking");
     else if (data.results.some((item) => item.verdict === "misconception" && was(item) !== "misconception")) flash("confused");
@@ -882,6 +1064,8 @@ async function dial(live) {
   setMute();
   lesson = null;
   callState("connecting");
+  callWobble.show({ ideas: ideasFrom(null), mood: "ringing" });
+  caption("call-line", "");
   $("hang-up").focus({ preventScroll: true });
   const endRing = live ? ring() : () => {};
   const code = document.querySelector("[name=call-languages]:checked")?.value || "en";
@@ -913,18 +1097,21 @@ async function afterCall({ reason, problem: message, lost, data }) {
     if (reason === "failed") $("call-state").textContent = "The call did not start";
     if (reason === "dropped") $("call-state").textContent = "The line dropped";
     caption("you-said", "");
-    $("call-line").textContent = message || (said ? "What you said is safe, and the brain still shows it."
+    $("call-line").textContent = message || (said ? "What you said is safe, and the ideas still show it."
       : reason === "you" ? "No idea came across yet. Call again whenever you like." : "I did not catch any ideas that time.");
     const over = $("call-over");
     over.replaceChildren();
     const button = (label, act, main) => {
-      const node = add(over, "button", main ? "primary light" : "chip", label);
+      const node = add(over, "button", main ? "primary" : "secondary", label);
       node.onclick = act;
     };
     if (said) button("Carry on with a real case", () => toRealCase(wasLive, lost), true);
     button("Call again", () => dial(wasLive), !said);
     if (wasLive) button("Talk in turns instead", () => dial(false));
-    else button("Type instead", () => begin());
+    else button("Type instead", () => {
+      begin();
+      $("words").focus();
+    });
     over.querySelector("button").focus({ preventScroll: true });
     call = null;
     return;
@@ -947,16 +1134,15 @@ async function toRealCase(wasLive, lost, data) {
   }
   call = null;
   const kept = [...turns];
+  const spoken = [...$("turns").children];
   stage = "apply";
-  resetCard();
-  editor(false, "");
-  $("log").open = false;
-  show("room");
+  enterRoom();
   turns = kept;
-  $("session-mode").textContent = "After the call";
+  $("turns").replaceChildren(...spoken);
+  lastWords = "";
   follow(data);
   const hints = lesson.helped?.length;
-  say(`${lesson.came_across} of ${topic.points.length} ideas clicked on the call${hints ? `, ${hints} after a hint` : ""}. Now this one on your own.` +
+  say(`${lesson.came_across} of ${topic.points.length} ideas are steady after the call${hints ? `, ${hints} of them after a hint` : ""}. Now this one on your own.` +
     (lost ? " Some words could not be checked, so an idea may be missing." : ""));
 }
 
@@ -965,13 +1151,13 @@ function afterCallFailed(error, wasLive, lost) {
   $("call-state").textContent = "I could not get the next step";
   $("call-line").textContent = `${error.message} What you said on the call is safe.`;
   $("call-over").replaceChildren();
-  add($("call-over"), "button", "primary light", "Try again").onclick = () => toRealCase(wasLive, lost);
+  add($("call-over"), "button", "primary", "Try again").onclick = () => toRealCase(wasLive, lost);
 }
 
 function setMute() {
   $("mute").setAttribute("aria-pressed", String(muted));
+  $("mute").setAttribute("aria-label", muted ? "Unmute my mic" : "Mute my mic");
   setIcon($("mute").firstElementChild, muted ? "mic-off" : "mic");
-  $("mute").lastElementChild.textContent = muted ? "Unmute" : "Mute";
 }
 $("mute").onclick = () => {
   muted = !muted;
@@ -983,7 +1169,7 @@ $("mute").onclick = () => {
 $("captions").onclick = () => {
   captionsOn = !captionsOn;
   $("captions").setAttribute("aria-pressed", String(captionsOn));
-  $("captions").lastElementChild.textContent = captionsOn ? "Captions on" : "Captions off";
+  toast(captionsOn ? "Captions on" : "Captions off");
   for (const id of ["call-line", "you-said"]) $(id).textContent = captionsOn ? $(id).dataset.text || "" : "";
 };
 $("hang-up").onclick = () => call?.hangUp();
@@ -993,10 +1179,10 @@ $("call-turns").onclick = () => dial(false);
 $("accept").onclick = () => dial(liveReady);
 $("decline").onclick = () => {
   stopRing();
-  show("home");
+  show("setup");
 };
 
-// ---- Setup ----
+// ---- Practice ----
 
 function choices(place, name, items, picked, choose) {
   $(place).replaceChildren();
@@ -1012,22 +1198,28 @@ function choices(place, name, items, picked, choose) {
   }
 }
 
-function modeCard(id) {
-  const { name, icon, text } = MODES[id];
-  const box = document.createElement("div");
-  box.className = `card ${id}`;
-  setIcon(add(box, "i", "", ""), icon);
-  const words = add(box, "div", "", "");
-  add(words, "strong", "", name);
-  words.append(text);
-  return box;
-}
-
 function pickMode(id) {
   mode = id;
-  for (const radio of document.querySelectorAll("[name=mode]")) radio.checked = radio.value === id;
-  $("begin-label").textContent = `Start ${MODES[id].name}`;
-  paintPage();
+  document.body.dataset.mode = id;
+}
+
+for (const [id, { name, icon, tag, text, go }] of Object.entries(MODES)) {
+  const card = add($("modes"), "button", `mode ${id}`, "");
+  card.type = "submit";
+  card.value = id;
+  card.disabled = true; // until the topics are here
+  const top = add(card, "span", "top", name);
+  setIcon(add(top, "i", "", ""), icon);
+  add(card, "span", "mono", tag);
+  add(card, "span", "what", text);
+  setIcon(add(add(card, "span", "go", go), "i", "", ""), "arrow-right");
+}
+
+// The language can be picked on two screens. They always show the same choice.
+function pickLanguage(code) {
+  language = code;
+  $("language-top").value = code;
+  for (const radio of document.querySelectorAll("[name=languages]")) radio.checked = radio.value === code;
 }
 
 function listTopics() {
@@ -1047,6 +1239,7 @@ $("own").oninput = () => {
 
 $("setup-form").onsubmit = async (event) => {
   event.preventDefault();
+  pickMode(event.submitter?.value || "warmup");
   const own = $("own").value.trim();
   if (own) {
     $("setup-form").hidden = true;
@@ -1072,75 +1265,62 @@ $("setup-form").onsubmit = async (event) => {
   begin();
 };
 
-// ---- Landing ----
+// ---- Welcome and the rest ----
 
-const HERO = [
-  ["Remembering connections", "correct"], ["Replies going out", "correct"], ["What it protects", "missing"],
-  ["Allow and deny rules", "misconception"], ["The real case", "misconception"],
-].map(([name, state], i) => ({ id: `h${i}`, name, side: "", state }));
+$("start").onclick = $("nav-practice").onclick = () => show("setup");
+$("call-home").onclick = $("call-top").onclick = $("to-call").onclick = () => openPhone();
+$("ring-me").onclick = () => openPhone(true);
 
-function drawHero(name = "excited") {
-  heroMind.show({ ideas: HERO, mood: name });
-}
-let heroRest;
-$("poke").onclick = () => {
-  const next = HERO.find((idea) => idea.state !== "correct");
-  if (next) next.state = "correct";
-  else ["correct", "correct", "missing", "misconception", "misconception"].forEach((state, i) => (HERO[i].state = state));
-  const left = HERO.filter((idea) => idea.state !== "correct").length;
-  drawHero(next ? (left ? "clicking" : "celebrating") : "confused");
-  heroMind.poke();
-  $("hero-says").textContent = next ? (left ? "Oh! That clicked!" : "Everything clicked. Your turn!") : "Wait, my brain is wobbling.";
-  $("poke").textContent = left ? "Steady a wobble" : "Wobble me again";
-  clearTimeout(heroRest);
-  heroRest = setTimeout(() => heroMind.feel(left ? "idle" : "steady"), 1600);
+// Opens the recap of the last session, or of the one that is still open.
+$("nav-recap").onclick = () => {
+  const open = !cases && lesson?.lesson && stage !== "teach" && recapOf?.lesson !== lesson.lesson;
+  if (open || (cases && cases.some((item) => item.data) && recapOf?.done?.length !== cases.filter((item) => item.data).length)) return finish();
+  if (!recapOf) emptyRecap();
+  show("briefing");
 };
 
-for (const id of Object.keys(MODES)) {
-  const card = modeCard(id);
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = card.className;
-  button.append(...card.childNodes);
-  button.onclick = () => {
-    pickMode(id);
-    show("setup");
-  };
-  $("home-modes").append(button);
-
-  const label = add($("modes"), "label", "", "");
-  const radio = add(label, "input", "", "");
-  radio.type = "radio";
-  radio.name = "mode";
-  radio.value = id;
-  radio.checked = id === mode;
-  radio.onchange = () => pickMode(id);
-  label.append(modeCard(id));
-}
-
-$("start").onclick = () => show("setup");
-$("ring-me").onclick = () => openPhone(true);
-$("call-top").onclick = $("call-band").onclick = () => openPhone();
-$("logo").onclick = () => {
-  if (call) return toast("Hang up first, then you can go back.");
+function stopEverything() {
   player.pause();
+  clearInterval(caseTimer);
   if (talk) talk.cancel();
   stopRing();
   deadline = 0;
+}
+$("logo").onclick = () => {
+  stopEverything();
   show("home");
+};
+$("back").onclick = () => {
+  if (call) return toast("End the call first, then you can go back.");
+  stopEverything();
+  show("setup");
+  if (lesson?.lesson && stage !== "teach") toast("Your answers are kept. Open Learning recap to see them.");
 };
 $("help").onclick = () => $("guide").showModal();
 
-document.querySelector(".logo-art").innerHTML = LOGO;
-$("building-art").innerHTML = wobble("thinking");
-$("band-art").innerHTML = wobble("ringing");
-for (const place of document.querySelectorAll("[data-pose]")) place.innerHTML = wobble(place.dataset.pose);
+// Calm motion is remembered in this browser, if the browser allows it.
+function calm(on) {
+  document.documentElement.classList.toggle("calm", on);
+  $("calm").setAttribute("aria-pressed", String(on));
+  try {
+    localStorage.setItem("calm", on ? "1" : "");
+  } catch {} // private windows can refuse this
+}
+$("calm").onclick = () => calm($("calm").getAttribute("aria-pressed") !== "true");
+try {
+  if (localStorage.getItem("calm")) calm(true);
+} catch {}
+
+for (const img of document.querySelectorAll("img[data-pose]")) pose(img, img.dataset.pose);
+for (const place of document.querySelectorAll(".bars")) putBars(place);
 putIcons();
-for (const id of ["room-key", "call-key", "guide-key"]) drawKey($(id));
+drawKey($("guide-key"));
+pose($("room-wobble"), "idle");
+pose($("call-wobble"), "idle");
 choices("lengths", "lengths", LENGTHS, minutes, (value) => (minutes = value));
-choices("languages", "languages", LANGUAGES, language, (value) => (language = value));
-choices("call-languages", "call-languages", LANGUAGES.slice(1), "en", () => {});
-drawHero("excited");
+choices("languages", "languages", LANGUAGES, language, pickLanguage);
+for (const [code, name] of LANGUAGES) add($("language-top"), "option", "", name.split(" (")[0]).value = code;
+$("language-top").onchange = () => pickLanguage($("language-top").value);
 pickMode("warmup");
 
 function load() {
@@ -1152,7 +1332,7 @@ function load() {
       topic = topics[0];
       liveReady = (data.live || []).includes("wobble");
       listTopics();
-      $("begin").disabled = false;
+      for (const card of document.querySelectorAll(".mode")) card.disabled = false;
     })
     .catch((error) => {
       $("own-error").textContent = error.message;
