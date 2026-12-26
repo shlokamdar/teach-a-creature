@@ -112,7 +112,7 @@ if (!window.AudioContext) window.AudioContext = class {};
     return { ...progress(lesson), line: reaction ? line(`${reaction} ${lead}`, reaction) : line(lead, lead), situation: situation(lesson.topic) };
   }
   DEMO.merge = (lesson, results) => {
-    lesson.now = lesson.now.map((old, i) => (["correct", "misconception"].includes(results[i].verdict) ? results[i] : old));
+    lesson.now = lesson.now.map((old, i) => (["correct", "misconception"].includes(results[i].verdict) && !(old.verdict === "correct" && results[i].verdict === "correct") ? results[i] : old));
   };
   DEMO.lesson = (id) => lessons[id];
   DEMO.judge = judge;

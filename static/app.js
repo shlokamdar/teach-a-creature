@@ -73,6 +73,7 @@ const inSession = () => ["room", "phone"].includes(document.body.dataset.screen)
 
 function show(screen, focus = true) {
   document.body.dataset.screen = screen;
+  paintPage();
   for (const name of ["home", "setup", "room", "phone", "briefing"]) $(name).hidden = name !== screen;
   $("session").hidden = !inSession();
   $("end").hidden = screen !== "room";
@@ -81,6 +82,12 @@ function show(screen, focus = true) {
   if (!focus) return;
   scrollTo(0, 0);
   $(screen).querySelector("h1")?.focus({ preventScroll: true });
+}
+
+// The colour of the page says where you are: one for each mode, and night for a call.
+function paintPage() {
+  document.body.dataset.mode = mode;
+  document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).getPropertyValue("--page-top").trim();
 }
 
 let toastTimer;
@@ -684,8 +691,10 @@ function brief(data, done) {
   } else {
     briefingMind.show({ ideas: ideasFrom(data.now), mood: steady ? "celebrating" : "encouraging" });
   }
-  $("briefing-says").textContent = steady ? "Whoa. Look how steady I am!" : "Look, most of the work is just these.";
-  if (!steady && !done && count(data.now, "correct") === 0) $("briefing-says").textContent = "First try done. That is the hard one.";
+  const all = done ? done.flatMap((item) => item.data.results) : data.now;
+  const share = count(all, "correct") / all.length;
+  $("briefing-says").textContent = steady ? "Whoa. Look how steady I am!"
+    : !share ? "First try done. That is the hard one." : share >= 0.6 ? "So close. Only a few wobbles left." : "Good start. Now say the rest out loud.";
   $("fix-wobbles").lastElementChild.textContent = weak ? "Fix my wobbles" : "Try another real case";
   $("fix-wobbles").onclick = weak ? () => fixWobbles(done) : () => {
     mode = "pressure";
@@ -739,13 +748,14 @@ const CALL_WORDS = {
   ready: "Ready when you are",
   incoming: "Incoming practice call",
   connecting: "Ringing",
-  listening: "Listening",
-  speaking: "Wobble is talking. You can interrupt.",
+  listening: "Your turn. Take your time.",
+  speaking: "Wobble is talking. Talk to cut in.",
   thinking: "Thinking",
   muted: "You are muted",
+  paused: "Still here when you are",
   over: "Call ended",
 };
-const CALL_MOODS = { ready: "excited", incoming: "ringing", connecting: "ringing", listening: "listening", speaking: "talking", thinking: "thinking", muted: "idle", over: "tired" };
+const CALL_MOODS = { paused: "idle", ready: "excited", incoming: "ringing", connecting: "ringing", listening: "listening", speaking: "talking", thinking: "thinking", muted: "idle", over: "tired" };
 let stopRing = () => {};
 let captionsOn = true;
 let muted = false;
@@ -753,12 +763,18 @@ let muted = false;
 function callState(state) {
   const shown = muted && state === "listening" ? "muted" : state;
   $("handset").dataset.state = shown;
-  $("call-state").textContent = state === "speaking" && muted ? "Wobble is talking. You are muted."
-    : state === "speaking" && !call?.live ? "Wobble is talking" : CALL_WORDS[shown];
+  $("call-state").textContent = state === "speaking" && muted ? "Wobble is talking. You are muted." : CALL_WORDS[shown];
+  if (!["listening", "speaking"].includes(state)) hideTip();
   $("call-ready").hidden = state !== "ready";
   $("call-incoming").hidden = state !== "incoming";
-  $("call-over").hidden = state !== "over";
-  $("call-controls").hidden = ["ready", "incoming", "over"].includes(state);
+  $("call-over").hidden = !["over", "paused"].includes(state);
+  $("call-controls").hidden = ["ready", "incoming", "over", "paused"].includes(state);
+  // The same button lets you cut in, and in a call in turns it also sends your answer without the pause.
+  const done = state === "listening" && call && !call.live;
+  $("cut-in").disabled = !(state === "speaking" || done);
+  setIcon($("cut-in").firstElementChild, done ? "send" : "hand");
+  $("phone-title").textContent = { ready: "Call Wobble", incoming: "Wobble is calling" }[state] || "Wobble";
+  $("cut-in").lastElementChild.textContent = done ? "I'm done" : "Let me talk";
   mood(CALL_MOODS[shown]);
 }
 
@@ -782,8 +798,10 @@ function openPhone(incoming = false) {
   $("call-kind").textContent = liveReady ? "Live call" : "Call in turns";
   $("call-turns").hidden = !liveReady;
   $("call-languages").parentElement.hidden = !liveReady;
-  $("call-note").textContent = liveReady ? "Talk normally, interrupt, or ask for a hint. Up to 3 minutes."
-    : "Talk, then pause. Wobble answers a few seconds later.";
+  $("call-note").textContent = liveReady ? "Talk normally, cut in, or ask for a hint. Up to 3 minutes."
+    : "Talk, then pause or tap I'm done. Wobble answers a few seconds later.";
+  hideTip();
+  callUi.level(0);
   show("phone");
   callMind.show({ ideas: ideasFrom(null), mood: "idle" });
   caption("call-line", `Teach me this: ${topic.title}`);
@@ -794,6 +812,14 @@ function openPhone(incoming = false) {
   caption("call-line", `Got a minute for ${topic.title}?`);
   stopRing = ring();
   navigator.vibrate?.([200, 120, 200]);
+}
+
+const TIP_STAYS = 10000;
+let tipSince = 0;
+let tipTimer;
+function hideTip() {
+  clearTimeout(tipTimer);
+  $("call-tip").textContent = "";
 }
 
 const callUi = {
@@ -807,6 +833,37 @@ const callUi = {
     log("You", text);
   },
   left: (text) => ($("call-left").textContent = text),
+  level: (loud) => $("meter").style.setProperty("--loud", loud.toFixed(2)),
+  // Silence is fine. The screen offers a way on, so Wobble does not have to ask.
+  // It stays long enough to read, whatever happens in between: a cough, a word, or Wobble talking.
+  quiet(on) {
+    clearTimeout(tipTimer);
+    const shown = $("call-tip").textContent;
+    if (on && shown) return;
+    if (!on && shown) {
+      tipTimer = setTimeout(hideTip, Math.max(0, tipSince + TIP_STAYS - Date.now()));
+      return;
+    }
+    if (on) tipSince = Date.now();
+    const next = on && (lesson?.results || []).find((item) => item.verdict !== "correct");
+    $("call-tip").textContent = !on || !topic ? "" : `No rush. You could start with: ${(next || topic.points[0]).label.replace(/[?.]$/, "")}.` +
+      (call?.live ? " Or say \u201cgive me a hint\u201d." : "");
+  },
+  // Sarvam closed the line. Nothing is lost, and the same call can go on.
+  paused(text) {
+    const said = lesson?.results?.some((item) => item.verdict !== "missing");
+    callState("paused");
+    caption("you-said", "");
+    $("call-line").textContent = `${text} ${said ? "Everything you said is safe." : "Call back whenever you are ready."}`;
+    const over = $("call-over");
+    over.replaceChildren();
+    return new Promise((choose) => {
+      const button = (label, className, more) => (add(over, "button", className, label).onclick = () => choose(more));
+      button("Keep talking", "primary light", true);
+      button(said ? "Go to the real case" : "Stop here", "chip", false);
+      over.querySelector("button").focus({ preventScroll: true });
+    });
+  },
   progress(data) {
     const before = lesson?.results || [];
     lesson = { ...lesson, ...data };
@@ -837,6 +894,7 @@ async function dial(live) {
     : turnCall(ui, {
         firstLine: topic.prompt,
         say: (line) => voice(line.voice),
+        hush: () => player.pause(),
         turn: (words) => lesson?.asked
           ? send("/api/answer", { lesson: lesson.lesson, words })
           : send("/api/teach", { topic: topic.id, creature: "wobble", words, mode: "warmup", language }),
@@ -929,6 +987,7 @@ $("captions").onclick = () => {
   for (const id of ["call-line", "you-said"]) $(id).textContent = captionsOn ? $(id).dataset.text || "" : "";
 };
 $("hang-up").onclick = () => call?.hangUp();
+$("cut-in").onclick = () => ($("handset").dataset.state === "speaking" || call?.live ? call?.cutIn() : call?.finishTurn());
 $("call-go").onclick = () => dial(liveReady);
 $("call-turns").onclick = () => dial(false);
 $("accept").onclick = () => dial(liveReady);
@@ -968,6 +1027,7 @@ function pickMode(id) {
   mode = id;
   for (const radio of document.querySelectorAll("[name=mode]")) radio.checked = radio.value === id;
   $("begin-label").textContent = `Start ${MODES[id].name}`;
+  paintPage();
 }
 
 function listTopics() {
@@ -1060,7 +1120,7 @@ for (const id of Object.keys(MODES)) {
 
 $("start").onclick = () => show("setup");
 $("ring-me").onclick = () => openPhone(true);
-$("call-top").onclick = () => openPhone();
+$("call-top").onclick = $("call-band").onclick = () => openPhone();
 $("logo").onclick = () => {
   if (call) return toast("Hang up first, then you can go back.");
   player.pause();
@@ -1073,6 +1133,8 @@ $("help").onclick = () => $("guide").showModal();
 
 document.querySelector(".logo-art").innerHTML = LOGO;
 $("building-art").innerHTML = wobble("thinking");
+$("band-art").innerHTML = wobble("ringing");
+for (const place of document.querySelectorAll("[data-pose]")) place.innerHTML = wobble(place.dataset.pose);
 putIcons();
 for (const id of ["room-key", "call-key", "guide-key"]) drawKey($(id));
 choices("lengths", "lengths", LENGTHS, minutes, (value) => (minutes = value));

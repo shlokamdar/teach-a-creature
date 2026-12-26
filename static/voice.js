@@ -8,7 +8,8 @@ const CAN_LISTEN = Boolean(FORMAT && navigator.mediaDevices && window.AudioConte
 const LONGEST_TALK = 120; // seconds
 const CUT_AFTER = 15000; // cut at the next short pause after this
 const CUT_NOW = 27000; // no pause came, so cut anyway
-const YOUR_TURN = 2200; // in a call, this much silence means that you have finished
+const YOUR_TURN = 3500; // in a call in turns, this much silence means that you have finished
+const THINKING = 4000; // no word yet, so offer help
 const NOBODY_THERE = 60000;
 
 let mic = null;
@@ -26,10 +27,13 @@ async function openMic() {
   let quietest = 0.004;
   mic = {
     stream,
+    level() {
+      meter.getFloatTimeDomainData(wave);
+      return Math.sqrt(wave.reduce((sum, x) => sum + x * x, 0) / wave.length);
+    },
     // Compared with the room, not with a fixed level, because every mic is different.
     hearsVoice() {
-      meter.getFloatTimeDomainData(wave);
-      const level = Math.sqrt(wave.reduce((sum, x) => sum + x * x, 0) / wave.length);
+      const level = this.level();
       quietest = level < quietest ? level : Math.min(quietest + (level - quietest) * 0.002, 0.02);
       return level > Math.max(0.008, quietest * 3.5);
     },
@@ -57,7 +61,7 @@ function newClip() {
 }
 
 // Returns { text, finish, cancel }. text is a promise with everything that was said.
-function listen({ handsFree, transcribe, onTick }) {
+function listen({ handsFree, transcribe, onTick, onQuiet = () => {} }) {
   const texts = [];
   const started = performance.now();
   let clip = newClip();
@@ -113,6 +117,7 @@ function listen({ handsFree, transcribe, onTick }) {
       send(done);
     }
     onTick(Math.floor((now - started) / 1000));
+    onQuiet(spoke < 250 && now - started > THINKING);
     if (now - started > LONGEST_TALK * 1000) finish();
     else if (handsFree && spoke >= 250 && quiet > YOUR_TURN) finish();
     else if (handsFree && spoke < 250 && now - started > NOBODY_THERE) finish();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wobble</title>
   <meta name="description" content="Voice-first interview practice. Explain it out loud, and find the shaky bits before the interview does.">
-  <meta name="theme-color" content="#fff9eb">
+  <meta name="theme-color" content="#a9d9ff">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="app-icon.svg">
   <link rel="stylesheet" href="tokens.css">
@@ -33,7 +33,7 @@
     <section id="home" aria-labelledby="home-title">
       <div class="hero">
         <div class="copy">
-          <h1 id="home-title" tabindex="-1">Your interview is in <em>30 minutes?</em></h1>
+          <h1 id="home-title" tabindex="-1">Your interview is in 30 minutes?</h1>
           <p class="lead">Get your wobbles out before the interview.</p>
           <p>Explain it out loud to Wobble, a very curious brain. Shaky ideas wobble. Steady ones click.</p>
           <div class="row">
@@ -50,6 +50,14 @@
       </div>
       <h2>Three ways to practise</h2>
       <div id="home-modes" class="cards"></div>
+      <div class="band">
+        <div id="band-art"></div>
+        <div>
+          <h2>Or just call</h2>
+          <p>A real conversation of up to 3 minutes, in English, Hindi or Gujarati. Cut in, think out loud, or ask for a hint.</p>
+        </div>
+        <button id="call-band" class="primary light" type="button"><i data-icon="phone"></i>Call Wobble</button>
+      </div>
     </section>
 
     <!-- 2. Setup -->
@@ -151,15 +159,20 @@
     <!-- 6. Call Wobble -->
     <section id="phone" aria-labelledby="phone-title" hidden>
       <div id="handset" data-state="ready">
+        <div id="call-brain">
+          <div id="call-mind"></div>
+          <ul id="call-key" class="key" aria-label="What the folds mean"></ul>
+        </div>
+        <div id="call-side">
         <div class="row spread">
           <span id="call-kind" class="tag"></span>
           <b id="call-left" role="timer"></b>
         </div>
-        <h1 id="phone-title" tabindex="-1">Wobble</h1>
-        <p id="call-state" role="status"></p>
-        <div id="call-mind"></div>
+        <h1 id="phone-title" tabindex="-1">Call Wobble</h1>
+        <p id="call-now"><span id="meter" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span id="call-state" role="status"></span></p>
         <p id="call-line" aria-live="polite"></p>
         <p id="you-said"></p>
+        <p id="call-tip" role="status"></p>
 
         <div id="call-ready">
           <fieldset>
@@ -178,30 +191,32 @@
 
         <div id="call-controls" class="controls" hidden>
           <button id="mute" type="button" aria-pressed="false"><i data-icon="mic"></i><span>Mute</span></button>
+          <button id="cut-in" type="button"><i data-icon="hand"></i><span>Let me talk</span></button>
           <button id="captions" type="button" aria-pressed="true"><i data-icon="captions"></i><span>Captions on</span></button>
           <button id="hang-up" class="hang" type="button"><i data-icon="phone-off"></i>Hang up</button>
         </div>
 
-        <div id="call-over" class="row center" hidden></div>
+        <div id="call-over" class="row" hidden></div>
+        </div>
       </div>
-      <ul id="call-key" class="key" aria-label="What the folds mean"></ul>
     </section>
 
     <!-- 7. Last-minute briefing -->
     <section id="briefing" aria-labelledby="briefing-title" hidden>
-      <div id="briefing-side">
-        <div id="briefing-mind"></div>
-        <p id="briefing-says" class="says"></p>
-        <button id="fix-wobbles" class="primary" type="button"><i data-icon="rotate-ccw"></i><span>Fix my wobbles</span></button>
-      </div>
-      <article id="receipt">
-        <p class="small spread"><span id="receipt-what"></span><span id="receipt-when"></span></p>
+      <div id="briefing-mind"></div>
+      <div id="briefing-top">
+        <p class="spread"><b id="receipt-what"></b><span id="receipt-when"></span></p>
         <h1 id="briefing-title" tabindex="-1"></h1>
-        <div id="receipt-body"></div>
-        <div class="row center">
-          <button id="copy" type="button"><i data-icon="copy"></i>Copy briefing</button>
-          <button id="another" type="button">Practise something else</button>
+        <ul id="tally" class="key"></ul>
+        <p id="briefing-says" class="says"></p>
+        <div class="row">
+          <button id="fix-wobbles" class="primary" type="button"><i data-icon="rotate-ccw"></i><span>Fix my wobbles</span></button>
+          <button id="copy" class="chip" type="button"><i data-icon="copy"></i>Copy briefing</button>
+          <button id="another" class="chip" type="button">Practise something else</button>
         </div>
+      </div>
+      <article id="receipt" aria-label="Your briefing">
+        <div id="receipt-body"></div>
         <p id="caveat" class="small"></p>
       </article>
     </section>
@@ -216,11 +231,13 @@
 
   <dialog id="guide" aria-labelledby="guide-title">
     <form method="dialog">
-      <h2 id="guide-title">How it works</h2>
-      <p>Pick a topic and explain it out loud. Every fold of Wobble's brain holds one idea, and it changes as you talk.</p>
-      <ul id="guide-key" class="key"></ul>
-      <p>Wobble asks about the shaky ideas, then gives you a real case. At the end you get a briefing with your own words in it.</p>
-      <p>An AI judges your words against a checklist. It can be wrong, so check the quotes.</p>
+      <h2 id="guide-title" tabindex="-1" autofocus>How it works</h2>
+      <ol class="how">
+        <li class="warmup"><div data-pose="listening"></div><h3>Explain it out loud</h3><p>Pick a topic and teach it to Wobble. English, Hindi, Gujarati or a mix.</p></li>
+        <li class="pressure"><div data-pose="confused"></div><h3>Watch the folds</h3><p>Each fold holds one idea, and it changes as you talk.</p><ul id="guide-key" class="key"></ul></li>
+        <li class="interview"><div data-pose="celebrating"></div><h3>Steady the wobbles</h3><p>Answer the shaky ones, try a real case, and leave with a briefing in your own words.</p></li>
+      </ol>
+      <p class="small">An AI compares your words with a checklist. It can be wrong, so check the quotes.</p>
       <button class="primary">Got it</button>
     </form>
   </dialog>

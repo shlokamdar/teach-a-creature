@@ -11,7 +11,7 @@
 
 :root {
   /* Base */
-  --cream: #fff9eb;      /* the page */
+  --cream: #fff9eb;      /* behind the cards on the first page */
   --surface: #fffef9;    /* paper cards */
   --ink: #281c38;        /* text and outlines */
   --quiet: #5e5368;      /* small notes, 6.9:1 on cream */
@@ -20,6 +20,12 @@
   --night: #301f4c;      /* the call */
   --coral: #ff806f;      /* recording and hanging up */
   --skin: #ff9994;       /* Wobble */
+
+  /* Where you are. The whole page takes this colour. */
+  --sky: #a9d9ff;        /* home */
+  --leaf: #63cfae;       /* Warm Up */
+  --lilac: #bba6ff;      /* Interview Room */
+  --amber: #ffb961;      /* Pressure Round */
 
   /* What came across. Each one also has its own mark, edge, line and name. */
   --clicked: #9beaca;    --clicked-ink: #14573e;
@@ -30,8 +36,8 @@
   /* Type */
   --display: Fredoka, Deva, Gujr, system-ui, sans-serif;
   --body: "DM Sans", Deva, Gujr, system-ui, sans-serif;
-  --size-hero: clamp(38px, 11.5vw, 84px);
-  --size-title: clamp(28px, 5vw, 42px);
+  --size-hero: clamp(42px, 12.6vw, 100px);
+  --size-title: clamp(32px, 5.4vw, 56px);
   --size-question: clamp(24px, 3vw, 34px);
   --size-long-question: clamp(20px, 2.3vw, 26px);
   --size-body: 17px;

@@ -45,7 +45,7 @@ window.openMic = async () => {
     DEMO.done();
     throw new DOMException("no", "NotAllowedError");
   }
-  mic = { stream: { getTracks: () => [] }, close: () => (mic = null) };
+  mic = { stream: { getTracks: () => [] }, level: () => 0.03 + Math.random() * 0.06, close: () => (mic = null) };
 };
 window.listen = ({ handsFree, onTick }) => {
   const started = Date.now();
@@ -86,13 +86,20 @@ window.listen = ({ handsFree, onTick }) => {
 // A scripted call that uses the same screen, the same folds and the same ending as a real one.
 window.liveCall = (ui, { topicId }) => {
   let end;
+  const pretend = { cutIn() {} };
   const over = new Promise((done) => (end = done));
   const done = (async () => {
     const { lesson: mine, progress } = DEMO.start(topicId);
     ui.progress(progress());
     let stopped = false;
     over.then(() => (stopped = true));
-    const wait = (ms) => Promise.race([new Promise((r) => setTimeout(r, ms)), over]);
+    let cut = () => {};
+    pretend.cutIn = () => cut();
+    const wait = (ms) => Promise.race([new Promise((r) => setTimeout(r, ms)), over, new Promise((r) => (cut = r))]);
+    // The bars move the way they do when you talk.
+    const meter = setInterval(() => ui.level(document.getElementById("handset").dataset.state === "listening" && talking ? 0.3 + Math.random() * 0.7 : 0), 90);
+    over.then(() => clearInterval(meter));
+    let talking = false;
     await wait(2400);
     if (DEMO.problem === "nocall") {
       DEMO.done();
@@ -111,7 +118,9 @@ window.liveCall = (ui, { topicId }) => {
     const youSay = async (text) => {
       if (stopped) return;
       ui.state("listening");
+      talking = true;
       await wait(2300);
+      talking = false;
       if (stopped) return;
       ui.you(text);
       DEMO.merge(mine, DEMO.judge(mine.topic, mine.topic.points, text));
@@ -122,8 +131,26 @@ window.liveCall = (ui, { topicId }) => {
     await youSay(set.teach);
     if (DEMO.problem === "drop") {
       DEMO.done();
-      clearInterval(ticking);
-      return { reason: "dropped", problem: "", lost: 0 };
+      if (!(await ui.paused("The line closed by itself."))) {
+        clearInterval(ticking);
+        return { reason: "you", problem: "", lost: 0 };
+      }
+      await wobbleSays(`I am back! Take your time. Where were we with ${mine.topic.title}?`);
+    }
+    if (DEMO.problem === "quiet") {
+      DEMO.done();
+      await wobbleSays("And what about the other one?");
+      ui.state("listening");
+      await wait(1500);
+      ui.quiet(true);
+      await wait(4500);
+      ui.quiet(false);
+      if (!stopped && !(await ui.paused("It was quiet for a while, so the line closed."))) {
+        clearInterval(ticking);
+        clearInterval(meter);
+        return { reason: "you", problem: "", lost: 0 };
+      }
+      await wobbleSays(`I am back! Take your time. Where were we with ${mine.topic.title}?`);
     }
     const asked = [];
     while (!stopped) {
@@ -141,7 +168,7 @@ window.liveCall = (ui, { topicId }) => {
     clearInterval(ticking);
     return { reason: "you", problem: "", lost: 0 };
   })();
-  return { live: true, done, hangUp: () => end(), mute() {} };
+  return Object.assign(pretend, { live: true, done, hangUp: () => end(), mute() {} });
 };
 
 // The strip above the page.

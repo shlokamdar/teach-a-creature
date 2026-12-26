@@ -36,9 +36,14 @@ def needed(results: list) -> int:
 
 
 def merge(before: list, answer: list) -> list:
-    """A later verdict counts only if the learner said something about that idea."""
+    """A later verdict counts only if the learner said something about that idea.
+
+    An idea that already clicked keeps its first words. Later remarks are often about something
+    else, and they must not replace a good quote with a vague one.
+    """
     later = {r["id"]: r for r in answer if r["verdict"] in ("correct", "misconception")}
-    return [later.get(r["id"], r) for r in before]
+    return [r if r["verdict"] == "correct" and later.get(r["id"], r)["verdict"] == "correct" else later.get(r["id"], r)
+            for r in before]
 
 
 def next_gap(lesson: dict):

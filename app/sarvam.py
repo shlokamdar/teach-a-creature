@@ -4,6 +4,8 @@ import json
 import os
 import re
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,6 +32,22 @@ def client() -> SarvamAI:
     if not key:
         raise SarvamError("The server has no API key. Add SARVAM_API_KEY to .env and restart.")
     return SarvamAI(api_subscription_key=key, timeout=45, follow_redirects=False)
+
+
+_options = ContextVar("options", default=None)
+
+
+@contextmanager
+def in_a_hurry(seconds: int = 8):
+    """For live calls. Most answers take about a second, but now and then one hangs for a minute.
+
+    So this gives up early and asks again, instead of leaving the folds behind the conversation.
+    """
+    before = _options.set({"timeout_in_seconds": seconds, "max_retries": 0})
+    try:
+        yield
+    finally:
+        _options.reset(before)
 
 
 def _friendly(code) -> str:
@@ -81,6 +99,7 @@ def chat_json(system: str, user: str, schema: dict, name: str,
                 "type": "json_schema",
                 "json_schema": {"name": name, "schema": schema, "strict": True},
             },
+            request_options=_options.get(),
         ))
         match = re.search(r"\{.*\}", reply.choices[0].message.content or "", re.DOTALL)
         try:

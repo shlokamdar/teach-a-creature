@@ -60,31 +60,37 @@ function showBriefing({ topic, mode, data, cases }) {
   const text = []; // the same briefing as plain text, for the copy button
   const write = (words) => text.push(words);
 
-  const section = (title, tag = "ul", className = "") => {
-    const box = add(body, "section", "", "");
+  // Two columns on a wide screen: what you still have to say, and what you already said.
+  const [first, second, rest] = ["column", "column", "rest"].map((name) => add(body, "div", name, ""));
+  const section = (title, className = "", place = first) => {
+    const box = add(place, "section", className, "");
     add(box, "h2", "", title);
     write(`\n${title}`);
-    return add(box, tag, className, "");
+    return add(box, "ul", "", "");
   };
-  const item = (list, result, { quote, fact, note, tries = [] }) => {
+  const tick = (list, task) => {
+    const row = add(list, "label", "check", "");
+    add(row, "input", "", "").type = "checkbox";
+    row.append(task);
+  };
+  // practise: an idea you still have to say, so it comes with the line to say and a box to tick.
+  const item = (list, result, { tries = [], note, practise }) => {
     const row = add(list, "li", "item", "");
     mark(row, result.verdict);
     add(row, "strong", "", result.label);
-    write(`- ${result.label} (${STATES[result.verdict].name})`);
+    write(`${practise ? "[ ]" : "-"} ${result.label} (${STATES[result.verdict].name})`);
     for (const [when, words] of tries) {
-      const line = add(row, "p", "", `${when}: `);
-      add(line, "q", "", words);
+      if (!words) continue;
+      add(add(row, "p", "", `${when}: `), "q", "", words);
       write(`  ${when}: "${words}"`);
     }
-    if (quote) {
-      add(add(row, "p", "", "You said: "), "q", "", quote);
-      write(`  You said: "${quote}"`);
-    }
-    if (fact) {
+    if (practise) {
+      const fact = facts[result.id]?.fact || "";
       add(row, "p", "fact", fact);
       write(`  Say this: ${fact}`);
     }
     if (note) add(row, "p", "small", note);
+    if (practise) tick(row, "I said it out loud");
   };
 
   const rounds = cases || [{ topic, data }];
@@ -92,76 +98,77 @@ function showBriefing({ topic, mode, data, cases }) {
   const real = rounds.flatMap((r) => r.data.results);
   const facts = Object.assign({}, ...rounds.map((r) => r.data.revision));
   const all = cases ? real : ideas;
-  const title = all.length ? headline(all) : "Nothing to brief you on yet.";
-  $("briefing-title").textContent = title;
+  const right = count(all, "correct");
+  $("briefing-title").textContent = all.length ? `${right} of ${all.length} clicked` : "Nothing to brief you on yet";
+  $("tally").replaceChildren();
+  for (const state of ["misconception", "unclear", "missing"]) {
+    const n = count(all, state);
+    if (!n) continue;
+    const chip = add($("tally"), "li", state, "");
+    const node = add(chip, "span", "mark", "");
+    node.setAttribute("aria-hidden", "true");
+    node.innerHTML = markIcon(state);
+    chip.append(`${n} ${STATES[state].name.toLowerCase()}`);
+  }
   $("receipt-what").textContent = cases ? "Pressure Round" : topic.title;
   $("receipt-when").textContent = new Date().toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-  write(`Wobble briefing: ${cases ? "Pressure Round" : topic.title}\n${title}`);
+  write(`Wobble briefing: ${cases ? "Pressure Round" : topic.title}\n${all.length ? headline(all) : ""}`);
 
   const helped = data?.helped || [];
-  const firstWords = (result) => {
-    const before = data && verdictOf(data.first, result.id);
-    return before && before.evidence && before.evidence !== result.evidence ? before.evidence : "";
+  const tries = (result) => {
+    const before = data && !cases && verdictOf(data.first, result.id);
+    return before?.evidence && before.evidence !== result.evidence && result.evidence
+      ? [["At first", before.evidence], ["Then", result.evidence]] : [["You said", result.evidence]];
   };
+  const steadyIdea = (r) => r.verdict === "correct" && !helped.includes(r.id);
+  const worst = ["misconception", "unclear", "missing", "correct"]; // a mistake is worse than a gap
+  const todo = ideas.filter((r) => !steadyIdea(r)).sort((a, b) => worst.indexOf(a.verdict) - worst.indexOf(b.verdict));
+  const clicked = ideas.filter(steadyIdea);
 
-  const clicked = ideas.filter((r) => r.verdict === "correct" && !helped.includes(r.id));
+  if (todo.length) {
+    const list = section("Say these out loud", "todo");
+    for (const r of todo)
+      item(list, r, { tries: tries(r), practise: true,
+        note: r.verdict === "unclear" ? "I found no exact words to back this up, so I did not judge it."
+          : r.verdict === "correct" ? "Wobble told you this one first, so say it again without help." : "" });
+  }
   if (clicked.length) {
-    const list = section("What clicked");
-    for (const r of clicked) {
-      const before = firstWords(r);
-      item(list, r, before ? { tries: [["At first", before], ["Then", r.evidence]] } : { quote: r.evidence });
-    }
+    const list = section("These clicked", "done", todo.length ? second : first);
+    for (const r of clicked) item(list, r, { tries: tries(r) });
   }
-  const withHelp = ideas.filter((r) => r.verdict === "correct" && helped.includes(r.id));
-  if (withHelp.length) {
-    const list = section("Clicked after a hint");
-    for (const r of withHelp) item(list, r, { quote: r.evidence, note: "Wobble told you this one first, so try it again without help." });
+  if (data?.helped === null) {
+    const words = "I could not check which ideas needed a hint.";
+    add(second, "p", "small", words);
+    write(words);
   }
-  if (data?.helped === null) write("I could not check which ideas needed a hint.");
-
-  const shaky = ideas.filter((r) => r.verdict === "misconception" || r.verdict === "unclear");
-  if (shaky.length) {
-    const list = section("Still shaky");
-    for (const r of shaky)
-      item(list, r, { quote: r.evidence, fact: facts[r.id]?.fact,
-        note: r.verdict === "unclear" ? "I found no exact words to back this up, so I did not judge it." : "" });
-  }
-  const missing = ideas.filter((r) => r.verdict === "missing");
-  if (missing.length) {
-    const list = section("You never said this");
-    for (const r of missing) item(list, r, { fact: facts[r.id]?.fact });
-  }
-  for (const round of rounds) {
+  for (const [i, round] of rounds.entries()) {
     if (!round.data.results.length) continue;
-    const list = section(cases ? round.topic.title : "The real case");
-    for (const r of round.data.results)
-      item(list, r, { quote: r.evidence, fact: r.verdict === "correct" ? "" : facts[r.id]?.fact });
+    const list = section(cases ? round.topic.title : "The real case", "", cases && i % 2 === 0 ? first : second);
+    for (const r of round.data.results) item(list, r, { tries: [["You said", r.evidence]], practise: r.verdict !== "correct" });
+  }
+
+  const steady = !todo.length && !real.some((r) => r.verdict !== "correct");
+  const last = section(todo.length ? "Then, before you go in" : "Before you go in", "last", todo.length ? first : second);
+  for (const task of steady ? ["Say the whole answer once more, in under a minute."] : ["Say the whole answer in under a minute.", "Give one example from your own work."]) {
+    tick(add(last, "li", "", ""), task);
+    write(`[ ] ${task}`);
   }
 
   const order = cases ? real : topic.points;
   if (order.length) {
-    const list = section(cases ? "Your answer outlines" : "Your answer, in order", "ol", "outline");
+    const box = add(rest, "details", "", "");
+    add(box, "summary", "", cases ? "The answers, in order" : "The whole answer, in order");
+    write(`\n${cases ? "The answers, in order" : "The whole answer, in order"}`);
+    const list = add(box, "ol", "outline", "");
     for (const point of order) {
       add(add(list, "li", "", ""), "span", "", facts[point.id].fact);
       write(`- ${facts[point.id].fact}`);
     }
   }
 
-  const todo = [...shaky, ...missing, ...withHelp, ...real.filter((r) => r.verdict !== "correct")];
-  const checklist = section("Before you go in", "div", "checklist");
-  const tasks = todo.slice(0, 4).map((r) => `Say it out loud without notes: ${r.label.replace(/[?.]$/, "")}.`);
-  tasks.push(todo.length ? "Give one example from your own work." : "Say the whole answer once more, in under a minute.");
-  for (const task of tasks) {
-    const row = add(checklist, "label", "check", "");
-    const box = add(row, "input", "", "");
-    box.type = "checkbox";
-    row.append(task);
-    write(`[ ] ${task}`);
-  }
-
   const links = [...new Set(Object.values(facts).flatMap((f) => f.sources))];
   if (links.length) {
-    const list = section("Where this comes from", "ul", "sources");
+    const list = section("Where this comes from", "sources", rest);
     for (const url of links) {
       const link = add(add(list, "li", "", ""), "a", "", linkName(url));
       link.href = url;
@@ -178,6 +185,5 @@ function showBriefing({ topic, mode, data, cases }) {
   } This is what came across today. It does not prove that you know the whole topic.`;
   write(`\n${$("caveat").textContent}`);
 
-  const weak = cases ? real.some((r) => r.verdict !== "correct") : ideas.some((r) => r.verdict !== "correct") || withHelp.length > 0;
-  return { text: text.join("\n"), weak, steady: !todo.length };
+  return { text: text.join("\n"), weak: cases ? !steady : todo.length > 0, steady };
 }

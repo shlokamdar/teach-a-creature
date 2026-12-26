@@ -262,8 +262,26 @@ def live_start(body: LiveStart):
     if not limits.live_call_allowed():
         raise HTTPException(429, "Wobble has had enough calls for one day. You can still talk in turns or type.")
     lesson = rounds.start(body.topic, body.creature, _nothing(topic), body.language)
-    lesson["live"] = "ready"
+    lesson.update(live="ready", calls=1)
     return {**_progress(lesson, None), "seconds": live.SECONDS, "brief": live.brief(topic, body.language)}
+
+
+@app.post("/api/live/again")
+def live_again(body: LessonId):
+    """Sarvam ended the call, for example after a quiet moment. It goes on with what came across so far."""
+    lesson, topic = _lesson(body.lesson)
+    if lesson.get("live") != "used":
+        raise HTTPException(409, "This call is over. Please start a new one.")
+    if lesson["calls"] >= live.MOST_CALLS:
+        raise HTTPException(429, "That was a long call. Try the real case now, or start a new call.")
+    lesson.update(live="ready", calls=lesson["calls"] + 1)
+    clicked = {r["id"] for r in lesson["now"] if r["verdict"] == "correct"}
+    return {**_progress(lesson, None), "brief": live.brief(topic, _spoken_most(lesson), clicked)}
+
+
+def _spoken_most(lesson: dict) -> str:
+    spoken = lesson.get("spoken")
+    return max(spoken, key=spoken.get) if spoken else lesson["language"]
 
 
 @app.get("/api/live/connect/{path:path}")
@@ -293,12 +311,18 @@ def live_heard(body: LiveWords):
 
     said = lesson.setdefault("said", [])
     if body.creature.strip():
-        said.append(live.in_english_letters(body.creature.strip()[:1000]))
-    words = live.in_english_letters(words)
+        lesson["before"] = body.creature.strip()[-1000:]
+        said.append(live.in_english_letters(lesson["before"]))
+        lesson["just_said"] = ""  # Wobble spoke, so this is a new answer
+    just_said = lesson.get("just_said", "")
+    lesson["just_said"] = f"{just_said} {words}".strip()[-600:]
+    # The judge reads what was really said. The screen shows it in English letters.
+    spoken_words, words = words, live.in_english_letters(words)
     if len(words.split()) >= 3:  # "ha" or "okay" is not an explanation
         before = {r["id"]: r for r in lesson["now"]}
         mistakes = {i: r["evidence"] for i, r in before.items() if r["verdict"] == "misconception"}
-        heard = engine.assess_answer(lesson["topic"], "", said[-1] if said else "", words, mistakes)["results"]
+        with sarvam.in_a_hurry():
+            heard = engine.assess_spoken(lesson["topic"], lesson.get("before", ""), just_said, spoken_words, mistakes, words)["results"]
         lesson["now"] = rounds.merge(lesson["now"], heard)
         lesson["first"] = [now if first["verdict"] == "missing" else first
                            for first, now in zip(lesson["first"], lesson["now"])]
@@ -321,10 +345,7 @@ def live_end(body: LiveWords):
         lesson["helped"] = engine.given_away(lesson["topic"], before)
     except SarvamError:
         lesson["helped"] = None  # say so on the map instead of guessing
-    spoken = lesson.get("spoken")
-    if spoken:  # the new situation comes in the language the learner used most
-        lesson["language"] = max(spoken, key=spoken.get)
-    code = lesson["language"]
+    code = lesson["language"] = _spoken_most(lesson)  # the new situation comes in the language the learner used most
     return {**_progress(lesson, None), "helped": lesson["helped"],
             "line": creatures.react(lesson["creature"], ["lead"], code),
             "situation": creatures.situation(lesson["creature"], topic, code)}

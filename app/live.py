@@ -18,6 +18,7 @@ from app import sarvam
 
 RUNTIME = "https://apps.sarvam.ai/api/app-runtime"
 SECONDS = 180
+MOST_CALLS = 4  # Sarvam can hang up on a quiet caller, so the same call may go on this many times
 # It speaks with the voice that was chosen for the agent in the dashboard.
 CREATURES = {"wobble"}
 
@@ -26,6 +27,14 @@ GREETINGS = {
     "en": "Hi, I am Wobble! Today you explain {} to me. Go on, start!",
     "hi": "हाय, मैं Wobble हूँ! आज तुम मुझे {} समझाओ। चलो, शुरू करो!",
     "gu": "હાય, હું Wobble છું! આજે તમે મને {} શીખવાડો. ચાલો, શરૂ કરો!",
+}
+
+
+# After Sarvam hung up and the learner called back.
+WELCOME_BACK = {
+    "en": "I am back! Take your time. Where were we with {}?",
+    "hi": "मैं वापस आ गया! आराम से सोचो। {} में हम कहाँ थे?",
+    "gu": "હું પાછો આવી ગયો! શાંતિથી વિચારો. {} માં આપણે ક્યાં હતા?",
 }
 
 
@@ -40,15 +49,20 @@ def ready() -> bool:
     return all(_settings())
 
 
-def brief(topic: dict, code: str) -> dict:
-    """What the agent needs to know before it says hello."""
+def brief(topic: dict, code: str, clicked: set = None) -> dict:
+    """What the agent needs to know before it says hello.
+
+    clicked: the ideas that already came across, when a call goes on after it was cut.
+    """
     ideas = "\n".join(
-        f"{n}. {p['label']}\n   Right: {p.get('learn', p['fact'])}\n   Common mistake: {p['misconception']}"
+        f"{n}. {p['label']}{' (already explained well, so do not ask about it again)' if p['id'] in (clicked or ()) else ''}\n"
+        f"   Right: {p.get('learn', p['fact'])}\n   Common mistake: {p['misconception']}"
         for n, p in enumerate(topic["points"], 1))
     return {
-        "agent_variables": {"topic": topic["title"], "ideas": ideas},
+        # The agent in the dashboard calls the list ideas_here. Older ones call it ideas.
+        "agent_variables": {"topic": topic["title"], "ideas_here": ideas, "ideas": ideas},
         "initial_language_name": LANGUAGES[code],
-        "initial_bot_message": GREETINGS[code].format(topic["title"]),
+        "initial_bot_message": (GREETINGS if clicked is None else WELCOME_BACK)[code].format(topic["title"]),
     }
 
 
