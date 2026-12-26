@@ -14,10 +14,10 @@ CUTS = [
  ("practice", "upload", -.6, 1.2, "Practice", "Your job-prep PDF", "Sample PDF"),
  ("practice", "pdfTopics", .3, 2.0, "Practice", "Topics pulled from the PDF", "Sample PDF · wait trimmed"),
  ("learn", "shuffled", -.7, 1.3, "Learn", "Shuffle a concept", ""),
- ("learn", "explained", 0, 3.8, "Learn", "Wobble explains it out loud", "Wait trimmed"),
+ ("learn", "explained", 0, 4.9, "Learn", "Wobble explains it out loud", "Wait trimmed"),
  ("voice", "mic", .55, 3.5, "Powered by Sarvam", "Speak your answer", "AI sample voice"),
  ("voice", "transcript", .1, 2.4, "Sarvam Dictate", "Speech to text", "AI sample voice · wait trimmed"),
- ("voice", "followUp", 0, 7.3, "Sarvam 105B + Bulbul v4 Flash", "Feedback and spoken follow-up", "Wait trimmed"),
+ ("voice", "followUp", 0, 8.2, "Sarvam 105B + Bulbul v4 Flash", "Feedback and spoken follow-up", "Wait trimmed"),
  ("quickprep", "qpBuild", -.6, 1.1, "Quick Prep", "Last-minute revision", ""),
  ("quickprep", "qpPlan", .3, 2.2, "Quick Prep", "A plan for the time you have", "Wait trimmed"),
  ("wobbles", "wobbles", .4, 2.3, "My Wobbles", "Weak concepts, saved to revisit", ""),
@@ -65,6 +65,7 @@ for t, m, o, s, *_ in CUTS:
         a0 = M[m] + o
         for st, p in sounds:
             if t == "voice" and m != "mic" and p.name == "mic.wav": continue
+            if st < M["take:" + t]: continue  # leaving a page stops its voice, so nothing carries over from an earlier take
             beg, end = max(a0, st), min(a0 + s, st + length(p))
             if end - beg < .15: continue
             cmd += ["-i", p]; dur = end - beg
