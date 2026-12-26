@@ -2,6 +2,14 @@
 // Clearly identifies sample data as a demonstration while preserving mascot animations, concept map, and recap.
 
 (() => {
+  const $ = (id) => document.getElementById(id);
+  const add = (parent, tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  };
   const DEMO_AUDIO = [
     "/api/demo/audio/reply.mp3",
     "/api/demo/audio/voice-duck-A-en.mp3",
@@ -632,5 +640,291 @@
     handle: handleDemoApi,
     samplePdf: () => structuredClone(DEMO_PDF_TOPICS),
     sampleTranscript: sampleTranscriptFor,
+  };
+
+  // ---- Guided Demo Walkthrough (clearly labeled sample conversation, zero Sarvam API calls) ----
+  const wtAudio = new Audio();
+  let wtTrack = "practice";
+  let wtStep = 0;
+
+  const WT_PRACTICE_STEPS = [
+    {
+      label: "Step 1 of 6 · Example question",
+      heading: "Wobble asks you to explain out loud",
+      caption: "Wobble opens with a real interview prompt—no notes, no multiple choice.",
+      mood: "asking",
+      who: "Wobble asks · Security groups vs network ACLs",
+      prompt: "Explain how security groups and network ACLs protect a server in AWS. What happens when the server replies to a request?",
+      btn: "Play sample answer",
+      btnIcon: "volume",
+    },
+    {
+      label: "Step 2 of 6 · Sample transcription & concept map",
+      heading: "Sample speech transcribed & mapped",
+      caption: "In live mode, Sarvam Dictate transcribes English, Hindi, Gujarati, or mixed speech while Wobble maps steady vs. shaky ideas.",
+      mood: "thinking",
+      who: "Wobble listens · Concept map updates",
+      prompt: "Notice how Wobble caught the misconception on network ACLs without revealing the answer yet.",
+      transcriptLabel: "Sample speaker transcript (prerecorded example)",
+      transcript: "A security group is stateful, so it remembers connections and lets replies out automatically. A network ACL also lets replies out automatically.",
+      audio: "/api/demo/audio/reply.mp3",
+      ideas: [
+        { id: "sg_memory", name: "Remembering connections", side: "Security group", state: "correct" },
+        { id: "sg_reply", name: "Replies going out", side: "Security group", state: "correct" },
+        { id: "nacl_reply", name: "Replies going out", side: "Network ACL", state: "misconception" },
+        { id: "level", name: "What it protects", side: "", state: "missing" },
+        { id: "rule_type", name: "Allow and deny rules", side: "", state: "missing" },
+      ],
+      btn: "See Wobble's follow-up",
+      btnIcon: "arrow-right",
+    },
+    {
+      label: "Step 3 of 6 · Constructive follow-up",
+      heading: "Wobble probes the shaky claim",
+      caption: "Wobble quotes the shaky sentence verbatim and asks one focused follow-up question instead of lecturing.",
+      mood: "confused",
+      who: "Wobble asks",
+      prompt: "I heard, \"A network ACL also lets replies out automatically.\" What happens to return traffic if a network ACL has no outbound rule?",
+      audio: "/api/demo/audio/voice-duck-A-en.mp3",
+      btn: "See an example response",
+      btnIcon: "volume",
+    },
+    {
+      label: "Step 4 of 6 · Trying again",
+      heading: "The gap turns steady",
+      caption: "Once the speaker corrects the idea in their own words, Wobble lights up and updates the concept map.",
+      mood: "clicking",
+      who: "Wobble reacts",
+      prompt: "Oh! That clicked! Now let's test this in a real production scenario.",
+      transcriptLabel: "Sample follow-up response (prepared example)",
+      transcript: "Oh right, network ACLs are stateless, so return traffic needs an explicit outbound allow rule.",
+      audio: "/api/demo/audio/voice-duck-B-en.mp3",
+      ideas: [
+        { id: "sg_memory", name: "Remembering connections", side: "Security group", state: "correct" },
+        { id: "sg_reply", name: "Replies going out", side: "Security group", state: "correct" },
+        { id: "nacl_reply", name: "Replies going out", side: "Network ACL", state: "correct" },
+        { id: "level", name: "What it protects", side: "", state: "missing" },
+        { id: "rule_type", name: "Allow and deny rules", side: "", state: "missing" },
+      ],
+      btn: "See real application case",
+      btnIcon: "arrow-right",
+    },
+    {
+      label: "Step 5 of 6 · Real application case",
+      heading: "Apply it under pressure",
+      caption: "Every rehearsal tests whether you can diagnose a real scenario instead of reciting definitions.",
+      mood: "encouraging",
+      who: "Real case · What would you change?",
+      prompt: "Your web server's security group allows HTTPS in. Its subnet has a custom network ACL allowing HTTPS in only. Users say the site times out. Why?",
+      transcriptLabel: "Sample case response (prepared example)",
+      transcript: "The network ACL is stateless, so it blocks the server's outbound replies. I would add an outbound allow rule to the network ACL.",
+      feedbackLabel: "Case evaluation · 2 of 2 Steady",
+      feedback: "Nice! You spotted the outbound NACL block and picked the exact fix without touching the security group.",
+      btn: "See sample recap",
+      btnIcon: "arrow-right",
+    },
+    {
+      label: "Step 6 of 6 · Morning-After Recap",
+      heading: "Leave with your own quotes & next step",
+      caption: "Unfinished or shaky points automatically flow into My Wobbles for quick revision before your interview.",
+      mood: "celebrating",
+      who: "Morning-After Learning Recap (Sample)",
+      prompt: "Here is how your sample session settles—every steady idea, every caught wobble, and one concrete thing to practise next.",
+      recap: {
+        steady: ["Remembering connections (Security group)", "Replies going out (Security group)", "Real case: Outbound NACL fix"],
+        fixed: ["Replies going out (Network ACL) — corrected on follow-up", "Saved to My Wobbles: What it protects · Allow and deny rules"],
+      },
+    },
+  ];
+
+  const WT_LEARN_STEPS = [
+    {
+      label: "Step 1 of 4 · Curious library",
+      heading: "Learn like talking to a curious friend",
+      caption: "Wobble introduces a fresh concept aloud with a short explanation, an everyday analogy, and a practical example.",
+      mood: "happy",
+      who: "Wobble teaches · Idempotency Keys (Sample)",
+      prompt: "Think of an elevator call button—pressing it five times doesn't summon five elevators. Payment APIs use an idempotency key so retries never charge you twice.",
+      btn: "Play sample lesson",
+      btnIcon: "volume",
+    },
+    {
+      label: "Step 2 of 4 · Respond naturally",
+      heading: "Interrupt, ask questions, or continue",
+      caption: "Learners can say 'Explain simpler', ask 'What if...', or say 'Okay, got it' to move to the puzzle.",
+      mood: "listening",
+      who: "Sample learner response",
+      prompt: "The learner taps or says they are ready to try the application check.",
+      transcriptLabel: "Sample learner response (prepared example)",
+      transcript: "Okay, got it! Ask me the application question.",
+      audio: "/api/demo/audio/voice-duck-C-en.mp3",
+      btn: "See application puzzle",
+      btnIcon: "arrow-right",
+    },
+    {
+      label: "Step 3 of 4 · One application puzzle",
+      heading: "Check intuition with one puzzle",
+      caption: "Instead of a dry quiz, Wobble asks one concrete scenario question to check whether the concept clicked.",
+      mood: "asking",
+      who: "Wobble asks",
+      prompt: "If a mobile app retries a failed 'Create Order' request on shaky Wi-Fi without an idempotency key, what could go wrong?",
+      btn: "See an example response",
+      btnIcon: "volume",
+    },
+    {
+      label: "Step 4 of 4 · Concept clicked!",
+      heading: "Honest feedback & local progress",
+      caption: "Wobble confirms what clicked in the learner's own words and saves progress locally so concepts don't repeat.",
+      mood: "celebrating",
+      who: "Wobble celebrates",
+      prompt: "Spot on! Without that key, the server treats each retry as a brand-new order and creates duplicates.",
+      transcriptLabel: "Sample puzzle answer (prepared example)",
+      transcript: "The server would treat the retry as a new request and create duplicate orders or double-charge the customer.",
+      audio: "/api/demo/audio/voice-duck-D-en.mp3",
+      feedbackLabel: "Understanding check · Clicked!",
+      feedback: "Saved to explored concepts. You can save any lesson for later or shuffle to the next concept.",
+      recap: {
+        steady: ["Analogy: Elevator call button", "Puzzle: Prevented duplicate orders on retry"],
+        fixed: ["Saved locally to avoid repeating concepts"],
+      },
+    },
+  ];
+
+  function playWtAudio(url) {
+    wtAudio.pause();
+    if (!url) return;
+    wtAudio.src = url;
+    wtAudio.currentTime = 0;
+    wtAudio.onplaying = () => {
+      pose($("wt-wobble"), "talking");
+      if ($("wt-audio-state")) $("wt-audio-state").textContent = "Playing prerecorded sample";
+    };
+    const done = () => {
+      const steps = wtTrack === "practice" ? WT_PRACTICE_STEPS : WT_LEARN_STEPS;
+      pose($("wt-wobble"), steps[wtStep]?.mood || "listening");
+      if ($("wt-audio-state")) $("wt-audio-state").textContent = "Prerecorded sample";
+    };
+    wtAudio.onended = done;
+    wtAudio.onpause = done;
+    wtAudio.onerror = done;
+    wtAudio.play().catch(done);
+  }
+
+  function renderWalkthrough() {
+    const steps = wtTrack === "practice" ? WT_PRACTICE_STEPS : WT_LEARN_STEPS;
+    const s = steps[wtStep] || steps[0];
+
+    $("wt-track-practice").setAttribute("aria-selected", String(wtTrack === "practice"));
+    $("wt-track-learn").setAttribute("aria-selected", String(wtTrack === "learn"));
+
+    const stepper = $("wt-stepper");
+    stepper.replaceChildren();
+    steps.forEach((item, idx) => {
+      const b = add(stepper, "button", `wt-step-btn${idx < wtStep ? " done" : ""}`, `${idx + 1}`);
+      b.type = "button";
+      b.setAttribute("aria-label", item.label);
+      if (idx === wtStep) b.setAttribute("aria-current", "step");
+      b.onclick = () => {
+        wtStep = idx;
+        renderWalkthrough();
+      };
+    });
+
+    pose($("wt-wobble"), s.mood);
+    $("wt-step-label").textContent = s.label;
+    $("wt-heading").textContent = s.heading;
+    $("wt-caption").textContent = s.caption;
+    $("wt-prompt-who").textContent = s.who;
+    $("wt-prompt-text").textContent = s.prompt;
+
+    $("wt-transcript-box").hidden = !s.transcript;
+    if (s.transcript) {
+      $("wt-transcript-label").textContent = s.transcriptLabel || "Sample transcript";
+      $("wt-transcript-text").textContent = s.transcript;
+    }
+
+    $("wt-map-wrap").hidden = !s.ideas;
+    if (s.ideas) drawIdeas($("wt-ideas"), s.ideas);
+
+    $("wt-feedback-box").hidden = !s.feedback;
+    if (s.feedback) {
+      $("wt-feedback-label").textContent = s.feedbackLabel || "Feedback";
+      $("wt-feedback-text").textContent = s.feedback;
+    }
+
+    $("wt-recap-box").hidden = !s.recap;
+    if (s.recap) {
+      const steady = $("wt-recap-steady");
+      const fixed = $("wt-recap-fixed");
+      steady.replaceChildren();
+      fixed.replaceChildren();
+      s.recap.steady.forEach((t) => add(steady, "li", "", t));
+      s.recap.fixed.forEach((t) => add(fixed, "li", "", t));
+    }
+
+    const isLast = wtStep === steps.length - 1;
+    $("wt-actions").hidden = isLast;
+    if (!isLast) {
+      setIcon($("wt-primary-btn").firstElementChild, s.btnIcon || "arrow-right");
+      $("wt-primary-btn").lastElementChild.textContent = s.btn || "Next step";
+      $("wt-prev-btn").hidden = wtStep === 0;
+      $("wt-next-btn").hidden = false;
+    }
+  }
+
+  $("wt-track-practice").onclick = () => {
+    wtAudio.pause();
+    wtTrack = "practice";
+    wtStep = 0;
+    renderWalkthrough();
+  };
+  $("wt-track-learn").onclick = () => {
+    wtAudio.pause();
+    wtTrack = "learn";
+    wtStep = 0;
+    renderWalkthrough();
+  };
+  $("wt-primary-btn").onclick = () => {
+    const steps = wtTrack === "practice" ? WT_PRACTICE_STEPS : WT_LEARN_STEPS;
+    if (wtStep < steps.length - 1) {
+      wtStep += 1;
+      renderWalkthrough();
+      if (steps[wtStep].audio) playWtAudio(steps[wtStep].audio);
+    }
+  };
+  $("wt-prev-btn").onclick = () => {
+    wtAudio.pause();
+    if (wtStep > 0) {
+      wtStep -= 1;
+      renderWalkthrough();
+    }
+  };
+  $("wt-next-btn").onclick = () => {
+    wtAudio.pause();
+    const steps = wtTrack === "practice" ? WT_PRACTICE_STEPS : WT_LEARN_STEPS;
+    if (wtStep < steps.length - 1) {
+      wtStep += 1;
+      renderWalkthrough();
+    }
+  };
+  $("wt-replay-btn").onclick = () => {
+    wtAudio.pause();
+    wtStep = 0;
+    renderWalkthrough();
+  };
+  $("wt-unlock-btn").onclick = () => {
+    wtAudio.pause();
+    WobbleApp.openUnlockModal("Ready to practise yourself? Enter an access code to unlock live recording, custom topics, PDF coaching, and personalised feedback.");
+  };
+
+  window.WobbleWalkthrough = {
+    start(track = "practice") {
+      wtAudio.pause();
+      wtTrack = track === "learn" ? "learn" : "practice";
+      wtStep = 0;
+      WobbleApp.show("walkthrough");
+      renderWalkthrough();
+    },
+    stop: () => wtAudio.pause(),
   };
 })();

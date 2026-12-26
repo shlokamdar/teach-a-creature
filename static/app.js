@@ -97,22 +97,22 @@ const callWobble = wobbleWith($("call-wobble"), $("call-ideas"));
 const inSession = () => ["room", "phone", "star-room", "quickprep-room"].includes(document.body.dataset.screen);
 
 function show(screen, focus = true) {
-  if (!["home", "setup", "learn", "wobbles"].includes(screen)) $("toast").textContent = "";
+  if (!["home", "setup", "learn", "wobbles", "walkthrough"].includes(screen)) $("toast").textContent = "";
   const prev = document.body.dataset.screen;
   document.body.dataset.screen = screen;
   document.body.dataset.mode = mode;
-  for (const name of ["home", "setup", "room", "star-room", "learn", "quickprep-room", "wobbles", "phone", "briefing"]) {
+  for (const name of ["home", "walkthrough", "setup", "room", "star-room", "learn", "quickprep-room", "wobbles", "phone", "briefing"]) {
     const el = $(name);
     if (el) el.hidden = name !== screen;
   }
   $("top").hidden = inSession();
   $("session").hidden = !inSession();
-  if ($("demo-banner") && window.WobbleDemo) $("demo-banner").hidden = !WobbleDemo.isActive() || inSession();
   for (const [id, name] of [["nav-practice", "setup"], ["nav-learn", "learn"], ["nav-wobbles", "wobbles"], ["nav-recap", "briefing"]])
     screen === name ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
   document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).getPropertyValue("--page").trim();
   document.title = {
     home: "Wobble",
+    walkthrough: "Guided demo. Wobble",
     setup: "Practice. Wobble",
     room: `${MODES[mode].name}. Wobble`,
     "star-room": "Behavioural STAR. Wobble",
@@ -1324,13 +1324,20 @@ $("setup-form").onsubmit = async (event) => {
 
 // ---- Welcome and the rest ----
 
-$("start").onclick = $("nav-practice").onclick = () => show("setup");
-$("start-learn").onclick = $("nav-learn").onclick = () => show("learn");
+$("start").onclick = $("nav-practice").onclick = () => {
+  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("practice");
+  show("setup");
+};
+$("start-learn").onclick = $("nav-learn").onclick = () => {
+  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("learn");
+  show("learn");
+};
 $("nav-wobbles").onclick = $("home-wobbles-btn").onclick = () => {
   window.WobbleNotebook?.render();
   show("wobbles");
 };
 $("home-quickprep-btn").onclick = () => {
+  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("practice");
   show("setup");
   window.WobbleJourneys?.selectPracticeTab("tab-quickprep");
 };
@@ -1366,19 +1373,6 @@ $("back").onclick = () => {
 };
 $("help").onclick = () => $("guide").showModal();
 
-// Calm motion is remembered in this browser, if the browser allows it.
-function calm(on) {
-  document.documentElement.classList.toggle("calm", on);
-  $("calm").setAttribute("aria-pressed", String(on));
-  try {
-    localStorage.setItem("calm", on ? "1" : "");
-  } catch {} // private windows can refuse this
-}
-$("calm").onclick = () => calm($("calm").getAttribute("aria-pressed") !== "true");
-try {
-  if (localStorage.getItem("calm")) calm(true);
-} catch {}
-
 for (const img of document.querySelectorAll("img[data-pose]")) pose(img, img.dataset.pose);
 for (const place of document.querySelectorAll(".bars")) putBars(place);
 putIcons();
@@ -1399,7 +1393,6 @@ function syncAccessUi(info = lastAccessInfo) {
   const unlocked = Boolean(info.unlocked) && !demoOn;
   const required = Boolean(info.access_required);
 
-  $("demo-banner").hidden = !demoOn || inSession();
   $("unlock-top").hidden = unlocked && !demoOn;
   $("call-top").hidden = demoOn || !liveReady;
   if ($("pdf-demo-btn")) $("pdf-demo-btn").hidden = !demoOn;
@@ -1424,28 +1417,24 @@ function openUnlockModal(message = "") {
 }
 
 $("unlock-top").onclick = () => openUnlockModal();
-$("unlock-banner").onclick = () => openUnlockModal();
 $("have-code-home").onclick = () => openUnlockModal();
 $("unlock-close").onclick = () => $("unlock-dialog").close();
 
 $("try-demo-home").onclick = () => {
   WobbleDemo.setDemo(true);
   syncAccessUi();
-  toast("Free demo active — choose Practice or Learn below.");
-  document.querySelector(".journeys")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  window.WobbleWalkthrough?.start("practice");
 };
 
 $("unlock-demo-instead").onclick = () => {
   WobbleDemo.setDemo(true);
   syncAccessUi();
   $("unlock-dialog").close();
-  toast("Switched to free demo mode.");
+  window.WobbleWalkthrough?.start("practice");
 };
 
 $("switch-demo-btn").onclick = () => {
-  WobbleDemo.setDemo(true);
-  syncAccessUi();
-  toast("Free demo active (zero live API calls).");
+  window.WobbleWalkthrough?.start("practice");
 };
 
 $("lock-session-btn").onclick = async () => {
@@ -1454,7 +1443,7 @@ $("lock-session-btn").onclick = async () => {
     WobbleDemo.setAccessState(info, true);
     syncAccessUi(info);
     load();
-    toast("Session locked. Free demo is active.");
+    toast("Session locked.");
   } catch (err) {
     toast(err.message);
   }

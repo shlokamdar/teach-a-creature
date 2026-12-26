@@ -217,6 +217,9 @@
   };
 
   async function startRevisit(item) {
+    if (WobbleDemo.isActive() && WobbleDemo.isAccessRequired() && !WobbleDemo.isUnlocked()) {
+      return WobbleApp.openUnlockModal("Independent revisit checks use Sarvam 105B. Enter an access code to practise your saved wobbles live, or see how Wobble works in the guided demo.");
+    }
     revisitTarget = item;
     revisitQuestion = "";
     revisitVoiceId = null;

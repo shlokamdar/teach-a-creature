@@ -40,6 +40,7 @@
 
   window.onStopEverything = () => {
     stopJourneyAudio();
+    window.WobbleWalkthrough?.stop();
     if (activeRecorder) {
       activeRecorder.cancel();
       activeRecorder = null;
@@ -47,6 +48,7 @@
   };
 
   window.onScreenChange = (screen) => {
+    if (screen !== "walkthrough") window.WobbleWalkthrough?.stop();
     if (!["star-room", "learn", "quickprep-room", "wobbles"].includes(screen)) {
       stopJourneyAudio();
       if (activeRecorder) {

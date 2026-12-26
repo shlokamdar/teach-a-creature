@@ -38,18 +38,21 @@ function pose(img, mood) {
   img.dataset.mood = mood; // the movement, see "Wobble moves" in style.css
 }
 
-// Restrained eye-blink pulse on active Wobble mascots without altering pixel crispness.
-setInterval(() => {
-  if (document.documentElement.classList.contains("calm")) return;
+// Restrained eye-blink pulse on active Wobble mascots; respects prefers-reduced-motion.
+function triggerBlink() {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   for (const img of document.querySelectorAll(".wobble")) {
     if (img.offsetParent === null) continue;
-    if (["idle", "listening", "asking"].includes(img.dataset.mood || "idle")) {
+    if (["idle", "listening", "asking", "happy", "encouraging"].includes(img.dataset.mood || "idle")) {
       img.classList.add("blinking");
-      setTimeout(() => img.classList.remove("blinking"), 180);
+      setTimeout(() => img.classList.remove("blinking"), 170);
     }
   }
-}, 4600);
+}
+setInterval(() => {
+  triggerBlink();
+  if (Math.random() < 0.28) setTimeout(triggerBlink, 270);
+}, 4200);
 
 // ---- The map: one chip for each idea ----
 

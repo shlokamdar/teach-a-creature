@@ -20,10 +20,40 @@
     <div class="night">
       <img src="art/room-night.webp" alt="" width="1376" height="768">
       <span class="lamp"></span>
-      <span class="star" style="left:78.200%;top:8.200%"></span><span class="star" style="left:88.200%;top:6.700%"></span>
-      <span class="star" style="left:76.900%;top:14.900%"></span><span class="star" style="left:86.200%;top:31.300%"></span>
+      <div class="rain home-rain">
+        <span class="drop" style="left:8%;animation-delay:-0.2s;animation-duration:1.35s"></span>
+        <span class="drop" style="left:16%;animation-delay:-0.9s;animation-duration:1.55s"></span>
+        <span class="drop" style="left:23%;animation-delay:-0.4s;animation-duration:1.25s"></span>
+        <span class="drop" style="left:31%;animation-delay:-1.1s;animation-duration:1.65s"></span>
+        <span class="drop" style="left:39%;animation-delay:-0.6s;animation-duration:1.4s"></span>
+        <span class="drop" style="left:47%;animation-delay:-1.3s;animation-duration:1.5s"></span>
+        <span class="drop" style="left:55%;animation-delay:-0.1s;animation-duration:1.3s"></span>
+        <span class="drop" style="left:62%;animation-delay:-0.8s;animation-duration:1.6s"></span>
+        <span class="drop" style="left:70%;animation-delay:-0.5s;animation-duration:1.45s"></span>
+        <span class="drop" style="left:78%;animation-delay:-1.2s;animation-duration:1.35s"></span>
+        <span class="drop" style="left:85%;animation-delay:-0.3s;animation-duration:1.55s"></span>
+        <span class="drop" style="left:92%;animation-delay:-1.0s;animation-duration:1.4s"></span>
+      </div>
+      <span class="star" style="left:75.4%;top:7.8%"></span>
+      <span class="star s2" style="left:78.2%;top:11.6%"></span>
+      <span class="star" style="left:82.5%;top:6.4%"></span>
+      <span class="star s2" style="left:86.1%;top:9.5%"></span>
+      <span class="star" style="left:89.6%;top:6.9%"></span>
+      <span class="star s2" style="left:76.9%;top:15.4%"></span>
+      <span class="star" style="left:81.3%;top:18.2%"></span>
+      <span class="star s2" style="left:87.8%;top:14.7%"></span>
+      <span class="star" style="left:84.2%;top:24.8%"></span>
+      <span class="star s2" style="left:86.5%;top:31.3%"></span>
     </div>
     <img class="corner window" src="art/corner-window.webp" alt="">
+    <div class="rain corner-rain">
+      <span class="drop" style="left:14%;animation-delay:-0.3s;animation-duration:1.4s"></span>
+      <span class="drop" style="left:28%;animation-delay:-0.8s;animation-duration:1.6s"></span>
+      <span class="drop" style="left:42%;animation-delay:-0.1s;animation-duration:1.3s"></span>
+      <span class="drop" style="left:58%;animation-delay:-1.0s;animation-duration:1.5s"></span>
+      <span class="drop" style="left:72%;animation-delay:-0.5s;animation-duration:1.35s"></span>
+      <span class="drop" style="left:86%;animation-delay:-1.2s;animation-duration:1.55s"></span>
+    </div>
     <img class="corner shelf" src="art/corner-shelf.webp" alt="">
     <span class="ambient-q q1">?</span>
     <span class="ambient-q q2">?</span>
@@ -40,17 +70,11 @@
       <button id="nav-recap" type="button"><span class="wide">Learning recap</span><span class="slim">Recap</span></button>
     </nav>
     <div class="right">
-      <button id="unlock-top" class="pill unlock-pill" type="button"><i data-icon="lock"></i><span>Unlock full<span class="wide"> experience</span></span></button>
-      <button id="calm" class="pill" type="button" aria-pressed="false" aria-label="Calm motion" title="Calm motion"><i data-icon="pause"></i><span class="calm-text">Calm motion</span></button>
+      <button id="unlock-top" class="pill unlock-pill" type="button"><i data-icon="lock"></i><span>Unlock<span class="wide"> Wobble</span></span></button>
       <label id="home-language" class="pill"><i data-icon="languages"></i><span class="sr">Spoken language</span><select id="language-top"></select></label>
       <button id="call-top" class="pill" type="button"><i data-icon="phone"></i><span>Call<span class="wide"> Wobble</span></span></button>
     </div>
   </header>
-
-  <aside id="demo-banner" aria-label="Free demo mode" hidden>
-    <span><b class="mono amber">Free demo</b> · Sample questions, responses &amp; local audio (0 live API calls)</span>
-    <button id="unlock-banner" class="pill" type="button"><i data-icon="lock"></i><span>Unlock full experience</span></button>
-  </aside>
 
   <header id="session" hidden>
     <button id="back" class="round" type="button" aria-label="Back"><i data-icon="arrow-left"></i></button>
@@ -72,13 +96,13 @@
         <p class="body home-lead">Learn something new, practise saying it out loud, and walk into your interview a little steadier.</p>
 
         <div id="hero-ctas-locked" class="row hero-ctas">
-          <button id="try-demo-home" class="primary" type="button"><i data-icon="compass"></i>Try free demo</button>
+          <button id="try-demo-home" class="primary" type="button"><i data-icon="compass"></i>See how Wobble works</button>
           <button id="have-code-home" class="secondary" type="button"><i data-icon="lock"></i>I have an access code</button>
         </div>
 
         <div id="hero-ctas-unlocked" class="row hero-ctas" hidden>
           <button id="enter-wobble-home" class="primary" type="button">Enter Wobble<i data-icon="arrow-right"></i></button>
-          <button id="switch-demo-btn" class="secondary" type="button">Try free demo</button>
+          <button id="switch-demo-btn" class="secondary" type="button">See how Wobble works</button>
           <span id="gate-quota" class="mono mint"></span>
           <button id="lock-session-btn" class="text" type="button" hidden>Lock session</button>
         </div>
@@ -165,7 +189,88 @@
       </div>
     </section>
 
-    <!-- 2. Practice Hub: Three clean paths -->
+    <!-- 1B. Guided Demo Walkthrough (zero Sarvam API calls; clearly labeled sample conversation) -->
+    <section id="walkthrough" aria-labelledby="wt-title" hidden>
+      <div class="wt-head">
+        <div>
+          <p class="tag"><span class="dot"></span>Guided demo · Sample conversation</p>
+          <h1 id="wt-title" tabindex="-1">See how Wobble works</h1>
+          <p class="small">This walkthrough uses prepared sample questions, prerecorded audio, and sample transcripts—zero live recording or AI calls.</p>
+        </div>
+        <div class="seg" role="tablist" aria-label="Walkthrough tracks">
+          <button id="wt-track-practice" type="button" class="seg-btn" role="tab" aria-selected="true">Practice rehearsal</button>
+          <button id="wt-track-learn" type="button" class="seg-btn" role="tab" aria-selected="false">Learn something new</button>
+        </div>
+      </div>
+
+      <div id="wt-stepper" class="wt-stepper" aria-label="Walkthrough steps"></div>
+
+      <div class="card wt-stage">
+        <div class="star-ask">
+          <img id="wt-wobble" class="wobble" alt="">
+          <div>
+            <p id="wt-step-label" class="mono amber"></p>
+            <h2 id="wt-heading"></h2>
+            <p id="wt-caption" class="small"></p>
+          </div>
+        </div>
+
+        <div id="wt-prompt-box" class="wt-box">
+          <p class="mono lavender" id="wt-prompt-who">Wobble asks</p>
+          <p id="wt-prompt-text" class="question"></p>
+        </div>
+
+        <div id="wt-transcript-box" class="wt-box wt-transcript" hidden>
+          <div class="spread">
+            <p class="mono amber" id="wt-transcript-label">Sample transcription (prepared example)</p>
+            <span class="mono" id="wt-audio-state">Prerecorded sample</span>
+          </div>
+          <p id="wt-transcript-text"></p>
+        </div>
+
+        <div id="wt-map-wrap" hidden>
+          <p class="mono" id="wt-map-title">Live concept map updates from the sample transcript</p>
+          <ul id="wt-ideas" class="ideas"></ul>
+        </div>
+
+        <div id="wt-feedback-box" class="wt-box wt-feedback" hidden>
+          <p class="mono mint" id="wt-feedback-label">Feedback &amp; next step</p>
+          <p id="wt-feedback-text"></p>
+        </div>
+
+        <div id="wt-recap-box" class="wt-recap" hidden>
+          <div class="boxes">
+            <div class="box">
+              <p class="mono mint">Steady in this sample</p>
+              <ul id="wt-recap-steady"></ul>
+            </div>
+            <div class="box sharpen">
+              <p class="mono amber">Caught &amp; turned steady</p>
+              <ul id="wt-recap-fixed"></ul>
+            </div>
+          </div>
+          <div class="wt-unlock-cta card">
+            <div>
+              <p class="mono amber">Guided demo complete</p>
+              <h3>Ready to practise yourself?</h3>
+              <p class="small">Unlock Wobble with an access code to record your real voice in English, Hindi, or Gujarati, upload role PDFs, and get personalised feedback.</p>
+            </div>
+            <div class="row">
+              <button id="wt-unlock-btn" class="primary" type="button"><i data-icon="lock"></i>Unlock Wobble</button>
+              <button id="wt-replay-btn" class="secondary" type="button"><i data-icon="rotate-ccw"></i>Replay walkthrough</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="wt-actions" class="row wt-actions">
+          <button id="wt-primary-btn" class="primary" type="button"><i data-icon="volume"></i><span>Play sample answer</span></button>
+          <button id="wt-prev-btn" class="secondary" type="button" hidden>Previous step</button>
+          <button id="wt-next-btn" class="text" type="button">Skip to next step</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Practice Hub: Four paths -->
     <section id="setup" aria-labelledby="setup-title" hidden>
       <div class="intro">
         <div>
@@ -869,8 +974,8 @@
       <input id="unlock-code" type="password" maxlength="120" autocomplete="one-time-code" placeholder="Enter access code">
       <p id="unlock-error" class="error" role="alert"></p>
       <div class="row">
-        <button id="unlock-submit" class="primary" type="submit"><i data-icon="unlock"></i>Unlock full experience</button>
-        <button id="unlock-demo-instead" class="secondary" type="button">Try a free demo</button>
+        <button id="unlock-submit" class="primary" type="submit"><i data-icon="unlock"></i>Unlock Wobble</button>
+        <button id="unlock-demo-instead" class="secondary" type="button">See how Wobble works</button>
         <button id="unlock-close" class="text" type="button">Cancel</button>
       </div>
     </form>

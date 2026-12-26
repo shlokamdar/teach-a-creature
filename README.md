@@ -117,9 +117,9 @@ This part is optional. Without it, "Call Wobble" works in turns: you talk, pause
 
 It should print `OK. Live calls can connect.`
 
-## Free demo & access-code protection
+## Guided demo & access-code protection
 
-Everyone can explore the homepage, Practice, and Learn journeys using the built-in **Free demo** (`Try a free demo`), which runs with sample lessons, sample STAR coaching, a sample job-guide PDF, and local prerecorded audio (`samples/`) while making **zero paid Sarvam API calls**.
+Everyone can explore the public homepage and launch the **Guided demo** (`See how Wobble works`), which walks through sample Practice and Learn conversations with prerecorded local audio (`samples/`), sample transcriptions, concept map updates, follow-ups, and a Morning-After Recap while making **zero paid Sarvam API calls**. Real microphone recording, custom topics, PDF coaching, and live sessions require an access code.
 
 To unlock live Sarvam 105B, Dictate speech, Bulbul TTS, custom topics, PDF uploads, and Voice Agent calls on a public deployment without user accounts or passwords:
 
