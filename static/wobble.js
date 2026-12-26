@@ -27,15 +27,29 @@ const SPRITES = {
 };
 const EXPRESSION = {
   thinking: "thinking", asking: "thinking", confused: "confused", tired: "confused",
-  excited: "happy", clicking: "happy", steady: "happy", celebrating: "happy", happy: "happy",
+  excited: "happy", clicking: "happy", steady: "happy", celebrating: "happy", happy: "happy", delighted: "happy",
 }; // everything else is the calm, listening face
 for (const src of Object.values(SPRITES)) new Image().src = src; // so a change of face never flickers
 
 function pose(img, mood) {
+  if (!img) return;
   const src = SPRITES[EXPRESSION[mood] || "listening"];
   if (img.getAttribute("src") !== src) img.src = src;
   img.dataset.mood = mood; // the movement, see "Wobble moves" in style.css
 }
+
+// Restrained eye-blink pulse on active Wobble mascots without altering pixel crispness.
+setInterval(() => {
+  if (document.documentElement.classList.contains("calm")) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  for (const img of document.querySelectorAll(".wobble")) {
+    if (img.offsetParent === null) continue;
+    if (["idle", "listening", "asking"].includes(img.dataset.mood || "idle")) {
+      img.classList.add("blinking");
+      setTimeout(() => img.classList.remove("blinking"), 180);
+    }
+  }
+}, 4600);
 
 // ---- The map: one chip for each idea ----
 

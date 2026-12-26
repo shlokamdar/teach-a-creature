@@ -1,0 +1,114 @@
+[
+  {
+    "id": "intro-background",
+    "category": "introductions",
+    "category_label": "Introductions",
+    "title": "Tell me about yourself",
+    "question": "Walk me through your background and what brings you to this role.",
+    "focus": "Present role or studies, one concrete highlight with impact, and why this role fits next."
+  },
+  {
+    "id": "intro-proud-project",
+    "category": "introductions",
+    "category_label": "Introductions",
+    "title": "A project you are proud of",
+    "question": "Tell me about a project you built or owned that you are genuinely proud of, and your specific role in it.",
+    "focus": "Clear context, your individual contribution, a tough trade-off, and the outcome."
+  },
+  {
+    "id": "teamwork-styles",
+    "category": "teamwork",
+    "category_label": "Teamwork",
+    "title": "Working across different styles",
+    "question": "Tell me about a time you worked closely with someone whose working style or perspective was very different from yours.",
+    "focus": "How you adapted, kept communication constructive, and delivered together."
+  },
+  {
+    "id": "teamwork-help",
+    "category": "teamwork",
+    "category_label": "Teamwork",
+    "title": "Unblocking a teammate",
+    "question": "Describe a situation where a teammate was stuck or falling behind. What did you do, and what happened?",
+    "focus": "How you stepped in without taking over, the action you took, and the team result."
+  },
+  {
+    "id": "leadership-ownership",
+    "category": "leadership",
+    "category_label": "Leadership",
+    "title": "Leading without a title",
+    "question": "Tell me about a time you stepped up to lead or coordinate an effort even though you were not formally in charge.",
+    "focus": "Why action was needed, how you aligned people, and the measurable result."
+  },
+  {
+    "id": "leadership-decision",
+    "category": "leadership",
+    "category_label": "Leadership",
+    "title": "Making a tough call",
+    "question": "Share a time you had to make a difficult decision with incomplete information while others were counting on you.",
+    "focus": "The stakes, how you weighed options, your decision, and what followed."
+  },
+  {
+    "id": "conflict-disagree",
+    "category": "conflict",
+    "category_label": "Conflict",
+    "title": "Constructive disagreement",
+    "question": "Tell me about a time you strongly disagreed with a teammate or manager. How did you handle it?",
+    "focus": "Respectful framing, evidence or listening used, resolution, and relationship afterward."
+  },
+  {
+    "id": "conflict-priorities",
+    "category": "conflict",
+    "category_label": "Conflict",
+    "title": "Competing priorities",
+    "question": "Describe a time two people or teams wanted contradictory things from you at the same time. How did you resolve it?",
+    "focus": "How you clarified trade-offs, communicated clearly, and landed a fair outcome."
+  },
+  {
+    "id": "failures-mistake",
+    "category": "failures",
+    "category_label": "Failures",
+    "title": "A mistake you owned",
+    "question": "Tell me about a time you made a real mistake or a project fell short. How did you handle it and what changed afterward?",
+    "focus": "Full ownership without blaming others, immediate fix, and lasting habit or safeguard."
+  },
+  {
+    "id": "failures-feedback",
+    "category": "failures",
+    "category_label": "Failures",
+    "title": "Acting on hard feedback",
+    "question": "Tell me about a piece of critical feedback that surprised you at first. What did you do with it?",
+    "focus": "Initial reaction, how you checked or reflected on it, concrete change, and result."
+  },
+  {
+    "id": "strengths-proof",
+    "category": "strengths",
+    "category_label": "Strengths",
+    "title": "Your core strength in action",
+    "question": "What do you consider your strongest skill, and can you walk me through a specific moment where it changed an outcome?",
+    "focus": "Specific story proving the strength rather than generic adjectives."
+  },
+  {
+    "id": "strengths-growth",
+    "category": "strengths",
+    "category_label": "Strengths",
+    "title": "An area you actively improved",
+    "question": "Tell me about a weakness or skill gap you noticed in yourself and how you worked on it in practice.",
+    "focus": "Honest self-awareness, concrete practice or system built, and observable improvement."
+  },
+  {
+    "id": "situational-deadline",
+    "category": "situational",
+    "category_label": "Situational",
+    "title": "Last-minute blocker before launch",
+    "question": "Imagine you discover a major flaw two hours before a key demo or release. Walk me through what you would do first, and why.",
+    "focus": "Triage, transparent communication with stakeholders, mitigation vs delay decision, and follow-through."
+  },
+  {
+    "id": "situational-ambiguous",
+    "category": "situational",
+    "category_label": "Situational",
+    "title": "Starting with an unclear brief",
+    "question": "Suppose you are handed an ambiguous goal with no clear spec and a tight timeline. How would you get from zero to clarity?",
+    "focus": "Targeted questions, small prototype or milestone, early alignment, and iteration."
+  }
+]

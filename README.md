@@ -1,37 +1,26 @@
 # Wobble
 
-**Get your wobbles out before the interview.**
+**Get your wobbles out before the interview — or discover something new with a curious friend.**
 
-Your interview is tomorrow. Reading your notes again feels safe, but it does not show you what
-you can't explain yet. Saying it out loud does.
-
-Explain a topic to Wobble, a very curious brain with headphones, in its night study room. Wobble
-listens, shows which ideas are steady and which are shaky, and asks about the shaky ones. In the
-morning you get a recap with your own words in it, and one thing to practise next.
-
-It works in English, Hindi, Gujarati, or the mix you really speak.
+Wobble is a friendly, hyperactive little brain with headphones in a midnight study room. Built for the **Sarvam Year-End Hackathon (Learn a New Skill track)**, Wobble helps you learn new skills, prepare for interviews, and build confidence speaking out loud in **English, Hindi, Gujarati, or the mix you really speak**.
 
 ![The welcome screen: Wobble studies at a desk by a rainy window at night](design/screens/welcome.jpg)
 
-Built solo for the Sarvam Year-End Hackathon.
+## Two journeys in Wobble's world
 
-## Four ways to practise
+### 1. Practice — *"You've learnt it. Now let's see if you can explain it."*
+Late-night interview rehearsal at Wobble's desk, with three focused paths where **you do most of the talking**:
 
-| Mode | What happens |
+| Path | What happens |
 |---|---|
-| **Warm Up** | Explain a topic in your own words. Wobble asks about the shaky parts, and you can ask for a hint. |
-| **Interview Room** | One question, one follow-up, one real case. After each answer you see what landed and one thing to sharpen. |
-| **Pressure Round** | Straight into real cases, with a two-minute countdown if you want one. |
-| **Call Wobble** | A live phone-style conversation of up to 3 minutes. Cut in, think out loud, ask for a hint. |
+| **Choose a topic** | Pick a curated AWS topic or enter any technical topic. Rehearse via Warm Up, Interview Room, Pressure Round, or a live Call Wobble session. Wobble listens, challenges misconceptions with real quotes from your words, and asks targeted follow-ups. |
+| **HR & behavioural (STAR)** | Curated question bank across **Introductions, Teamwork, Leadership, Conflict, Failures, Strengths, and Situational** prompts. Wobble tracks Situation, Task, Action, and Result with quote-verified evidence, shares constructive feedback, and probes gaps so you can refine your story out loud. |
+| **Prepare for a job role (PDF)** | Paste the built-in study-guide prompt with your job description into your preferred AI, export as a PDF, and upload it (in-memory only, never stored or exposed publicly). Wobble extracts prioritised topics—choose or shuffle any topic to launch a source-grounded practice session. |
+| **Interview in 15 minutes? (Quick Prep)** | Choose 5, 15, or 30 minutes and a topic, role, or PDF. Wobble generates a duration-fitted revision plan with high-value concepts, common traps, and one scenario, guides you with a calm non-penalising countdown, and ends with a concise recap + three things to remember. |
 
-There are three AWS lessons with facts from the AWS docs. You can also type any other topic, and
-Sarvam writes a lesson for it on the spot.
-
-What you record lands in a box first. Fix a misheard word, add to it, then send it.
-
-| Warm Up | Call Wobble |
-|---|---|
-| ![Warm Up: a follow-up question that quotes the learner's own words](design/screens/warm-up.jpg) | ![A live call: captions, and ideas that turn steady or shaky](design/screens/call.jpg) |
+### 2. Learn Something New & My Wobbles
+- **Learn Something New** (*"No idea what to study? Let's discover something together."*) — voice-first concept discovery in Wobble's little library with category/difficulty controls, **Shuffle a concept**, short explanation + analogy + practical example, interruptions, and one application puzzle.
+- **My Wobbles** — a personal desk notebook stored locally in your browser (`localStorage`) that automatically collects genuine gaps from completed Practice, Quick Prep, STAR, and Learn sessions and tests them again with fresh questions before marking them Steady.
 
 ## What makes it different
 
@@ -128,11 +117,30 @@ This part is optional. Without it, "Call Wobble" works in turns: you talk, pause
 
 It should print `OK. Live calls can connect.`
 
+## Free demo & access-code protection
+
+Everyone can explore the homepage, Practice, and Learn journeys using the built-in **Free demo** (`Try a free demo`), which runs with sample lessons, sample STAR coaching, a sample job-guide PDF, and local prerecorded audio (`samples/`) while making **zero paid Sarvam API calls**.
+
+To unlock live Sarvam 105B, Dictate speech, Bulbul TTS, custom topics, PDF uploads, and Voice Agent calls on a public deployment without user accounts or passwords:
+
+1. **Generate an access-code SHA-256 hash** (never commit plain codes or hashes):
+   ```powershell
+   .venv\Scripts\python -c "import hashlib; print(hashlib.sha256(b'your-secret-code').hexdigest())"
+   ```
+2. **Generate a session signing secret**:
+   ```powershell
+   .venv\Scripts\python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+3. Set `REQUIRE_ACCESS_CODE=1`, `ACCESS_CODE_HASHES=<comma-separated-hashes>`, and `SESSION_SECRET=<secret>` in `.env` (locally) or in Render's **Environment** dashboard.
+4. **Rotate or revoke codes anytime**: update `ACCESS_CODE_HASHES` on the server—sessions carry the matched code's hash prefix, so removing a hash immediately invalidates cookies issued with that code without any frontend change.
+
 ## Put it online
 
-`render.yaml` is ready for a free web service on Render. Create a Blueprint from this repo and type
-the keys into Render's dashboard. Two limits protect the credits: `DAILY_CALLS` (1000 requests to
-Sarvam) and `DAILY_LIVE_CALLS` (15 calls).
+`render.yaml` is configured for a free web service named `learnwithwobble` in Singapore. Create a Blueprint or Web Service from this repo and set the `sync: false` secrets (`SARVAM_API_KEY`, `ACCESS_CODE_HASHES`, `SESSION_SECRET`, and optional `VOICE_*` keys) in Render's dashboard.
+
+Credit-protection guardrails in `render.yaml`:
+- `DAILY_CALLS` (`1000`), `DAILY_LIVE_CALLS` (`15`), `SESSION_CALL_LIMIT` (`80`), `SESSION_LIVE_LIMIT` (`3`), and `SESSION_TTL_SECONDS` (`14400`).
+- `QUOTA_DB_PATH=/tmp/wobble_quotas.db` persists counters across process restarts on the same container; because Render's free tier uses ephemeral `/tmp` storage across redeploys and cold spin-downs, also configure a hard spending cap in your Sarvam dashboard.
 
 ## Tests
 
@@ -155,7 +163,7 @@ them. All answers and verdicts are in `tests/`.
 
 - The AI can misjudge you. That is why the recap shows your exact words.
 - Lessons on your own topics are written by AI and checked by a second AI call, not by a person.
-- Sessions live in memory. A server restart ends them, and nothing is saved between visits.
+- Sessions live in memory on the server (uploaded PDFs are parsed in memory and never written to disk or exposed publicly). Learn-mode explored/saved progress is remembered locally in your browser's `localStorage`.
 
 ## Privacy
 
@@ -166,13 +174,13 @@ the server and never reach the browser.
 
 | Folder | What is in it |
 |---|---|
-| `app/` | The FastAPI server. `engine.py` judges, `live.py` opens calls, `lessons.py` writes lessons. |
-| `static/` | The page: plain HTML, CSS and JavaScript, with no build step. The pixel art is in `static/art/`. |
-| `content/` | The AWS lessons, the questions and everything Wobble says, in three languages |
-| `voice-agent/` | The instructions for the live agent |
+| `app/` | The FastAPI server: `engine.py` (verdict/quote checking), `lessons.py` (topic & PDF-grounded lessons), `behavioral.py` (STAR coaching), `pdf_prep.py` (in-memory PDF parsing & topic extraction), `learn.py` (concept shuffle & dialogue), `live.py` (Voice Agents), `sarvam.py` (Sarvam SDK wrapper). |
+| `static/` | Plain HTML, CSS, and JavaScript (`index.html`, `tokens.css`, `style.css`, `app.js`, `journeys.js`, `wobble.js`, `voice.js`, `live.js`, `briefing.js`, `icons.js`), with no build step. Pixel art is in `static/art/`. |
+| `content/` | Curated AWS topics, STAR behavioural bank (`behavioral.json`), Learn concept seeds (`learn_concepts.json`), questions, and multilingual Wobble lines. |
+| `voice-agent/` | The instructions for the live Voice Agent |
 | `design/` | Screenshots, and notes on how the design works |
 | `demo/` | The offline demo |
-| `tests/` | The tests and the measured results |
+| `tests/` | Unit tests (`test_wobble.py`, `test_journeys.py`, etc.) and measured eval results |
 
 The project started as *Teach a Creature*, so the repo still has that name.
 

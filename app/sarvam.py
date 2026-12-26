@@ -35,6 +35,17 @@ def client() -> SarvamAI:
 
 
 _options = ContextVar("options", default=None)
+_session_id = ContextVar("session_id", default="")
+
+
+@contextmanager
+def for_session(sid: str):
+    """Bind the unlocked session id so per-session Sarvam call quotas are enforced."""
+    token = _session_id.set(sid or "")
+    try:
+        yield
+    finally:
+        _session_id.reset(token)
 
 
 @contextmanager
@@ -64,7 +75,10 @@ def _friendly(code) -> str:
 
 def _with_retry(fn):
     """Try once, wait a moment, then try once more if the failure looks temporary."""
+    sid = _session_id.get()
     for attempt in (1, 2):
+        if sid and not limits.session_call_allowed(sid):
+            raise SarvamError("Your session credit limit is reached. Re-enter an access code later or try the free demo.")
         if not limits.call_allowed():
             raise SarvamError("Wobble has practised enough for one day. Please come back tomorrow.")
         try:

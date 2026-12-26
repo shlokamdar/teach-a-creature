@@ -10,13 +10,27 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import creatures, engine, language, lessons, limits, live, rounds, sarvam
+from app import access, behavioral, creatures, engine, language, learn, lessons, limits, live, pdf_prep, quickprep, rounds, sarvam
 from app.sarvam import SarvamError
 
 # Some Windows PCs serve .js files as plain text without this.
 mimetypes.add_type("text/javascript", ".js")
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
+SAMPLES = Path(__file__).resolve().parent.parent / "samples"
+DEMO_CLIPS = {
+    "reply.mp3",
+    "topic-duck.mp3",
+    "topic-alien.mp3",
+    "topic-intern.mp3",
+    "voice-duck-A-en.mp3",
+    "voice-duck-B-en.mp3",
+    "voice-duck-C-en.mp3",
+    "voice-duck-D-en.mp3",
+    "voice-duck-A-hi.mp3",
+    "gujarati-A.mp3",
+}
+PUBLIC_API_PATHS = {"/api/content", "/api/access/status", "/api/access/unlock", "/api/access/lock"}
 MAX_AUDIO_BYTES = 5_000_000  # 30 seconds from a browser is well under 1 MB
 AUDIO_TYPES = {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/mpeg"}
 app = FastAPI(title="Wobble")
@@ -70,13 +84,102 @@ class Answer(BaseModel):
     words: str = Field("", max_length=3000)
 
 
+class BehavioralStart(BaseModel):
+    question_id: str = Field("", max_length=60)
+    custom_question: str = Field("", max_length=400)
+    category: str = Field("situational", max_length=40)
+    title: str = Field("", max_length=80)
+    role_context: str = Field("", max_length=2500)
+    language: str = Field("", pattern=LANGUAGE)
+
+
+class BehavioralAnswer(BaseModel):
+    session_id: str = Field(max_length=40)
+    words: str = Field("", max_length=4000)
+
+
+class PdfTopicStart(BaseModel):
+    doc_id: str = Field(max_length=40)
+    topic_id: str = Field(max_length=20)
+    language: str = Field("", pattern=LANGUAGE)
+
+
+class LearnShuffle(BaseModel):
+    category: str = Field("any", max_length=40)
+    difficulty: str = Field("beginner", pattern="^(beginner|intermediate)$")
+    custom_topic: str = Field("", max_length=80)
+    language: str = Field("", pattern=LANGUAGE)
+    seen: list[str] = Field(default_factory=list, max_length=80)
+
+
+class LearnRespond(BaseModel):
+    session_id: str = Field(max_length=40)
+    words: str = Field("", max_length=2500)
+    action: str = Field("", pattern="^(|got_it|simpler|ask_question)$")
+
+
+class UnlockRequest(BaseModel):
+    code: str = Field(max_length=120)
+
+
+class QuickPrepPlanRequest(BaseModel):
+    minutes: int = Field(15)
+    topic_id: str = Field("", max_length=60)
+    custom_topic: str = Field("", max_length=80)
+    doc_id: str = Field("", max_length=40)
+    language: str = Field("", pattern=LANGUAGE)
+
+
+class QuickPrepAssessRequest(BaseModel):
+    session_id: str = Field(max_length=40)
+    item_id: str = Field(max_length=20)
+    words: str = Field("", max_length=3500)
+
+
+class WobbleRevisitRequest(BaseModel):
+    mode: str = Field(pattern="^(question|assess)$")
+    topic: str = Field(max_length=100)
+    concept: str = Field(max_length=160)
+    issue: str = Field("", max_length=300)
+    previous_question: str = Field("", max_length=400)
+    words: str = Field("", max_length=3000)
+    language: str = Field("", pattern=LANGUAGE)
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    return forwarded or (request.client.host if request.client else "unknown")
+
+
+def _access_payload(request: Request = None) -> dict:
+    required = access.is_required()
+    session = access.session_from_request(request) if request else None
+    unlocked = (session is not None) if required else True
+    return {
+        "access_required": required,
+        "unlocked": unlocked,
+        "expires_at": session["exp"] if session else None,
+        "session": limits.session_usage(session["sid"]) if session else None,
+    }
+
+
 @app.middleware("http")
 async def slow_down(request: Request, call_next):
-    """Everything under /api can cost credits, except the list of topics."""
+    """Enforce visitor rate limits, access-code sessions, and per-session Sarvam quotas."""
     path = request.url.path
-    if path.startswith("/api/") and path != "/api/content":
-        if not limits.visitor_allowed(request.client.host if request.client else "unknown"):
+    if path.startswith("/api/"):
+        is_public = path in PUBLIC_API_PATHS or path.startswith("/api/demo/")
+        if not is_public and not limits.visitor_allowed(_client_ip(request)):
             return JSONResponse(status_code=429, content={"error": "That was a lot of practice. Take a short break and try again."})
+        session = access.session_from_request(request)
+        if not is_public and access.is_required() and session is None:
+            return JSONResponse(
+                status_code=401,
+                content={"error": "Enter an access code to unlock live Sarvam features, or try the free demo."},
+            )
+        request.state.access_session = session
+        with sarvam.for_session(session["sid"] if session else ""):
+            return await call_next(request)
     return await call_next(request)
 
 
@@ -96,9 +199,68 @@ def bad_request(_: Request, err: RequestValidationError):
 
 
 @app.get("/api/content")
-def content():
-    return {"topics": engine.public_topics(), "creatures": creatures.public_creatures(),
-            "live": sorted(live.CREATURES) if live.ready() else []}
+def content(request: Request = None):
+    info = _access_payload(request)
+    return {
+        "topics": engine.public_topics(),
+        "creatures": creatures.public_creatures(),
+        "live": sorted(live.CREATURES) if (live.ready() and info["unlocked"]) else [],
+        "behavioral": behavioral.public_bank(),
+        "learn": learn.public_options(),
+        "access": info,
+    }
+
+
+@app.get("/api/access/status")
+def access_status(request: Request):
+    return _access_payload(request)
+
+
+@app.post("/api/access/unlock")
+def access_unlock(body: UnlockRequest, request: Request):
+    ip = _client_ip(request)
+    if not access.attempt_allowed(ip):
+        raise HTTPException(429, "Too many code attempts. Take a short breather and try again in a few minutes.")
+    fp = access.verify_code(body.code)
+    if fp is None:
+        access.record_failure(ip)
+        raise HTTPException(401, "That code didn't match. Double-check it or try the free demo.")
+    access.clear_failures(ip)
+    token, payload = access.issue_token(fp)
+    resp = JSONResponse({
+        "unlocked": True,
+        "access_required": access.is_required(),
+        "expires_at": payload["exp"],
+        "session": limits.session_usage(payload["sid"]),
+    })
+    resp.set_cookie(
+        key=access.COOKIE_NAME,
+        value=token,
+        max_age=access.ttl_seconds(),
+        httponly=True,
+        samesite="lax",
+        secure=access.is_https(request),
+        path="/",
+    )
+    return resp
+
+
+@app.post("/api/access/lock")
+def access_lock():
+    resp = JSONResponse({"unlocked": False, "access_required": access.is_required()})
+    resp.delete_cookie(access.COOKIE_NAME, path="/")
+    return resp
+
+
+@app.get("/api/demo/audio/{clip_name}")
+def demo_audio(clip_name: str):
+    """Local prerecorded audio for the free demo. Makes zero Sarvam API calls."""
+    if clip_name not in DEMO_CLIPS:
+        raise HTTPException(404, "Demo clip not found.")
+    clip = SAMPLES / clip_name
+    if not clip.is_file():
+        raise HTTPException(404, "Demo clip unavailable.")
+    return Response(clip.read_bytes(), media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=3600"})
 
 
 @lru_cache(maxsize=100)
@@ -253,23 +415,30 @@ def skip(body: Answer):
 # ---- Live calls ----
 
 @app.post("/api/live/start")
-def live_start(body: LiveStart):
+def live_start(body: LiveStart, request: Request):
     topic = engine.find_topic(body.topic)
     if topic is None:
         raise HTTPException(404, "That lesson is gone. Please build it again.")
     if not live.ready() or body.creature not in live.CREATURES:
         raise HTTPException(409, "Live calls are not set up yet. You can talk in turns instead.")
+    session = getattr(request.state, "access_session", None)
+    sid = session["sid"] if session else ""
+    if sid and not limits.session_live_allowed(sid):
+        raise HTTPException(429, "You have reached the live-call limit for this session. Talk in turns or type instead.")
     if not limits.live_call_allowed():
         raise HTTPException(429, "Wobble has had enough calls for one day. You can still talk in turns or type.")
     lesson = rounds.start(body.topic, body.creature, _nothing(topic), body.language)
-    lesson.update(live="ready", calls=1)
+    lesson.update(live="ready", calls=1, sid=sid)
     return {**_progress(lesson, None), "seconds": live.SECONDS, "brief": live.brief(topic, body.language)}
 
 
 @app.post("/api/live/again")
-def live_again(body: LessonId):
+def live_again(body: LessonId, request: Request):
     """Sarvam ended the call, for example after a quiet moment. It goes on with what came across so far."""
     lesson, topic = _lesson(body.lesson)
+    session = getattr(request.state, "access_session", None)
+    if access.is_required() and lesson.get("sid") != (session["sid"] if session else None):
+        raise HTTPException(403, "Please start a fresh call with your current access session.")
     if lesson.get("live") != "used":
         raise HTTPException(409, "This call is over. Please start a new one.")
     if lesson["calls"] >= live.MOST_CALLS:
@@ -288,8 +457,11 @@ def _spoken_most(lesson: dict) -> str:
 def live_connect(path: str, request: Request):
     """The SDK asks here instead of at Sarvam. Every lesson started above can connect once."""
     lesson = rounds.find(request.headers.get("x-lesson", ""))
+    session = getattr(request.state, "access_session", None)
     if not lesson or lesson.get("live") != "ready":
         raise HTTPException(403, "Please start the call again.")
+    if access.is_required() and lesson.get("sid") != (session["sid"] if session else None):
+        raise HTTPException(403, "Please start a fresh call with your current access session.")
     lesson["live"] = "used"
     return live.connect()
 
@@ -417,6 +589,124 @@ def voice(voice_id: str):
     if audio is None:
         raise HTTPException(404, "That line is gone. Teach again to hear a new one.")
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
+# ---- Behavioural STAR Practice ----
+
+@app.post("/api/behavioral/start")
+def behavioral_start(body: BehavioralStart):
+    try:
+        return behavioral.start_session(
+            question_id=body.question_id,
+            custom_question=body.custom_question,
+            category=body.category,
+            title=body.title,
+            role_context=body.role_context,
+            code=body.language,
+        )
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from None
+
+
+@app.post("/api/behavioral/answer")
+def behavioral_answer(body: BehavioralAnswer):
+    words = _clean(body.words, 3)
+    res = behavioral.assess_answer(body.session_id, words)
+    if res is None:
+        raise HTTPException(404, "I lost track of this behavioural question. Please pick one again.")
+    return res
+
+
+# ---- Role PDF Study Guide ----
+
+@app.post("/api/pdf/extract")
+async def pdf_extract(request: Request):
+    mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if mime != "application/pdf":
+        raise HTTPException(415, "Please upload a PDF file (.pdf).")
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > pdf_prep.MAX_PDF_BYTES:
+            raise HTTPException(413, "That PDF is too large. Keep it under 5 MB.")
+    filename = request.headers.get("x-filename", "study-guide.pdf")
+    try:
+        return await run_in_threadpool(pdf_prep.ingest_pdf, bytes(raw), filename)
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from None
+
+
+@app.post("/api/pdf/start")
+def pdf_start(body: PdfTopicStart):
+    try:
+        return pdf_prep.start_topic(body.doc_id, body.topic_id, body.language)
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from None
+
+
+# ---- Learn Something New ----
+
+@app.post("/api/learn/shuffle")
+def learn_shuffle(body: LearnShuffle):
+    return learn.shuffle_concept(
+        category=body.category,
+        difficulty=body.difficulty,
+        custom_topic=body.custom_topic,
+        code=body.language,
+        seen=body.seen,
+    )
+
+
+@app.post("/api/learn/respond")
+def learn_respond(body: LearnRespond):
+    words = body.words.strip()
+    if not body.action:
+        words = _clean(words, 1)
+    res = learn.respond(body.session_id, words=words, action=body.action)
+    if res is None:
+        raise HTTPException(404, "That concept session expired. Shuffle a fresh concept to continue.")
+    return res
+
+
+# ---- Interview in 15 minutes? (Quick Prep) & My Wobbles Revisit ----
+
+@app.post("/api/quickprep/plan")
+def quickprep_plan(body: QuickPrepPlanRequest):
+    try:
+        return quickprep.create_plan(
+            minutes=body.minutes,
+            topic_id=body.topic_id,
+            custom_topic=body.custom_topic,
+            doc_id=body.doc_id,
+            code=body.language,
+        )
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from None
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from None
+
+
+@app.post("/api/quickprep/assess")
+def quickprep_assess(body: QuickPrepAssessRequest):
+    words = _clean(body.words, 2)
+    res = quickprep.assess_item(body.session_id, body.item_id, words)
+    if res is None:
+        raise HTTPException(404, "That Quick Prep session expired. Build a fresh revision plan.")
+    return res
+
+
+@app.post("/api/wobbles/revisit")
+def wobbles_revisit(body: WobbleRevisitRequest):
+    words = _clean(body.words, 2) if body.mode == "assess" else ""
+    return quickprep.revisit_wobble(
+        mode=body.mode,
+        topic=body.topic,
+        concept=body.concept,
+        issue=body.issue,
+        previous_question=body.previous_question,
+        words=words,
+        code=body.language,
+    )
 
 
 # Keep this last, so it does not swallow the /api routes.

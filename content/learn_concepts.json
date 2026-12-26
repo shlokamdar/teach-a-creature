@@ -1,0 +1,162 @@
+[
+  {
+    "id": "idempotency",
+    "category": "tech",
+    "category_label": "Tech & Systems",
+    "difficulty": "beginner",
+    "title": "Idempotency",
+    "seed": "Why clicking Pay twice should still charge you only once, using an idempotency key."
+  },
+  {
+    "id": "rate-limiting",
+    "category": "tech",
+    "category_label": "Tech & Systems",
+    "difficulty": "beginner",
+    "title": "Rate Limiting & Token Buckets",
+    "seed": "How servers stop one noisy user from overwhelming everyone else, like a bouncer or token jar."
+  },
+  {
+    "id": "database-indexing",
+    "category": "tech",
+    "category_label": "Tech & Systems",
+    "difficulty": "beginner",
+    "title": "Database Indexing",
+    "seed": "Why finding a page via a book's index beats flipping through all 800 pages, and why writes get slightly slower."
+  },
+  {
+    "id": "consistent-hashing",
+    "category": "tech",
+    "category_label": "Tech & Systems",
+    "difficulty": "intermediate",
+    "title": "Consistent Hashing",
+    "seed": "How distributed caches add or remove a server without reshuffling almost every key."
+  },
+  {
+    "id": "eventual-consistency",
+    "category": "tech",
+    "category_label": "Tech & Systems",
+    "difficulty": "intermediate",
+    "title": "Eventual Consistency",
+    "seed": "Why two replicas can briefly disagree after a write and still converge without locking the whole world."
+  },
+  {
+    "id": "backpressure",
+    "category": "tech",
+    "category_label": "Tech & Systems",
+    "difficulty": "intermediate",
+    "title": "Backpressure in Streams",
+    "seed": "How a slow consumer tells a fast producer to slow down before memory overflows."
+  },
+  {
+    "id": "second-order-thinking",
+    "category": "mental-models",
+    "category_label": "Mental Models",
+    "difficulty": "beginner",
+    "title": "Second-Order Thinking",
+    "seed": "Asking 'and then what?' after the obvious first effect of a decision."
+  },
+  {
+    "id": "goodharts-law",
+    "category": "mental-models",
+    "category_label": "Mental Models",
+    "difficulty": "beginner",
+    "title": "Goodhart's Law",
+    "seed": "When a measure becomes a target, it stops being a good measure—like measuring developers by lines of code."
+  },
+  {
+    "id": "survivorship-bias",
+    "category": "mental-models",
+    "category_label": "Mental Models",
+    "difficulty": "beginner",
+    "title": "Survivorship Bias",
+    "seed": "Only studying the winners who made it back, while ignoring the silent failures."
+  },
+  {
+    "id": "inversion",
+    "category": "mental-models",
+    "category_label": "Mental Models",
+    "difficulty": "intermediate",
+    "title": "Inversion",
+    "seed": "Solving a hard goal by first listing everything guaranteed to make you fail, then avoiding those."
+  },
+  {
+    "id": "circadian-rhythm",
+    "category": "science",
+    "category_label": "Everyday Science",
+    "difficulty": "beginner",
+    "title": "Circadian Rhythm & Morning Light",
+    "seed": "How sunlight hitting your eyes sets a 24-hour biological clock for focus and sleep."
+  },
+  {
+    "id": "placebo-and-expectation",
+    "category": "science",
+    "category_label": "Everyday Science",
+    "difficulty": "beginner",
+    "title": "The Placebo Effect",
+    "seed": "Why belief and context trigger real physical changes in pain and mood."
+  },
+  {
+    "id": "entropy-and-disorder",
+    "category": "science",
+    "category_label": "Everyday Science",
+    "difficulty": "intermediate",
+    "title": "Entropy in Everyday Life",
+    "seed": "Why a messy desk happens effortlessly while keeping it tidy always costs energy."
+  },
+  {
+    "id": "dopamine-prediction",
+    "category": "science",
+    "category_label": "Everyday Science",
+    "difficulty": "intermediate",
+    "title": "Dopamine & Reward Prediction Error",
+    "seed": "Why dopamine spikes for unexpected surprises rather than predictable rewards."
+  },
+  {
+    "id": "jobs-to-be-done",
+    "category": "product",
+    "category_label": "Product & Craft",
+    "difficulty": "beginner",
+    "title": "Jobs to Be Done",
+    "seed": "People don't buy a quarter-inch drill; they hire it to make a quarter-inch hole on a shelf."
+  },
+  {
+    "id": "progressive-disclosure",
+    "category": "product",
+    "category_label": "Product & Craft",
+    "difficulty": "beginner",
+    "title": "Progressive Disclosure",
+    "seed": "Showing only the essential choices first so complex tools stay calm and approachable."
+  },
+  {
+    "id": "hicks-law",
+    "category": "product",
+    "category_label": "Product & Craft",
+    "difficulty": "intermediate",
+    "title": "Hick's Law",
+    "seed": "How adding too many equal choices slows down decisions and causes hesitation."
+  },
+  {
+    "id": "active-listening",
+    "category": "communication",
+    "category_label": "Communication & Career",
+    "difficulty": "beginner",
+    "title": "Reflective Listening",
+    "seed": "Summarizing what someone meant in your own words before jumping to your reply."
+  },
+  {
+    "id": "blameless-postmortem",
+    "category": "communication",
+    "category_label": "Communication & Career",
+    "difficulty": "intermediate",
+    "title": "Blameless Postmortems",
+    "seed": "Fixing the system that let a human mistake reach production instead of blaming one person."
+  },
+  {
+    "id": "curse-of-knowledge",
+    "category": "communication",
+    "category_label": "Communication & Career",
+    "difficulty": "beginner",
+    "title": "The Curse of Knowledge",
+    "seed": "Why experts forget what it felt like not to know a concept, and skip the first bridge."
+  }
+]

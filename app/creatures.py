@@ -141,6 +141,11 @@ def _line(creature_id: str, own: str, code: str, english: str = "") -> dict:
     return {"text": shown, "language": code, "voice": remember(creature_id, own, code, english)}
 
 
+def line_for(text_en: str, code: str = "en") -> dict:
+    """Build a Wobble display + Bulbul voice payload for an English line in the learner's language."""
+    return _line("wobble", "", code if code in ("en", "hi", "gu") else "en", text_en)
+
+
 def ask(creature_id: str, topic: dict, gap: dict, code: str, second_time: bool = False) -> dict:
     """One question about one gap: {own words, English to translate, the whole question in English}."""
     point = next(p for p in topic["points"] if p["id"] == gap["id"])
