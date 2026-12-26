@@ -19,11 +19,6 @@ from app import sarvam
 
 TOPICS_FILE = Path(__file__).resolve().parent.parent / "content" / "topics.json"
 TOPICS = {t["id"]: t for t in json.loads(TOPICS_FILE.read_text(encoding="utf-8"))}
-for _topic in TOPICS.values():  # tell the judge which thing each point is about
-    for _point in _topic["points"]:
-        _a, _b = _topic["sides"]
-        _point["about"] = {"a": f"only {_a}, not {_b}", "b": f"only {_b}, not {_a}"}.get(
-            _point["side"], f"{_a} and {_b}; the learner may state it for one of them")
 
 MODEL_VERDICTS = ("correct", "misconception", "missing")
 
@@ -43,12 +38,10 @@ Rules:
 - One sentence can be right about one point and wrong about another.
 - First work out which thing each claim is about, also behind "it" or "that". "A does X" is not the
   mistake "B does X", and it can be the very thing the fact says about A.
-- "about" says which thing a point belongs to. A claim about the other thing is "missing" for that point.
 - A fact can cover two things. If the learner states only one of them and it agrees, that is "correct".
 - Do not guess what the learner probably knows. If they did not say it, it is "missing".
-- evidence comes first: copy the shortest part of the explanation that is about this point, word for
-  word. Use an empty string when there is none.
-- verdict comes second: compare that evidence with the fact. If the fact says the same, it is "correct"."""
+- evidence: copy the shortest part of the explanation that proves the verdict, word for
+  word. Use an empty string when the verdict is "missing"."""
 
 BY_SENTENCE = """You read a learner's explanation part by part and compare it with a checklist of
 reference facts.
@@ -144,7 +137,7 @@ def _object(properties: dict) -> dict:
 
 def _checklist(points: list) -> str:
     return "Checklist:\n" + "\n".join(
-        f"- {p['id']}\n" + (f"  about: {p['about']}\n" if p.get("about") else "") + f"  fact: {p['fact']}\n  common mistake: {p['misconception']}" for p in points
+        f"- {p['id']}\n  fact: {p['fact']}\n  common mistake: {p['misconception']}" for p in points
     )
 
 
@@ -204,8 +197,8 @@ def _checked(item, explanation: str) -> dict:
 def judge_together(points: list, explanation: str, context: str = "") -> dict:
     """One call that judges the whole checklist."""
     verdict = _object({
-        "evidence": {"type": "string"},
         "verdict": {"type": "string", "enum": list(MODEL_VERDICTS)},
+        "evidence": {"type": "string"},
     })
     raw = sarvam.chat_json(
         TOGETHER,
