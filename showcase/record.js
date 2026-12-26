@@ -79,7 +79,8 @@ const GUIDE=`<h1>Backend Engineer: study guide</h1><p>Sample guide written for t
   fs.writeFileSync(path.join(OUT,'transcript.txt'),await p.evaluate(()=>document.body.innerText));
   await p.evaluate(()=>document.getElementById('end').click());await p.waitForSelector('#briefing:not([hidden])',{timeout:SLOW});await wait(800);
   await p.evaluate(()=>{document.getElementById('nav-practice').click();document.getElementById('tab-quickprep').click();scrollTo(0,0)});
-  await p.selectOption('#qp-topic','sg-vs-nacl');await p.evaluate(()=>{document.querySelector('[name=qp-duration][value="5"]').click()});await wait(400);
+  await p.selectOption('#qp-topic','sg-vs-nacl');await p.evaluate(()=>{document.getElementById('qp-pdf-select').value=''}); // a loaded PDF would win over the chosen topic
+  await p.evaluate(()=>{document.querySelector('[name=qp-duration][value="5"]').click()});await wait(400);
   await take('quickprep',async()=>{mark('qp');await glide('#qp-build');mark('qpBuild');await p.waitForSelector('#qp-plan-card:not([hidden])',{timeout:SLOW});mark('qpPlan');await top('#qp-plan-card',30);await wait(3000)});
   await p.evaluate(()=>{scrollTo(0,0);document.getElementById('nav-wobbles').click()});await wait(500);
   if(!await p.locator('#wobbles-list li').count())throw Error('My Wobbles is empty after the real session');

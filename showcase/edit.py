@@ -1,4 +1,4 @@
-"""Cuts the takes into the 33 second showcase. usage: python3 showcase/edit.py [out.mp4]"""
+"""Cuts the takes into the showcase, 30 to 40 seconds. usage: python3 showcase/edit.py [out.mp4]"""
 import json, os, subprocess, sys
 from pathlib import Path
 HERE = Path(__file__).parent
@@ -11,26 +11,28 @@ CUTS = [
  ("home", "home", .2, 3.0, "Meet Wobble", "Voice-first interview practice", ""),
  ("practice", "topic", .1, 2.4, "Practice", "Technical topics", ""),
  ("practice", "hr", .4, 2.4, "Practice", "HR & behavioural questions", ""),
- ("practice", "upload", -1.1, 1.2, "Practice", "Your job-prep PDF", ""),
+ ("practice", "upload", -.6, 1.2, "Practice", "Your job-prep PDF", "Sample PDF"),
  ("practice", "pdfTopics", .3, 2.0, "Practice", "Topics pulled from the PDF", "Sample PDF · wait trimmed"),
  ("learn", "shuffled", -.7, 1.3, "Learn", "Shuffle a concept", ""),
- ("learn", "explained", 0, 4.7, "Learn", "Wobble explains it out loud", "Wait trimmed"),
- ("voice", "mic", .55, 2.5, "Powered by Sarvam", "Speak your answer", "AI sample voice"),
- ("voice", "transcript", .1, 1.7, "Sarvam Dictate", "Speech to text", "AI sample voice · wait trimmed"),
- ("voice", "followUp", 0, 3.8, "Sarvam 105B + Bulbul v4 Flash", "Feedback and spoken follow-up", "Wait trimmed"),
- ("quickprep", "qpBuild", -.7, .9, "Quick Prep", "Last-minute revision", ""),
- ("quickprep", "qpPlan", .3, 1.8, "Quick Prep", "A plan for the time you have", "Wait trimmed"),
+ ("learn", "explained", 0, 3.8, "Learn", "Wobble explains it out loud", "Wait trimmed"),
+ ("voice", "mic", .55, 3.5, "Powered by Sarvam", "Speak your answer", "AI sample voice"),
+ ("voice", "transcript", .1, 2.4, "Sarvam Dictate", "Speech to text", "AI sample voice · wait trimmed"),
+ ("voice", "followUp", 0, 7.3, "Sarvam 105B + Bulbul v4 Flash", "Feedback and spoken follow-up", "Wait trimmed"),
+ ("quickprep", "qpBuild", -.6, 1.1, "Quick Prep", "Last-minute revision", ""),
+ ("quickprep", "qpPlan", .3, 2.2, "Quick Prep", "A plan for the time you have", "Wait trimmed"),
  ("wobbles", "wobbles", .4, 2.3, "My Wobbles", "Weak concepts, saved to revisit", ""),
  ("home", "home", .9, 3.0, "", "", ""),
 ]
+# The app sits above a caption strip, so labels never cover it.
+FRAME = ",scale=1680:945:flags=lanczos,pad=1920:1080:120:0:color=0x0b0e22"
 TOTAL = sum(c[3] for c in CUTS); FADE = .2
 work = T / "edit"; work.mkdir(exist_ok=True)
 fonts = (HERE.parent / "static/fonts").resolve().as_uri()
 css = f"""@font-face{{font-family:I;src:url({fonts}/instrument-sans-latin-600-normal.woff2)}}@font-face{{font-family:R;src:url({fonts}/recursive-latin-400-normal.woff2)}}
 *{{margin:0}}body{{width:1920px;height:1080px;color:#f4f0e8;font-family:R;position:relative}}
-.l{{position:absolute;left:48px;bottom:44px;background:#0b0e22f2;border:2px solid #f5b864;border-radius:22px;padding:20px 32px;box-shadow:0 12px 40px #000a}}
-.l b{{display:block;font:600 40px I;color:#f5b864}}.l span{{font-size:29px}}
-.n{{position:absolute;right:48px;bottom:44px;background:#0b0e22f2;border:2px solid #a78bdf;border-radius:16px;padding:12px 22px;font-size:25px}}
+.l{{position:absolute;left:120px;bottom:0;height:135px;display:flex;align-items:center;gap:32px}}
+.l b{{font:600 46px I;color:#f5b864}}.l span{{font-size:34px}}
+.n{{position:absolute;right:120px;bottom:36px;border:2px solid #a78bdf;border-radius:16px;padding:12px 22px;font-size:27px}}
 .e{{position:absolute;inset:0;background:#0b0e22d9;display:grid;place-content:center;justify-items:center;gap:26px;text-align:center}}
 .e small{{font-size:32px;color:#f5b864}}.e h1{{font:600 84px I}}.e p{{font-size:42px}}.e img{{height:270px;image-rendering:auto}}
 .w{{position:absolute;top:0;left:0;right:0;text-align:center;font-size:44px;background:#c00}}"""
@@ -48,7 +50,7 @@ subprocess.run(["node", work / "shot.js"], check=True)
 cmd = ["ffmpeg", "-y", "-loglevel", "error"]; f = []; at = 0
 for i, (t, m, o, s, h, d, n) in enumerate(CUTS):
     cmd += ["-ss", f"{max(0, M[m] - M['take:'+t] + o):.3f}", "-t", f"{s + FADE}", "-i", T / f"{t}.mp4", "-loop", "1", "-framerate", "30", "-t", f"{s + FADE}", "-i", work / f"{i}.png"]
-    f.append(f"[{2*i}:v]setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=6,trim=duration={s+FADE},fps=30{',gblur=9' if not h else ''}[b{i}];[b{i}][{2*i+1}:v]overlay=shortest=1,settb=1/30,format=yuv420p[v{i}]")
+    f.append(f"[{2*i}:v]setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=6,trim=duration={s+FADE},fps=30{',gblur=9' if not h else FRAME}[b{i}];[b{i}][{2*i+1}:v]overlay=shortest=1,settb=1/30,format=yuv420p[v{i}]")
 last = "v0"
 for i in range(1, len(CUTS)):
     at += CUTS[i-1][3]
@@ -71,6 +73,6 @@ for t, m, o, s, *_ in CUTS:
     at += s
 f.append("anullsrc=r=48000:cl=stereo,atrim=duration=%s[q]" % TOTAL)
 f.append("[q]" + "".join(names) + f"amix=inputs={len(names)+1}:normalize=0:duration=first[a]")
-cmd += ["-filter_complex", ";".join(f), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "18", "-preset", "fast", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT]
+cmd += ["-filter_complex", ";".join(f), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "fast", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT]
 subprocess.run([str(c) for c in cmd], check=True)
 print(OUT, f"{TOTAL:.1f}s", len(names), "sounds")
