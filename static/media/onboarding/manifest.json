@@ -1,0 +1,26 @@
+{
+  "provider": "sarvam-content-studio-dubbing",
+  "status": "pending_generation",
+  "fallback_locale": "en",
+  "note": "No paid dubbing jobs have been executed yet. Generate approved clips offline with scripts/dub_onboarding.py after credit approval.",
+  "clips": {
+    "en": {
+      "label": "English",
+      "src": "",
+      "status": "script_ready",
+      "caption": "Hi, I'm Wobble! Tell me what you know out loud, and I'll gently spot where it wobbles. Practise interviews, prep from your PDF, or explore a fresh curiosity."
+    },
+    "hi": {
+      "label": "हिन्दी (Hindi)",
+      "src": "",
+      "status": "pending_generation",
+      "caption": "नमस्ते, मैं वॉबल हूँ! आप जो जानते हैं उसे बोलकर बताइए, और मैं प्यार से बताऊँगा कि कहाँ थोड़ा सुधार चाहिए।"
+    },
+    "gu": {
+      "label": "ગુજરાતી (Gujarati)",
+      "src": "",
+      "status": "pending_generation",
+      "caption": "નમસ્તે, હું વોબલ છું! તમને જે આવડે છે તે બોલીને કહો, અને હું સરળ રીતે બતાવીશ કે ક્યાં સુધારાની જરૂર છે."
+    }
+  }
+}

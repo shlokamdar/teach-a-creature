@@ -342,6 +342,35 @@ def find_doc(doc_id: str):
     return _DOCS.get(doc_id)
 
 
+def chunks_for_doc(doc: dict | None, max_chunk_chars: int = 800) -> list[dict]:
+    """Split a session's extracted PDF text into page-tagged chunks for semantic retrieval."""
+    if not doc:
+        return []
+    raw = str(doc.get("full_text") or "")
+    parts = re.split(r"\[Page\s+(\d+)\]", raw)
+    chunks: list[dict] = []
+    if len(parts) < 3:
+        for i in range(0, len(raw), max_chunk_chars):
+            snippet = raw[i : i + max_chunk_chars].strip()
+            if snippet:
+                chunks.append({"page": 1, "heading": "", "text": snippet})
+        return chunks[:24]
+    for i in range(1, len(parts) - 1, 2):
+        page_num = int(parts[i])
+        body = parts[i + 1].strip()
+        heading = ""
+        for line in body.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("#"):
+                heading = stripped.lstrip("#").strip()[:80]
+                break
+        for j in range(0, len(body), max_chunk_chars):
+            snippet = body[j : j + max_chunk_chars].strip()
+            if snippet:
+                chunks.append({"page": page_num, "heading": heading, "text": snippet})
+    return chunks[:24]
+
+
 def update_task(task_id: str, *, status: str = None, stage: str = None,
                 message: str = None, result: dict = None, error: str = None):
     task = _TASKS.get(task_id)

@@ -53,6 +53,8 @@ The pictures on this page were taken on a test server with sample answers.
 | **Bulbul v4 Flash** (`bulbul:v4-flash`) | Spoken voice output across all 11 supported language codes using native-script input |
 | **Mayura v1 & Transliterate** | Code-mixed translation (`en-IN` <-> 10 Indian languages) preserving technical English terms, supporting both Romanised & Native script captions |
 | **Voice Agents** | Optional real-time WebSocket voice calls (`en`, `hi`, `gu` only — see language matrix below) |
+| **Token Factory — EmbeddingGemma 2** (`embeddinggemma-2`, `POST /v2/embeddings`) | Semantic concept recommendations (`POST /api/learn/related`, "Explore something related" in Learn recap & My Wobbles → Discoveries) and session-isolated PDF chunk retrieval (`POST /api/pdf/search`) with page citations and local keyword fallback. *Offline-tested; live API smoke test pending credit run.* |
+| **Content Studio — Dubbing API** | Admin-only offline script (`scripts/dub_onboarding.py`, `--dry-run` by default requiring `--execute --approve-credits`) + lazy-loaded localized onboarding clip player (`static/media/onboarding/manifest.json`) in the public guided demo with English/Hindi/Gujarati captions and English fallback. *Script & UI wired; paid dubbing job pending credit approval & native-speaker review.* |
 
 ## Language Support Matrix
 

@@ -784,6 +784,10 @@ dialog .key li { grid-template-columns: auto auto; gap: 8px; }
 .original-transcript summary { cursor: pointer; color: var(--lavender); }
 .wobbles-tabs { margin-bottom: 10px; width: fit-content; }
 .wobbles-local-note { color: var(--muted); margin-bottom: 12px; }
+.wobbles-related-bar { margin-bottom: 12px; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wt-studio-card { display: grid; gap: 12px; border-color: var(--lavender); }
+.wt-studio-card video { width: 100%; border-radius: var(--round-small); background: #000; }
+.wt-studio-caption { margin: 0; padding: 10px 14px; border-left: 2px solid var(--lavender); background: var(--well); border-radius: var(--round-small); }
 
 @media (max-width: 720px) {
   .lang-drawer-grid { grid-template-columns: 1fr; }

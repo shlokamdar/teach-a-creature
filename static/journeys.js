@@ -1917,6 +1917,107 @@
   }
   $("wobbles-tab-practice")?.addEventListener("click", () => selectWobblesTab("practice"));
   $("wobbles-tab-discoveries")?.addEventListener("click", () => selectWobblesTab("discoveries"));
+
+  // ---- Token Factory: Explore something related (EmbeddingGemma 2 + fallback) ----
+  async function loadRelatedSuggestions(query, targetChipsEl, metaEl, btnEl) {
+    if (!targetChipsEl) return;
+    if (btnEl) btnEl.disabled = true;
+    if (metaEl) metaEl.textContent = "Finding related ideas…";
+    const interests = [...learnProfile.interests, ...learnProfile.custom_interests];
+    const seen = readStore(STORAGE_SEEN);
+    try {
+      let items = [];
+      let provider = "demo_local";
+      if (window.WobbleDemo?.isActive()) {
+        items = learnCatalogSuggestions
+          .filter((s) => s.title.toLowerCase() !== String(query || "").toLowerCase())
+          .slice(0, 3);
+      } else {
+        const res = await send("/api/learn/related", {
+          query: String(query || "").slice(0, 160),
+          interests,
+          seen: seen.slice(-40),
+          limit: 4,
+        });
+        items = Array.isArray(res.items) ? res.items : [];
+        provider = res.provider || "keyword_fallback";
+      }
+      targetChipsEl.replaceChildren();
+      for (const sug of items) {
+        const btn = add(targetChipsEl, "button", "suggestion-pill", sug.title);
+        btn.type = "button";
+        btn.onclick = () => {
+          WobbleApp.show("learn");
+          $("learn-custom").value = sug.title;
+          shuffleConcept({ surprise: false });
+        };
+      }
+      if (metaEl) {
+        metaEl.textContent = provider === "embeddinggemma-2"
+          ? "Matched semantically via Sarvam EmbeddingGemma 2."
+          : provider === "demo_local"
+            ? "Sample suggestions (zero API calls in guided demo)."
+            : "Matched locally by topic overlap.";
+      }
+    } catch (err) {
+      if (metaEl) metaEl.textContent = err.message || "Could not load related ideas right now.";
+    } finally {
+      if (btnEl) btnEl.disabled = false;
+    }
+  }
+
+  $("learn-explore-related")?.addEventListener("click", () => {
+    loadRelatedSuggestions(
+      learnSession?.title || "",
+      $("learn-next-chips"),
+      $("learn-related-meta"),
+      $("learn-explore-related"),
+    );
+  });
+  $("wobbles-explore-related")?.addEventListener("click", () => {
+    const saved = readStore(STORAGE_SAVED);
+    const seedTitle = saved[0]?.title || readStore(STORAGE_SEEN).slice(-1)[0] || "";
+    loadRelatedSuggestions(
+      seedTitle,
+      $("wobbles-related-chips"),
+      $("wobbles-related-meta"),
+      $("wobbles-explore-related"),
+    );
+  });
+
+  // ---- Content Studio: Lazy-loaded localized onboarding clip ----
+  let studioManifest = null;
+  async function updateStudioClip(langCode) {
+    const cap = $("wt-studio-caption");
+    const vid = $("wt-studio-video");
+    const note = $("wt-studio-note");
+    if (!cap || !vid) return;
+    if (!studioManifest) {
+      try {
+        const resp = await fetch("media/onboarding/manifest.json");
+        if (resp.ok) studioManifest = await resp.json();
+      } catch {}
+    }
+    const clips = studioManifest?.clips || {};
+    const chosen = clips[langCode] || clips.en;
+    if (!chosen) return;
+    cap.textContent = chosen.caption || clips.en?.caption || "";
+    if (chosen.src) {
+      vid.src = chosen.src;
+      vid.hidden = false;
+      if (note) note.textContent = `Pre-generated with Sarvam Content Studio (${chosen.label}) — zero API calls during playback.`;
+    } else {
+      vid.hidden = true;
+      vid.removeAttribute("src");
+      if (note) {
+        note.textContent = langCode === "en"
+          ? "Preview caption ready. Run scripts/dub_onboarding.py after credit approval to attach dubbed clips."
+          : `${chosen.label} dub clip is pending generation—showing localized caption with English fallback.`;
+      }
+    }
+  }
+  $("wt-studio-lang")?.addEventListener("change", () => updateStudioClip($("wt-studio-lang").value));
+  updateStudioClip("en");
   $("learn-revisit-btn").onclick = () => {
     const saved = readStore(STORAGE_SAVED);
     const seen = readStore(STORAGE_SEEN);

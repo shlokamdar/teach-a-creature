@@ -238,6 +238,25 @@
 
       <div id="wt-stepper" class="wt-stepper" aria-label="Walkthrough steps"></div>
 
+      <article id="wt-studio-card" class="card wt-studio-card" aria-label="Multilingual onboarding clip">
+        <div class="spread">
+          <div>
+            <p class="mono lavender">Content Studio · Onboarding clip</p>
+            <p class="small" id="wt-studio-note">Zero API calls during playback. Localized Hindi and Gujarati clips fall back to English captions until generated.</p>
+          </div>
+          <label class="learn-field">
+            <span class="sr">Clip language</span>
+            <select id="wt-studio-lang">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+              <option value="gu">ગુજરાતી (Gujarati)</option>
+            </select>
+          </label>
+        </div>
+        <video id="wt-studio-video" controls preload="none" playsinline hidden></video>
+        <p id="wt-studio-caption" class="small wt-studio-caption">Hi, I'm Wobble! Tell me what you know out loud, and I'll gently spot where it wobbles. Practise interviews, prep from your PDF, or explore a fresh curiosity.</p>
+      </article>
+
       <div class="card wt-stage">
         <div class="star-ask">
           <img id="wt-wobble" class="wobble" alt="">
@@ -968,8 +987,10 @@
           <p id="learn-recap-takeaway" class="question"></p>
           <div id="learn-next-chips" class="chips"></div>
           <div class="row">
+            <button id="learn-explore-related" class="secondary" type="button"><i data-icon="compass"></i><span>Explore something related</span></button>
             <button id="learn-recap-next" class="primary" type="button"><i data-icon="compass"></i>Keep learning</button>
           </div>
+          <p id="learn-related-meta" class="small" role="status"></p>
         </article>
 
         <div class="learn-quick-chips" id="learn-quick-chips"></div>
@@ -1272,6 +1293,11 @@
       </div>
 
       <div id="wobbles-discoveries-pane" role="tabpanel" aria-labelledby="wobbles-tab-discoveries" hidden>
+        <div class="row wobbles-related-bar">
+          <button id="wobbles-explore-related" class="secondary" type="button"><i data-icon="compass"></i><span>Explore something related</span></button>
+          <span id="wobbles-related-meta" class="small" role="status"></span>
+        </div>
+        <div id="wobbles-related-chips" class="chips"></div>
         <div id="wobbles-disc-empty" class="card empty">
           <img class="wobble" data-pose="happy" alt="">
           <h2 data-i18n="wobbles.empty_disc_title">No discoveries saved yet</h2>

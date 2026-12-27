@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import access, behavioral, creatures, engine, language, learn, lessons, limits, live, pdf_prep, quickprep, rehearsal, rounds, sarvam
+from app import access, behavioral, creatures, embeddings, engine, language, learn, lessons, limits, live, pdf_prep, quickprep, rehearsal, rounds, sarvam
 from app.sarvam import SarvamError
 
 # Some Windows PCs serve .js files as plain text without this.
@@ -132,6 +132,19 @@ class LearnRespond(BaseModel):
 
 class UnlockRequest(BaseModel):
     code: str = Field(max_length=120)
+
+
+class LearnRelatedRequest(BaseModel):
+    query: str = Field("", max_length=160)
+    interests: list[str] = Field(default_factory=list, max_length=14)
+    seen: list[str] = Field(default_factory=list, max_length=60)
+    limit: int = Field(4, ge=1, le=8)
+
+
+class PdfSearchRequest(BaseModel):
+    doc_id: str = Field(max_length=40)
+    query: str = Field(max_length=240)
+    top_k: int = Field(3, ge=1, le=6)
 
 
 class LearnSegmentRequest(BaseModel):
@@ -968,6 +981,30 @@ def learn_segment(body: LearnSegmentRequest, request: Request = None):
     if res is None:
         raise HTTPException(404, "That segment is not available for this learning session.")
     return res
+
+
+@app.post("/api/learn/related")
+def learn_related(body: LearnRelatedRequest):
+    return embeddings.recommend_concepts(
+        concepts=learn.CONCEPTS,
+        query_text=body.query,
+        interests=body.interests,
+        seen=body.seen,
+        limit=body.limit,
+    )
+
+
+@app.post("/api/pdf/search")
+def pdf_search(body: PdfSearchRequest, request: Request = None):
+    doc = pdf_prep.find_doc(body.doc_id)
+    if doc is None:
+        raise HTTPException(404, "That PDF session expired. Please upload the PDF again.")
+    _check_owner(request, doc.get("sid"))
+    return embeddings.rank_pdf_chunks(
+        chunks=pdf_prep.chunks_for_doc(doc),
+        query=body.query,
+        top_k=body.top_k,
+    )
 
 
 # ---- Interview in 15 minutes? (Quick Prep) & My Wobbles Revisit ----
