@@ -501,7 +501,24 @@
           <label for="words">Your words</label>
           <span id="voice-state" class="mono" role="status"></span>
         </div>
-        <textarea id="words" rows="4" maxlength="3000" placeholder="Tap the mic and talk, or type here. English, Hindi, Gujarati or a mix."></textarea>
+        <div class="stt-toolbar">
+          <label class="stt-pill" for="stt-provider">
+            <span class="mono">Speech engine</span>
+            <select id="stt-provider">
+              <option value="dictate">Sarvam Dictate (English letters)</option>
+              <option value="saaras">Sarvam Saaras v4 (Mixed &amp; technical)</option>
+            </select>
+          </label>
+          <label id="stt-mode-wrap" class="stt-pill" for="stt-mode" hidden>
+            <span class="mono">Display</span>
+            <select id="stt-mode">
+              <option value="codemix">Code-mix (native + English)</option>
+              <option value="translit">Romanised (English letters)</option>
+            </select>
+          </label>
+          <span id="stt-used-label" class="small"></span>
+        </div>
+        <textarea id="words" rows="4" maxlength="3000" placeholder="Tap the mic and talk, or type here. Edit any transcript before sending."></textarea>
         <div id="controls">
           <button id="mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="mic-label">Answer out loud</span></button>
           <span id="room-bars" class="bars" aria-hidden="true"></span>
@@ -510,6 +527,15 @@
           <button id="restart" class="text" type="button"><i data-icon="rotate-ccw"></i><span>Restart<span class="wide"> thought</span></span></button>
           <button id="send" class="primary" type="submit"><span>Send<span class="wide"> to Wobble</span></span></button>
         </div>
+        <details id="stt-compare-box" class="stt-compare">
+          <summary class="mono">Opt-in debug: compare Dictate vs Saaras v4 on one clip</summary>
+          <p class="small">Runs both STT engines once (2 API calls) so you can compare mixed-language transcription accuracy. Regular recording uses only the single engine selected above.</p>
+          <div class="row">
+            <button id="stt-compare-btn" class="secondary" type="button"><i data-icon="mic"></i>Record &amp; compare (opt-in)</button>
+            <span id="stt-compare-status" class="small" role="status"></span>
+          </div>
+          <div id="stt-compare-results" class="stt-compare-grid" hidden></div>
+        </details>
       </form>
 
       <div id="notice" class="card alert" role="alert" hidden>

@@ -128,17 +128,36 @@ def chat_json(system: str, user: str, schema: dict, name: str,
     raise SarvamError("Wobble got confused. Please try again.")
 
 
-LANGUAGES = {"en": "English", "hi": "Hindi", "gu": "Gujarati"}
+SAARAS_MODEL = "saaras:v4"
+SAARAS_MODES = {"transcribe", "translate", "verbatim", "translit", "codemix"}
+LANGUAGES = {
+    "en": "English",
+    "hi": "Hindi",
+    "gu": "Gujarati",
+    "bn": "Bengali",
+    "mr": "Marathi",
+    "ta": "Tamil",
+    "te": "Telugu",
+    "kn": "Kannada",
+    "ml": "Malayalam",
+    "pa": "Punjabi",
+    "od": "Odia",
+}
 INDIC_LETTERS = re.compile(r"[\u0900-\u0DFF]")
 
 
+def _audio_ext(mime: str) -> str:
+    ext = (mime or "audio/webm").split("/")[-1].split(";")[0].strip().lower()
+    return ext or "webm"
+
+
 def transcribe(audio: bytes, mime: str) -> dict:
-    """Turn a clip of up to 30 seconds into text in English letters.
+    """Turn a clip of up to 30 seconds into text via Dictate (English letters).
 
     The audio only ever lives in memory. "light" keeps the learner's wording, because a
     heavier clean-up could hide the very confusion we are looking for.
     """
-    name = "clip." + mime.split("/")[-1]
+    name = "clip." + _audio_ext(mime)
     for _ in range(2):
         heard = _with_retry(lambda: client().dictate.transcribe(
             file=(name, audio, mime),
@@ -150,8 +169,50 @@ def transcribe(audio: bytes, mime: str) -> dict:
         if not text:
             raise SarvamError("I could not hear any words. Try again, a little closer to the mic.")
         if not INDIC_LETTERS.search(text):
-            return {"text": text, "language": LANGUAGES.get((heard.language_code or "")[:2])}
+            code = (heard.language_code or "")[:2]
+            return {
+                "text": text,
+                "language": LANGUAGES.get(code),
+                "language_code": heard.language_code,
+                "provider": "dictate",
+                "mode": "translit",
+                "script": "roman",
+            }
     raise SarvamError("I heard you, but could not write it in English letters. Please try again.")
+
+
+def transcribe_saaras(audio: bytes, mime: str, mode: str = "codemix",
+                      language_code: str = "unknown", keyterms: list[str] | None = None) -> dict:
+    """Turn a clip of up to 30 seconds into text using Sarvam Saaras v4."""
+    chosen_mode = mode if mode in SAARAS_MODES else "codemix"
+    chosen_lang = language_code or "unknown"
+    clean_terms = [t.strip()[:64] for t in (keyterms or []) if isinstance(t, str) and t.strip()][:25]
+    name = "clip." + _audio_ext(mime)
+
+    kwargs = {
+        "file": (name, audio, mime),
+        "model": SAARAS_MODEL,
+        "mode": chosen_mode,
+        "language_code": chosen_lang,
+    }
+    if clean_terms:
+        kwargs["keyterms"] = clean_terms
+
+    heard = _with_retry(lambda: client().speech_to_text.transcribe(**kwargs))
+    text = (getattr(heard, "transcript", None) or "").strip()
+    if not text:
+        raise SarvamError("I could not hear any words. Try again, a little closer to the mic.")
+    det_code = getattr(heard, "language_code", None) or (None if chosen_lang == "unknown" else chosen_lang)
+    short = (det_code or "")[:2]
+    return {
+        "text": text,
+        "language": LANGUAGES.get(short),
+        "language_code": det_code,
+        "language_probability": getattr(heard, "language_probability", None),
+        "provider": "saaras",
+        "mode": chosen_mode,
+        "script": "codemix" if INDIC_LETTERS.search(text) else "roman",
+    }
 
 
 CODES = {"en": "en-IN", "hi": "hi-IN", "gu": "gu-IN"}

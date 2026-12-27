@@ -1,6 +1,7 @@
 """Routes only. The thinking happens in engine.py, the API calls in sarvam.py."""
 import mimetypes
 import threading
+import time
 from functools import lru_cache
 from pathlib import Path
 
@@ -284,8 +285,7 @@ def new_lesson(body: NewTopic):
     return engine.public(found)
 
 
-@app.post("/api/transcribe")
-async def transcribe(request: Request):
+async def _read_audio_clip(request: Request) -> tuple[bytes, str]:
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime not in AUDIO_TYPES:
         raise HTTPException(415, "This browser records in a format we cannot use. Please type instead.")
@@ -296,7 +296,50 @@ async def transcribe(request: Request):
             raise HTTPException(413, "That recording is too big. Keep it under 30 seconds.")
     if not audio:
         raise HTTPException(400, "The recording was empty. Please try again.")
-    return await run_in_threadpool(sarvam.transcribe, bytes(audio), mime)
+    return bytes(audio), mime
+
+
+def _saaras_opts(request: Request) -> tuple[str, str, list[str]]:
+    mode = (request.headers.get("x-stt-mode") or request.query_params.get("mode") or "codemix").strip().lower()
+    lang_hint = (request.headers.get("x-stt-language") or request.query_params.get("language") or "unknown").strip()
+    raw_terms = (request.headers.get("x-stt-keyterms") or "").strip()
+    terms = [t.strip() for t in raw_terms.split(",") if t.strip()][:15]
+    return mode, lang_hint or "unknown", terms
+
+
+@app.post("/api/transcribe")
+async def transcribe(request: Request):
+    audio, mime = await _read_audio_clip(request)
+    provider = (request.headers.get("x-stt-provider") or request.query_params.get("provider") or "dictate").strip().lower()
+    if provider == "saaras":
+        mode, lang_hint, terms = _saaras_opts(request)
+        return await run_in_threadpool(sarvam.transcribe_saaras, audio, mime, mode, lang_hint, terms)
+    return await run_in_threadpool(sarvam.transcribe, audio, mime)
+
+
+@app.post("/api/transcribe/compare")
+async def transcribe_compare(request: Request):
+    """Opt-in debug comparison running both Dictate and Saaras v4 on one clip."""
+    audio, mime = await _read_audio_clip(request)
+    mode, lang_hint, terms = _saaras_opts(request)
+
+    def _run_both():
+        out = {}
+        for name, runner in (
+            ("dictate", lambda: sarvam.transcribe(audio, mime)),
+            ("saaras", lambda: sarvam.transcribe_saaras(audio, mime, mode, lang_hint, terms)),
+        ):
+            t0 = time.monotonic()
+            try:
+                res = runner()
+                out[name] = {**res, "ok": True, "latency_ms": int((time.monotonic() - t0) * 1000)}
+            except SarvamError as err:
+                out[name] = {"ok": False, "error": str(err), "latency_ms": int((time.monotonic() - t0) * 1000)}
+        if not out["dictate"]["ok"] and not out["saaras"]["ok"]:
+            raise SarvamError(out["saaras"]["error"] or out["dictate"]["error"])
+        return out
+
+    return await run_in_threadpool(_run_both)
 
 
 def _clean(words: str, fewest: int) -> str:

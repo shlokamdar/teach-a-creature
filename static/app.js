@@ -46,8 +46,30 @@ const send = (path, body) => {
   return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 };
 
-const transcribe = async (clip) =>
-  (await api("/api/transcribe", { method: "POST", headers: { "Content-Type": clip.type }, body: clip })).text;
+let sttProvider = "dictate";
+let sttMode = "codemix";
+let lastSttInfo = "";
+
+const sttHeaders = () => {
+  const headers = { "X-STT-Provider": sttProvider, "X-STT-Mode": sttMode };
+  if (language) headers["X-STT-Language"] = `${language}-IN`;
+  const terms = [topic?.title, ...(topic?.sides || [])].filter(Boolean).join(",");
+  if (terms) headers["X-STT-Keyterms"] = terms.slice(0, 200);
+  return headers;
+};
+
+const transcribe = async (clip) => {
+  const res = await api("/api/transcribe", {
+    method: "POST",
+    headers: { "Content-Type": clip.type, ...sttHeaders() },
+    body: clip,
+  });
+  lastSttInfo = res.provider === "saaras"
+    ? `Transcribed with Saaras v4 (${res.mode || "codemix"}${res.language ? ` · ${res.language}` : ""})`
+    : `Transcribed with Dictate${res.language ? ` · ${res.language}` : ""}`;
+  if ($("stt-used-label")) $("stt-used-label").textContent = lastSttInfo;
+  return res.text;
+};
 
 // ---- What you can choose ----
 
@@ -960,6 +982,97 @@ async function untangle(done) {
   try {
     const data = await send("/api/retry", { lesson: recapOf.lesson });
     pickMode("warmup");
+
+if ($("stt-provider")) {
+  $("stt-provider").onchange = () => {
+    sttProvider = $("stt-provider").value;
+    $("stt-mode-wrap").hidden = sttProvider !== "saaras";
+    if ($("stt-used-label")) $("stt-used-label").textContent = "";
+  };
+}
+if ($("stt-mode")) {
+  $("stt-mode").onchange = () => {
+    sttMode = $("stt-mode").value;
+  };
+}
+if ($("stt-compare-btn")) {
+  let compareRec = null;
+  $("stt-compare-btn").onclick = async () => {
+    if (window.WobbleDemo?.isActive()) {
+      return openUnlockModal("STT comparison requires live Sarvam API access. Unlock Wobble to test Dictate vs Saaras v4.");
+    }
+    if (compareRec) {
+      compareRec.finish();
+      return;
+    }
+    if (talk || working) return;
+    const status = $("stt-compare-status");
+    const box = $("stt-compare-results");
+    box.hidden = true;
+    status.textContent = "";
+    try {
+      await openMic();
+    } catch (err) {
+      status.textContent = micProblem(err);
+      return;
+    }
+    const btn = $("stt-compare-btn");
+    btn.textContent = "Stop & compare (max 10s)";
+    let clipBlob = null;
+    const rec = listen({
+      handsFree: false,
+      transcribe: async (blob) => { clipBlob = blob; return ""; },
+      onTick: (sec) => {
+        status.textContent = `Recording sample (${sec}s)...`;
+        if (sec >= 10 && compareRec) compareRec.finish();
+      },
+    });
+    compareRec = rec;
+    try {
+      await rec.text;
+    } catch {}
+    if (mic) mic.close();
+    compareRec = null;
+    btn.textContent = "Record & compare (opt-in)";
+    if (!clipBlob) {
+      status.textContent = "Recording was too short. Speak for at least 2 seconds.";
+      return;
+    }
+    status.textContent = "Running Dictate and Saaras v4 on your clip...";
+    try {
+      const cmp = await api("/api/transcribe/compare", {
+        method: "POST",
+        headers: { "Content-Type": clipBlob.type, ...sttHeaders() },
+        body: clipBlob,
+      });
+      box.replaceChildren();
+      for (const [key, title] of [["dictate", "Sarvam Dictate"], ["saaras", `Sarvam Saaras v4 (${sttMode})`]]) {
+        const entry = cmp[key] || {};
+        const card = add(box, "div", "stt-compare-card", "");
+        const head = add(card, "div", "spread", "");
+        add(head, "strong", "", title);
+        add(head, "span", "mono", entry.latency_ms ? `${entry.latency_ms}ms` : "");
+        if (entry.ok) {
+          add(card, "p", "", entry.text);
+          if (entry.language) add(card, "span", "small", `Detected: ${entry.language}`);
+          const useBtn = add(card, "button", "pill", "Use this transcript");
+          useBtn.type = "button";
+          useBtn.onclick = () => {
+            $("words").value = entry.text;
+            voiceState("edit");
+            $("stt-used-label").textContent = `Selected ${title} (editable)`;
+          };
+        } else {
+          add(card, "p", "error", entry.error || "Unavailable");
+        }
+      }
+      box.hidden = false;
+      status.textContent = "Compared both engines on that clip. Edit or pick either transcript.";
+    } catch (err) {
+      status.textContent = err.message;
+    }
+  };
+}
     cases = null;
     startClock();
     enterRoom();
@@ -973,6 +1086,97 @@ async function untangle(done) {
   } catch (error) {
     if (error.status === 404) {
       pickMode("warmup");
+
+if ($("stt-provider")) {
+  $("stt-provider").onchange = () => {
+    sttProvider = $("stt-provider").value;
+    $("stt-mode-wrap").hidden = sttProvider !== "saaras";
+    if ($("stt-used-label")) $("stt-used-label").textContent = "";
+  };
+}
+if ($("stt-mode")) {
+  $("stt-mode").onchange = () => {
+    sttMode = $("stt-mode").value;
+  };
+}
+if ($("stt-compare-btn")) {
+  let compareRec = null;
+  $("stt-compare-btn").onclick = async () => {
+    if (window.WobbleDemo?.isActive()) {
+      return openUnlockModal("STT comparison requires live Sarvam API access. Unlock Wobble to test Dictate vs Saaras v4.");
+    }
+    if (compareRec) {
+      compareRec.finish();
+      return;
+    }
+    if (talk || working) return;
+    const status = $("stt-compare-status");
+    const box = $("stt-compare-results");
+    box.hidden = true;
+    status.textContent = "";
+    try {
+      await openMic();
+    } catch (err) {
+      status.textContent = micProblem(err);
+      return;
+    }
+    const btn = $("stt-compare-btn");
+    btn.textContent = "Stop & compare (max 10s)";
+    let clipBlob = null;
+    const rec = listen({
+      handsFree: false,
+      transcribe: async (blob) => { clipBlob = blob; return ""; },
+      onTick: (sec) => {
+        status.textContent = `Recording sample (${sec}s)...`;
+        if (sec >= 10 && compareRec) compareRec.finish();
+      },
+    });
+    compareRec = rec;
+    try {
+      await rec.text;
+    } catch {}
+    if (mic) mic.close();
+    compareRec = null;
+    btn.textContent = "Record & compare (opt-in)";
+    if (!clipBlob) {
+      status.textContent = "Recording was too short. Speak for at least 2 seconds.";
+      return;
+    }
+    status.textContent = "Running Dictate and Saaras v4 on your clip...";
+    try {
+      const cmp = await api("/api/transcribe/compare", {
+        method: "POST",
+        headers: { "Content-Type": clipBlob.type, ...sttHeaders() },
+        body: clipBlob,
+      });
+      box.replaceChildren();
+      for (const [key, title] of [["dictate", "Sarvam Dictate"], ["saaras", `Sarvam Saaras v4 (${sttMode})`]]) {
+        const entry = cmp[key] || {};
+        const card = add(box, "div", "stt-compare-card", "");
+        const head = add(card, "div", "spread", "");
+        add(head, "strong", "", title);
+        add(head, "span", "mono", entry.latency_ms ? `${entry.latency_ms}ms` : "");
+        if (entry.ok) {
+          add(card, "p", "", entry.text);
+          if (entry.language) add(card, "span", "small", `Detected: ${entry.language}`);
+          const useBtn = add(card, "button", "pill", "Use this transcript");
+          useBtn.type = "button";
+          useBtn.onclick = () => {
+            $("words").value = entry.text;
+            voiceState("edit");
+            $("stt-used-label").textContent = `Selected ${title} (editable)`;
+          };
+        } else {
+          add(card, "p", "error", entry.error || "Unavailable");
+        }
+      }
+      box.hidden = false;
+      status.textContent = "Compared both engines on that clip. Edit or pick either transcript.";
+    } catch (err) {
+      status.textContent = err.message;
+    }
+  };
+}
       begin();
       return toast("The server restarted, so we start this topic fresh.");
     }
@@ -1408,6 +1612,97 @@ for (const [code, name] of LANGUAGES) add($("language-top"), "option", "", name.
 $("language-top").onchange = () => pickLanguage($("language-top").value);
 pickMode("warmup");
 
+if ($("stt-provider")) {
+  $("stt-provider").onchange = () => {
+    sttProvider = $("stt-provider").value;
+    $("stt-mode-wrap").hidden = sttProvider !== "saaras";
+    if ($("stt-used-label")) $("stt-used-label").textContent = "";
+  };
+}
+if ($("stt-mode")) {
+  $("stt-mode").onchange = () => {
+    sttMode = $("stt-mode").value;
+  };
+}
+if ($("stt-compare-btn")) {
+  let compareRec = null;
+  $("stt-compare-btn").onclick = async () => {
+    if (window.WobbleDemo?.isActive()) {
+      return openUnlockModal("STT comparison requires live Sarvam API access. Unlock Wobble to test Dictate vs Saaras v4.");
+    }
+    if (compareRec) {
+      compareRec.finish();
+      return;
+    }
+    if (talk || working) return;
+    const status = $("stt-compare-status");
+    const box = $("stt-compare-results");
+    box.hidden = true;
+    status.textContent = "";
+    try {
+      await openMic();
+    } catch (err) {
+      status.textContent = micProblem(err);
+      return;
+    }
+    const btn = $("stt-compare-btn");
+    btn.textContent = "Stop & compare (max 10s)";
+    let clipBlob = null;
+    const rec = listen({
+      handsFree: false,
+      transcribe: async (blob) => { clipBlob = blob; return ""; },
+      onTick: (sec) => {
+        status.textContent = `Recording sample (${sec}s)...`;
+        if (sec >= 10 && compareRec) compareRec.finish();
+      },
+    });
+    compareRec = rec;
+    try {
+      await rec.text;
+    } catch {}
+    if (mic) mic.close();
+    compareRec = null;
+    btn.textContent = "Record & compare (opt-in)";
+    if (!clipBlob) {
+      status.textContent = "Recording was too short. Speak for at least 2 seconds.";
+      return;
+    }
+    status.textContent = "Running Dictate and Saaras v4 on your clip...";
+    try {
+      const cmp = await api("/api/transcribe/compare", {
+        method: "POST",
+        headers: { "Content-Type": clipBlob.type, ...sttHeaders() },
+        body: clipBlob,
+      });
+      box.replaceChildren();
+      for (const [key, title] of [["dictate", "Sarvam Dictate"], ["saaras", `Sarvam Saaras v4 (${sttMode})`]]) {
+        const entry = cmp[key] || {};
+        const card = add(box, "div", "stt-compare-card", "");
+        const head = add(card, "div", "spread", "");
+        add(head, "strong", "", title);
+        add(head, "span", "mono", entry.latency_ms ? `${entry.latency_ms}ms` : "");
+        if (entry.ok) {
+          add(card, "p", "", entry.text);
+          if (entry.language) add(card, "span", "small", `Detected: ${entry.language}`);
+          const useBtn = add(card, "button", "pill", "Use this transcript");
+          useBtn.type = "button";
+          useBtn.onclick = () => {
+            $("words").value = entry.text;
+            voiceState("edit");
+            $("stt-used-label").textContent = `Selected ${title} (editable)`;
+          };
+        } else {
+          add(card, "p", "error", entry.error || "Unavailable");
+        }
+      }
+      box.hidden = false;
+      status.textContent = "Compared both engines on that clip. Edit or pick either transcript.";
+    } catch (err) {
+      status.textContent = err.message;
+    }
+  };
+}
+
 let lastAccessInfo = { access_required: false, unlocked: true, session: null };
 
 function syncAccessUi(info = lastAccessInfo) {
@@ -1419,6 +1714,8 @@ function syncAccessUi(info = lastAccessInfo) {
   $("unlock-top").hidden = unlocked && !demoOn;
   $("call-top").hidden = demoOn || !liveReady;
   if ($("pdf-demo-btn")) $("pdf-demo-btn").hidden = !demoOn;
+  if ($("stt-compare-box")) $("stt-compare-box").hidden = demoOn;
+  if ($("stt-provider")) $("stt-provider").disabled = demoOn;
 
   $("hero-ctas-locked").hidden = unlocked;
   $("hero-ctas-unlocked").hidden = !unlocked;

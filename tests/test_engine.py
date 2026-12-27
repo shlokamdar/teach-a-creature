@@ -117,7 +117,10 @@ class Transcribe(unittest.TestCase):
             return sarvam.transcribe(b"audio", "audio/webm")
 
     def test_returns_text_and_language(self):
-        self.assertEqual(self.run_with(" Role vaparish. "), {"text": "Role vaparish.", "language": "Gujarati"})
+        res = self.run_with(" Role vaparish. ")
+        self.assertEqual(res["text"], "Role vaparish.")
+        self.assertEqual(res["language"], "Gujarati")
+        self.assertEqual(res["provider"], "dictate")
 
     def test_never_shows_gujarati_script(self):
         native = "\u0ab0\u0acb\u0ab2"
@@ -128,6 +131,50 @@ class Transcribe(unittest.TestCase):
     def test_silence_is_explained(self):
         with self.assertRaises(sarvam.SarvamError):
             self.run_with("  ")
+
+    def test_saaras_codemix_and_translit_modes(self):
+        seen = []
+
+        def fake_stt(**kwargs):
+            seen.append(kwargs)
+            return SimpleNamespace(
+                transcript="Security groups \u0938\u094d\u091f\u0947\u091f\u092b\u0941\u0932 \u0939\u094b\u0924\u0947 \u0939\u0948\u0902",
+                language_code="hi-IN",
+                language_probability=0.92,
+            )
+
+        fake = SimpleNamespace(speech_to_text=SimpleNamespace(transcribe=fake_stt))
+        with patch("app.sarvam.client", return_value=fake):
+            res = sarvam.transcribe_saaras(b"audio", "audio/webm", mode="codemix", language_code="hi-IN", keyterms=["Security groups"])
+        self.assertEqual(res["provider"], "saaras")
+        self.assertEqual(res["mode"], "codemix")
+        self.assertEqual(res["script"], "codemix")
+        self.assertEqual(res["language"], "Hindi")
+        self.assertEqual(seen[0]["model"], "saaras:v4")
+        self.assertEqual(seen[0]["keyterms"], ["Security groups"])
+
+    def test_single_transcribe_endpoint_never_calls_both_providers(self):
+        from fastapi.testclient import TestClient
+        from app import main
+        web = TestClient(main.app)
+        with patch("app.sarvam.transcribe_saaras", return_value={"text": "Redis cache", "language": "English", "provider": "saaras"}) as s_mock, \
+                patch("app.sarvam.transcribe") as d_mock:
+            res = web.post("/api/transcribe", headers={"Content-Type": "audio/webm", "X-STT-Provider": "saaras"}, content=b"123")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["provider"], "saaras")
+        s_mock.assert_called_once()
+        d_mock.assert_not_called()
+
+    def test_opt_in_compare_runs_both_on_demand(self):
+        from fastapi.testclient import TestClient
+        from app import main
+        web = TestClient(main.app)
+        with patch("app.sarvam.transcribe", return_value={"text": "Security group stateful", "language": "English", "provider": "dictate"}), \
+                patch("app.sarvam.transcribe_saaras", return_value={"text": "Security group stateful", "language": "Hindi", "provider": "saaras"}):
+            res = web.post("/api/transcribe/compare", headers={"Content-Type": "audio/webm"}, content=b"123")
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json()["dictate"]["ok"])
+        self.assertTrue(res.json()["saaras"]["ok"])
 
 
 class PrismVerification(unittest.TestCase):
