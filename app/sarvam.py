@@ -18,6 +18,7 @@ from app import limits
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 CHAT_MODEL = "sarvam-105b"
+PRISM_MODEL = "sarvam-prism"
 VOICE_MODEL = "bulbul:v4-flash"
 RETRY_CODES = {429, 500, 502, 503, 504}
 
@@ -26,12 +27,16 @@ class SarvamError(Exception):
     """Carries a message that is safe to show to the learner."""
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=4)
+def _client(key: str) -> SarvamAI:
+    return SarvamAI(api_subscription_key=key, timeout=45, follow_redirects=False)
+
+
 def client() -> SarvamAI:
     key = (os.getenv("SARVAM_API_KEY") or "").strip()
     if not key:
         raise SarvamError("The server has no API key. Add SARVAM_API_KEY to .env and restart.")
-    return SarvamAI(api_subscription_key=key, timeout=45, follow_redirects=False)
+    return _client(key)
 
 
 _options = ContextVar("options", default=None)
@@ -341,3 +346,74 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
         "warnings": warnings,
         "parser": "sarvam_doc_ai",
     }
+
+
+def prism_verify(answer_text: str, concepts: list[dict], context_note: str = "") -> dict | None:
+    """Second-pass typed decision check via Sarvam Prism.
+
+    Returns {concept_id: {"decision": ..., "confidence": float, "probabilities": dict}}
+    or None if Prism is unavailable, rate-limited, or errors cleanly.
+    """
+    if not concepts or not (answer_text or "").strip():
+        return None
+    if not (os.getenv("SARVAM_API_KEY") or "").strip():
+        return None
+    sid = _session_id.get()
+    if sid and not limits.session_prism_allowed(sid):
+        return None
+    if not limits.prism_allowed():
+        return None
+
+    questions = {}
+    for c in concepts:
+        cid = str(c.get("id") or "").strip()
+        if not cid:
+            continue
+        label = str(c.get("label") or cid).strip()
+        fact = str(c.get("fact") or "").strip()
+        misconception = str(c.get("misconception") or "").strip()
+        questions[cid] = {
+            "type": "choice",
+            "instructions": (
+                f"Evaluate strictly what the learner explicitly stated for rubric concept '{label}'. "
+                f"Target fact: {fact}. "
+                + (f"Common mistake to catch: {misconception}." if misconception else "")
+            ),
+            "criteria": {
+                "correct": "Learner accurately explains or implies this concept without contradicting it.",
+                "incomplete": "Learner touches on this concept partially, vaguely, or leaves out key conditions.",
+                "contradicted": "Learner states something factually opposite or expresses the misconception.",
+                "not_addressed": "Learner did not address this concept in their answer.",
+            },
+        }
+    if not questions:
+        return None
+
+    state = answer_text.strip()
+    if context_note:
+        state = f"Context:\n{context_note.strip()}\n\nLearner answer:\n{state}"
+
+    try:
+        resp = _with_retry(lambda: client().decisions.create(
+            model=PRISM_MODEL,
+            state=state,
+            questions=questions,
+            request_options={"timeout_in_seconds": 15, "max_retries": 0},
+        ))
+    except Exception as err:
+        print(f"Sarvam Prism skipped/unavailable: {type(err).__name__}: {err}")
+        return None
+
+    answers = getattr(resp, "answers", None) or {}
+    out = {}
+    for cid in questions:
+        ans = answers.get(cid)
+        if not ans:
+            continue
+        choice = str(getattr(ans, "choice", "") or "").strip()
+        conf = float(getattr(ans, "confidence", 0.0) or 0.0)
+        raw_probs = getattr(ans, "probabilities", None) or {}
+        probs = {str(k): round(float(v), 3) for k, v in raw_probs.items()}
+        if choice in ("correct", "incomplete", "contradicted", "not_addressed"):
+            out[cid] = {"decision": choice, "confidence": round(conf, 3), "probabilities": probs}
+    return out or None

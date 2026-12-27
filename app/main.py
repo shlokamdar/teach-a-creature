@@ -323,7 +323,8 @@ def _progress(lesson: dict, gap) -> dict:
     now = lesson["now"]
     return {"lesson": lesson["id"], "results": now, "asked": gap["id"] if gap else None, "questions": len(lesson["asked"]),
             "came_across": rounds.came_across(now), "needed": rounds.needed(now),
-            "open_mistakes": sum(r["verdict"] == "misconception" for r in now)}
+            "open_mistakes": sum(r["verdict"] == "misconception" for r in now),
+            "evidence_checked": bool(lesson.get("evidence_checked"))}
 
 
 def _next_question(lesson: dict, topic: dict) -> tuple:
@@ -345,9 +346,11 @@ def teach(body: Explanation):
     if body.creature not in creatures.CREATURES:
         raise HTTPException(404, "That creature does not exist.")
     words = _clean(body.words, 3)
-    results = judged(body.topic, words)["results"]
+    assessment = judged(body.topic, words)
+    results = assessment["results"]
     lesson = rounds.start(body.topic, body.creature, results, body.language or language.detect(words))
     lesson["mode"] = body.mode
+    lesson["evidence_checked"] = bool(assessment.get("evidence_checked"))
     return _after_first_words(lesson, topic)
 
 
@@ -377,6 +380,7 @@ def answer(body: Answer):
     result = engine.assess_answer(lesson["topic"], asked, lesson["question"], words, mistakes)
 
     lesson["now"] = rounds.merge(lesson["now"], result["results"])
+    lesson["evidence_checked"] = bool(result.get("evidence_checked"))
     code = lesson["language"]  # one English answer does not switch the whole lesson to English
     got_it = any(r["id"] == asked and r["verdict"] == "correct" for r in result["results"])
     turn = len(lesson["asked"]) - 1
@@ -579,10 +583,12 @@ def apply(body: Answer):
     """Step 3: the new situation. Now the learner may see the facts."""
     lesson, _ = _lesson(body.lesson)
     words = _clean(body.words, 3)
-    results = engine.assess_scenario(lesson["topic"], words)["results"]
+    assessment = engine.assess_scenario(lesson["topic"], words)
+    results = assessment["results"]
     solved = all(r["verdict"] == "correct" for r in results)
     line = creatures.react(lesson["creature"], ["solved" if solved else "revise"], lesson["language"])
-    return {"results": results, "line": line, "revision": engine.revision(lesson["topic"]), **_summary(lesson)}
+    return {"results": results, "evidence_checked": bool(assessment.get("evidence_checked")),
+            "line": line, "revision": engine.revision(lesson["topic"]), **_summary(lesson)}
 
 
 @app.get("/api/voice/{voice_id}")

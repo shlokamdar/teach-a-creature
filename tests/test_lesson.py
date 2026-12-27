@@ -2,6 +2,7 @@
 
 Run:  .venv\\Scripts\\python -m unittest tests.test_lesson
 """
+from contextlib import contextmanager
 import os
 import unittest
 from unittest.mock import patch
@@ -22,12 +23,14 @@ def mistake(evidence):
     return {"verdict": "misconception", "evidence": evidence}
 
 
+@contextmanager
 def model(**said):
     """A pretend model that finds only what we tell it to, and remembers what it was sent."""
     def chat_json(system, user, schema, name, **_):
         model.sent = user
         return {point: said.get(point, {"verdict": "missing", "evidence": ""}) for point in schema["properties"]}
-    return patch("app.sarvam.chat_json", side_effect=chat_json)
+    with patch("app.sarvam.chat_json", side_effect=chat_json), patch("app.sarvam.prism_verify", return_value=None):
+        yield
 
 
 def teach(words, creature="sloth", topic=TOPIC):

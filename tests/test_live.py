@@ -1,4 +1,5 @@
 """Live calls: the key stays on the server, hints are not counted as the learner's own work."""
+from contextlib import contextmanager
 import os
 import re
 import unittest
@@ -22,6 +23,7 @@ class Reply:
         return {"url": "wss://one-time", "reference_id": "r", "extra": "not passed on"}
 
 
+@contextmanager
 def judge_says(right: dict, wrong: dict = None):
     """right and wrong: {idea id: quote}. The verdict needs that quote in the words."""
     def judge(points, words, context=""):
@@ -31,7 +33,9 @@ def judge_says(right: dict, wrong: dict = None):
                 if quotes.get(p["id"], "\0") in words:
                     found[p["id"]] = {"verdict": verdict, "evidence": quotes[p["id"]]}
         return {p["id"]: found.get(p["id"], {"verdict": "missing", "evidence": None}) for p in points}
-    return patch.multiple(engine, judge_together=judge, in_full=lambda topic, before, just_said, sentences: [("both", s) for s in sentences])
+    with patch.multiple(engine, judge_together=judge, in_full=lambda topic, before, just_said, sentences: [("both", s) for s in sentences]), \
+            patch("app.sarvam.prism_verify", return_value=None):
+        yield
 
 
 @patch.dict(os.environ, IDS)

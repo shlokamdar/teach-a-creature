@@ -36,7 +36,8 @@ class Assess(unittest.TestCase):
     def run_with(self, first, second=None):
         """first and second are the model's answers to the two calls."""
         answers = [first, second if second is not None else sarvam.SarvamError("busy")]
-        with patch("app.sarvam.chat_json", side_effect=answers) as calls:
+        with patch("app.sarvam.chat_json", side_effect=answers) as calls, \
+                patch("app.sarvam.prism_verify", return_value=None):
             results = engine.assess("sg-vs-nacl", SAID)["results"]
         self.calls = calls.call_count
         return {r["id"]: r for r in results}
@@ -127,6 +128,75 @@ class Transcribe(unittest.TestCase):
     def test_silence_is_explained(self):
         with self.assertRaises(sarvam.SarvamError):
             self.run_with("  ")
+
+
+class PrismVerification(unittest.TestCase):
+    def _base_judge(self, **overrides):
+        points = engine.TOPICS["sg-vs-nacl"]["points"]
+        out = {p["id"]: {"verdict": "missing", "evidence": ""} for p in points}
+        out.update(overrides)
+        return out
+
+    def _run(self, words, chat_out, prism_out):
+        with patch("app.sarvam.chat_json", return_value=chat_out), \
+                patch("app.sarvam.prism_verify", return_value=prism_out):
+            return engine.assess("sg-vs-nacl", words)
+
+    def test_correct_and_contradicted_agreement_sets_evidence_checked(self):
+        words = "Security groups are stateful, while Network ACLs are stateless."
+        out = self._run(
+            words,
+            self._base_judge(
+                sg_memory={"verdict": "correct", "evidence": "Security groups are stateful"},
+                nacl_reply={"verdict": "misconception", "evidence": "Network ACLs are stateless"},
+            ),
+            {
+                "sg_memory": {"decision": "correct", "confidence": 0.91, "probabilities": {"correct": 0.91}},
+                "sg_reply": {"decision": "not_addressed", "confidence": 0.95, "probabilities": {"not_addressed": 0.95}},
+                "nacl_reply": {"decision": "contradicted", "confidence": 0.88, "probabilities": {"contradicted": 0.88}},
+                "level": {"decision": "not_addressed", "confidence": 0.99, "probabilities": {"not_addressed": 0.99}},
+                "rule_type": {"decision": "not_addressed", "confidence": 0.99, "probabilities": {"not_addressed": 0.99}},
+            },
+        )
+        self.assertTrue(out["evidence_checked"])
+        by_id = {r["id"]: r for r in out["results"]}
+        self.assertEqual(by_id["sg_memory"]["verdict"], "correct")
+        self.assertFalse(by_id["sg_memory"]["prism"]["uncertain"])
+        self.assertEqual(by_id["nacl_reply"]["verdict"], "misconception")
+
+    def test_incomplete_or_low_confidence_or_disagreement_marks_uncertain(self):
+        words = "Security groups are kinda automatic for replies and work somehow."
+        out = self._run(
+            words,
+            self._base_judge(
+                sg_memory={"verdict": "correct", "evidence": "Security groups are kinda automatic"},
+                sg_reply={"verdict": "correct", "evidence": "automatic for replies and work somehow"},
+            ),
+            {
+                "sg_memory": {"decision": "incomplete", "confidence": 0.84, "probabilities": {"incomplete": 0.84}},
+                "sg_reply": {"decision": "correct", "confidence": 0.48, "probabilities": {"correct": 0.48}},
+                "nacl_reply": {"decision": "not_addressed", "confidence": 0.90, "probabilities": {"not_addressed": 0.90}},
+                "level": {"decision": "not_addressed", "confidence": 0.90, "probabilities": {"not_addressed": 0.90}},
+                "rule_type": {"decision": "not_addressed", "confidence": 0.90, "probabilities": {"not_addressed": 0.90}},
+            },
+        )
+        self.assertTrue(out["evidence_checked"])
+        by_id = {r["id"]: r for r in out["results"]}
+        self.assertEqual(by_id["sg_memory"]["verdict"], "unclear")
+        self.assertTrue(by_id["sg_memory"]["prism"]["uncertain"])
+        self.assertEqual(by_id["sg_reply"]["verdict"], "unclear")
+        self.assertTrue(by_id["sg_reply"]["prism"]["uncertain"])
+
+    def test_unavailable_prism_never_claims_evidence_checked(self):
+        words = "Security groups are stateful."
+        out = self._run(
+            words,
+            self._base_judge(sg_memory={"verdict": "correct", "evidence": "Security groups are stateful"}),
+            None,
+        )
+        self.assertFalse(out["evidence_checked"])
+        by_id = {r["id"]: r for r in out["results"]}
+        self.assertNotIn("prism", by_id["sg_memory"])
 
 
 if __name__ == "__main__":

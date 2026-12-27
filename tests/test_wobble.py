@@ -2,6 +2,7 @@
 
 Run:  .venv\\Scripts\\python -m unittest tests.test_wobble
 """
+from contextlib import contextmanager
 import re
 import unittest
 from unittest.mock import patch
@@ -19,10 +20,12 @@ def says(verdict, evidence):
     return {"verdict": verdict, "evidence": evidence}
 
 
+@contextmanager
 def model(**said):
     def chat_json(system, user, schema, name, **_):
         return {point: said.get(point, says("missing", "")) for point in schema["properties"]}
-    return patch("app.sarvam.chat_json", side_effect=chat_json)
+    with patch("app.sarvam.chat_json", side_effect=chat_json), patch("app.sarvam.prism_verify", return_value=None):
+        yield
 
 
 def teach(words, **more):

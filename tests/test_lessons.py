@@ -2,6 +2,7 @@
 
 Run:  .venv\\Scripts\\python -m unittest tests.test_lessons
 """
+from contextlib import contextmanager
 import re
 import unittest
 from unittest.mock import patch
@@ -19,6 +20,7 @@ def draft(**changes):
             **ideas, **changes}
 
 
+@contextmanager
 def model(lesson, believes_mistakes_about=(), verdicts=None):
     """A pretend model that writes, checks and judges."""
     def chat_json(system, user, schema, name, **_):
@@ -30,7 +32,8 @@ def model(lesson, believes_mistakes_about=(), verdicts=None):
                     for n, text in re.findall(r"^(\d+)\. (.*)$", user, re.M)}
         return {i: (verdicts or {}).get(i, {"verdict": "missing", "evidence": ""}) for i in schema["properties"]}
     model.sent = []
-    return patch("app.sarvam.chat_json", side_effect=chat_json)
+    with patch("app.sarvam.chat_json", side_effect=chat_json), patch("app.sarvam.prism_verify", return_value=None):
+        yield
 
 
 class Check(unittest.TestCase):

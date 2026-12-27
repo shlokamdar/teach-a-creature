@@ -479,6 +479,7 @@ body:not([data-voice="recording"]) #room-bars { display: none; }
 #next .head { display: flex; align-items: center; gap: 16px; }
 #next .head .wobble { width: 84px; height: 84px; }
 #next .state { margin-left: auto; padding: 4px 14px; border: 1px solid var(--lavender); border-radius: 99px; background: var(--lavender-soft); font: 500 var(--size-mono)/1.5 var(--mono); color: var(--lavender-ink); }
+.evidence-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 99px; border: 1px solid rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.1); color: var(--mint-ink); font: 500 12px/1.4 var(--mono); }
 .boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .box { display: grid; align-content: start; gap: 6px; padding: 14px 18px; border: 1px solid var(--border); border-radius: var(--round-small); background: var(--card); font-size: 16px; }
 .box .mono { color: var(--mint-ink); }

@@ -157,7 +157,7 @@ def ask(creature_id: str, topic: dict, gap: dict, code: str, second_time: bool =
 
     if topic["id"] in QUESTIONS:  # written by hand for every creature
         questions = QUESTIONS[topic["id"]][point["id"]][creature_id]
-        if second_time:
+        if second_time or (gap.get("prism") or {}).get("uncertain"):
             own.append(OPENINGS[creature_id]["again"][code])
         return {"own": " ".join([*own, questions[code]]), "translate": "", "english": questions["en"]}
 

@@ -258,7 +258,82 @@ def judge_by_sentence(points: list, explanation: str, context: str = "") -> dict
     return results
 
 
-def _judge(points: list, words: str, context: str = "") -> list:
+PRISM_LOW_CONFIDENCE = 0.60
+
+
+def _reconcile_with_prism(points: list, base_results: list, words: str, context: str = "") -> tuple[list, bool]:
+    """Second-pass typed decision check via Sarvam Prism.
+
+    Retains verified quotes from words and marks uncertain whenever 105B and Prism disagree or
+    Prism confidence is low. If Prism is unavailable, leaves 105B verdicts honest with evidence_checked=False.
+    """
+    prism_res = sarvam.prism_verify(words, points, context_note=context)
+    if not prism_res:
+        return base_results, False
+
+    checked = []
+    for item in base_results:
+        pid = item["id"]
+        p = prism_res.get(pid)
+        if not p:
+            checked.append(item)
+            continue
+
+        v105 = item["verdict"]
+        ev = find_evidence(item["evidence"], words) if item.get("evidence") else None
+        vp = p["decision"]
+        conf = p["confidence"]
+        probs = p["probabilities"]
+
+        verdict = v105
+        uncertain = False
+        reason = ""
+
+        if v105 == "correct" and vp == "correct" and conf >= PRISM_LOW_CONFIDENCE and ev:
+            verdict = "correct"
+            reason = "105B and Prism agree"
+        elif v105 == "misconception" and vp == "contradicted" and conf >= PRISM_LOW_CONFIDENCE and ev:
+            verdict = "misconception"
+            reason = "105B and Prism agree on misconception"
+        elif v105 == "missing" and vp == "not_addressed":
+            verdict = "missing"
+            ev = None
+            reason = "Concept not addressed"
+        elif v105 in ("missing", "unclear") and vp == "not_addressed" and conf >= PRISM_LOW_CONFIDENCE:
+            verdict = v105
+            if v105 == "unclear":
+                uncertain = True
+                reason = f"Unclear evidence ({int(round(conf * 100))}% confidence)"
+            else:
+                reason = "Concept not addressed"
+        else:
+            # Disagreement between 105B and Prism, incomplete answer, or low calibrated confidence -> mark uncertain
+            verdict = "unclear"
+            uncertain = True
+            if conf < PRISM_LOW_CONFIDENCE:
+                reason = f"Low Prism confidence ({int(round(conf * 100))}%)"
+            elif vp == "incomplete":
+                reason = "Partially stated — needs one clearer detail"
+            else:
+                reason = f"105B ({v105}) and Prism ({vp.replace('_', ' ')}) disagreed"
+
+        checked.append({
+            "id": pid,
+            "label": item["label"],
+            "verdict": verdict,
+            "evidence": ev,
+            "prism": {
+                "decision": vp,
+                "confidence": conf,
+                "probabilities": probs,
+                "uncertain": uncertain,
+                "reason": reason,
+            },
+        })
+    return checked, True
+
+
+def _judge_with_verification(points: list, words: str, context: str = "") -> tuple[list, bool]:
     judged = judge_together(points, words, context)
 
     doubtful = [i for i, result in judged.items() if result["verdict"] == "unclear"]
@@ -269,12 +344,19 @@ def _judge(points: list, words: str, context: str = "") -> list:
         except sarvam.SarvamError:
             pass  # "not sure" is still an honest answer
 
-    return [{"id": p["id"], "label": p["label"], **judged[p["id"]]} for p in points]
+    base = [{"id": p["id"], "label": p["label"], **judged[p["id"]]} for p in points]
+    return _reconcile_with_prism(points, base, words, context)
+
+
+def _judge(points: list, words: str, context: str = "") -> list:
+    results, _ = _judge_with_verification(points, words, context)
+    return results
 
 
 def assess(topic_id: str, explanation: str) -> dict:
     """The learner's first explanation, against the whole checklist."""
-    return {"topic": topic_id, "results": _judge(find_topic(topic_id)["points"], explanation)}
+    results, verified = _judge_with_verification(find_topic(topic_id)["points"], explanation)
+    return {"topic": topic_id, "results": results, "evidence_checked": verified}
 
 
 FEWEST_WORDS = 4
@@ -285,12 +367,12 @@ def assess_answer(topic_id: str, asked: str, question: str, answer: str, mistake
 
     mistakes: {idea id: the learner's words} for every mistake that is still open.
     """
-    results = _judge(find_topic(topic_id)["points"], answer, _asked(question, mistakes))
+    results, verified = _judge_with_verification(find_topic(topic_id)["points"], answer, _asked(question, mistakes))
     for result in results:
         # A quote of two or three words can answer the question, but not something nobody asked.
         if result["id"] != asked and len((result["evidence"] or "").split()) < FEWEST_WORDS:
             result.update(verdict="missing", evidence=None)
-    return {"topic": topic_id, "results": results}
+    return {"topic": topic_id, "results": results, "evidence_checked": verified}
 
 
 def _sentences(words: str) -> list:
@@ -372,7 +454,8 @@ def given_away(topic_id: str, heard_before: dict) -> list:
 def assess_scenario(topic_id: str, answer: str) -> dict:
     """Can the learner use the idea in a situation they have not seen before?"""
     scenario = find_topic(topic_id)["scenario"]
-    return {"topic": topic_id, "results": _judge(scenario["points"], answer, _asked(scenario["text"]["en"]))}
+    results, verified = _judge_with_verification(scenario["points"], answer, _asked(scenario["text"]["en"]))
+    return {"topic": topic_id, "results": results, "evidence_checked": verified}
 
 
 def revision(topic_id: str) -> dict:

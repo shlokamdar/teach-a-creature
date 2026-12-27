@@ -15,7 +15,7 @@ _rounds = OrderedDict()
 def start(topic_id: str, creature: str, results: list, language: str) -> dict:
     lesson = {"id": secrets.token_urlsafe(9), "topic": topic_id, "creature": creature,
               "first": results, "now": results, "asked": [], "question": "", "language": language,
-              "mode": "warmup", "hints": {}, "helped": []}
+              "mode": "warmup", "hints": {}, "helped": [], "evidence_checked": False}
     _rounds[lesson["id"]] = lesson
     while len(_rounds) > 500:
         _rounds.popitem(last=False)
@@ -39,9 +39,14 @@ def merge(before: list, answer: list) -> list:
     """A later verdict counts only if the learner said something about that idea.
 
     An idea that already clicked keeps its first words. Later remarks are often about something
-    else, and they must not replace a good quote with a vague one.
+    else, and they must not replace a good quote with a vague one. Uncertain Prism flags are updated
+    so Wobble asks a clarifying question when models disagree.
     """
-    later = {r["id"]: r for r in answer if r["verdict"] in ("correct", "misconception")}
+    later = {
+        r["id"]: r
+        for r in answer
+        if r["verdict"] in ("correct", "misconception") or (r.get("prism") or {}).get("uncertain")
+    }
     return [r if r["verdict"] == "correct" and later.get(r["id"], r)["verdict"] == "correct" else later.get(r["id"], r)
             for r in before]
 

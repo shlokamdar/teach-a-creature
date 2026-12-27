@@ -182,11 +182,21 @@ function explainIdea(point, result) {
   const place = $("idea-note");
   place.replaceChildren();
   const state = result ? result.verdict : "missing";
-  if (state === "missing") place.textContent = `Not said yet: ${point.label}`;
-  else if (state === "unclear") place.textContent = "I found no exact words to back this one up, so I did not judge it.";
-  else {
+  const prismTag = result?.prism?.decision
+    ? ` · Prism: ${result.prism.decision.replace("_", " ")} (${Math.round((result.prism.confidence || 0) * 100)}%)`
+    : "";
+  if (state === "missing") place.textContent = `Not said yet: ${point.label}${prismTag}`;
+  else if (state === "unclear") {
+    const why = result?.prism?.reason ? `Uncertain (${result.prism.reason})` : "I found no exact words to back this one up, so I did not judge it.";
+    place.textContent = `${why}${prismTag}`;
+    if (result?.evidence) {
+      place.append(" You said: ");
+      add(place, "q", "", result.evidence);
+    }
+  } else {
     place.append(`${STATES[state].name}. You said: `);
     add(place, "q", "", result.evidence || "");
+    if (prismTag) add(place, "span", "small", prismTag);
   }
 }
 
@@ -517,11 +527,13 @@ function actionRow(card, actions) {
   return row;
 }
 
-function answerCard({ title, tag, reply, actions }) {
+function answerCard({ title, tag, evidenceChecked, reply, actions }) {
   const card = openNext("follow");
   const head = add(card, "div", "spread", "");
   add(head, "h2", "", title);
-  add(head, "span", "mono", tag);
+  const meta = add(head, "div", "row", "");
+  if (evidenceChecked === true) add(meta, "span", "evidence-badge", "Evidence checked");
+  add(meta, "span", "mono", tag);
   if (reply.reaction) add(card, "p", `reaction ${reply.good === true ? "good" : reply.good === false ? "shaky" : ""}`, reply.reaction);
   const question = add(card, "p", "question", reply.text);
   question.lang = langOf(reply.language);
@@ -543,7 +555,15 @@ const speakOrType = (reply) => [
 ];
 
 function followUp(data, reply) {
-  const card = answerCard({ title: "Targeted follow-up", tag: "Gentle nudge", reply, actions: speakOrType(reply) });
+  const gapItem = (data.results || []).find((r) => r.id === data.asked);
+  const uncertain = Boolean(gapItem?.prism?.uncertain);
+  const card = answerCard({
+    title: uncertain ? "Let's clarify that part" : "Targeted follow-up",
+    tag: uncertain ? "Uncertain · Clarifying question" : "Gentle nudge",
+    evidenceChecked: data.evidence_checked === true,
+    reply,
+    actions: speakOrType(reply),
+  });
   const more = add(card, "div", "row", "");
   const hint = add(more, "button", "text", "");
   hint.type = "button";
@@ -564,7 +584,7 @@ function followUp(data, reply) {
 }
 
 // Feedback uses only what the server found: your quotes, the idea that is still open, and its fact.
-function feedbackCard({ title, shaky, state, landed, sharpen, question, actions }) {
+function feedbackCard({ title, shaky, state, landed, sharpen, question, actions, evidenceChecked }) {
   const card = openNext(`feedback ${shaky ? "shaky" : ""}`);
   const head = add(card, "div", "head", "");
   const face = add(head, "img", "wobble", "");
@@ -573,6 +593,7 @@ function feedbackCard({ title, shaky, state, landed, sharpen, question, actions 
   const words = add(head, "div", "", "");
   add(words, "h2", "", title);
   add(words, "p", "mono", "Feedback on your own words");
+  if (evidenceChecked === true) add(words, "span", "evidence-badge", "Evidence checked");
   add(head, "span", "state", state);
   const boxes = add(card, "div", "boxes", "");
   const landedBox = add(boxes, "div", "box", "");
@@ -612,11 +633,12 @@ function interviewFeedback(data, reply) {
   const wrong = data.results.find((r) => r.verdict === "misconception");
   const open = data.results.find((r) => r.id === data.asked) || wrong || data.results.find((r) => r.verdict !== "correct");
   const sharpen = !open ? [] : [{ label: open.label, evidence: open.verdict === "misconception" ? open.evidence : "",
-    text: open.verdict === "misconception" ? "This part does not hold up yet." : open.verdict === "unclear" ? "I could not tell from your words. Say it more directly." : "You have not touched on this yet." }];
+    text: open.verdict === "misconception" ? "This part does not hold up yet." : open.verdict === "unclear" ? (open.prism?.reason || "I could not tell from your words. Say it more directly.") : "You have not touched on this yet." }];
   const steady = landed.length === data.results.length;
   feedbackCard({
     title: steady ? "That holds together." : landed.length ? "Wait, I think it's clicking." : "Let's untangle that.",
     state: standing(data.results), landed, sharpen,
+    evidenceChecked: data.evidence_checked === true,
     question: data.situation ? null : reply,
     actions: data.situation ? [["Next: a real case", () => nextQuestion({ ...reply, reaction: "", text: "" })]] : speakOrType(reply),
   });
@@ -854,6 +876,7 @@ function judged(data) {
     title: good ? "That holds up." : landed.length ? "Nearly there." : "Let's untangle that.",
     shaky: data.results.some((r) => r.verdict === "misconception"),
     state: standing(data.results), landed, sharpen,
+    evidenceChecked: data.evidence_checked === true,
     actions: cases ? [last ? recap : ["Next case", nextCase], ["Try that again", openCase, "rotate-ccw"]]
       : [recap, ["Next: Pressure Round", () => {
           remember(data);

@@ -14,14 +14,17 @@ PER_VISITOR = 150  # a full lesson needs about 25 requests, and a classroom can 
 DEFAULT_SESSION_CALLS = 80
 DEFAULT_SESSION_LIVE = 3
 DEFAULT_SESSION_DOC_AI = 6
+DEFAULT_SESSION_PRISM = 40
 
 _visits = defaultdict(deque)
 _calls = {"day": 0, "count": 0}
 _live = {"day": 0, "count": 0}
 _doc_ai = {"day": 0, "count": 0}
+_prism = {"day": 0, "count": 0}
 _session_calls = defaultdict(int)
 _session_live = defaultdict(int)
 _session_doc_ai = defaultdict(int)
+_session_prism = defaultdict(int)
 _lock = threading.Lock()
 
 
@@ -172,6 +175,44 @@ def session_doc_ai_allowed(sid: str, now: float = None) -> bool:
     _session_doc_ai[sid] += 1
     if len(_session_doc_ai) > 2000:
         _session_doc_ai.pop(next(iter(_session_doc_ai)))
+    return True
+
+
+def session_prism_limit() -> int:
+    raw = os.getenv("SESSION_PRISM_LIMIT")
+    if raw is None or not raw.strip():
+        return DEFAULT_SESSION_PRISM
+    return max(0, int(raw))
+
+
+def prism_allowed(now: float = None) -> bool:
+    """Global daily cap on Sarvam Prism verification calls."""
+    most = int(os.getenv("DAILY_PRISM_CALLS") or 0)
+    if not most:
+        return True
+    day = int((time.time() if now is None else now) // 86400)
+    ok, _ = _db_increment("daily", "prism", day, most)
+    if ok is not None:
+        return ok
+    if _prism["day"] != day:
+        _prism.update(day=day, count=0)
+    _prism["count"] += 1
+    return _prism["count"] <= most
+
+
+def session_prism_allowed(sid: str, now: float = None) -> bool:
+    most = session_prism_limit()
+    if not most or not sid:
+        return True
+    day = int((time.time() if now is None else now) // 86400)
+    ok, _ = _db_increment("session_prism", sid, day, most)
+    if ok is not None:
+        return ok
+    if _session_prism[sid] >= most:
+        return False
+    _session_prism[sid] += 1
+    if len(_session_prism) > 2000:
+        _session_prism.pop(next(iter(_session_prism)))
     return True
 
 
