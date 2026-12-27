@@ -191,7 +191,7 @@
 
       try {
         setBusy(true, "Writing it down");
-        statusEl.textContent = "Transcribing with Sarvam Dictate...";
+        statusEl.textContent = `Transcribing with ${window.WobbleApp?.getSttLabel?.() || "Sarvam Dictate"}...`;
         pose(wobbleEl, "thinking");
         if (performance.now() - started < 900) {
           throw new Error("That clip was too short. Tap the mic, speak, then tap again.");
@@ -438,8 +438,10 @@
     });
     if (start.doc_id) return start;
     const deadline = Date.now() + 95_000;
+    let wait = 1000;
     while (Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 850));
+      await new Promise((r) => setTimeout(r, wait));
+      wait = Math.min(3000, Math.round(wait * 1.4));
       const prog = await api(`/api/pdf/progress/${encodeURIComponent(start.task_id)}`);
       if (prog.message) onStatus?.(prog.message);
       if (prog.status === "done" && prog.result) return prog.result;

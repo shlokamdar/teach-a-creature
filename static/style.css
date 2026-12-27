@@ -156,12 +156,12 @@ body[data-screen="home"] #scenery::after { content: ""; position: absolute; inse
 .window { top: 0; right: 0; width: min(430px, 46vw); mask: linear-gradient(200deg, #000 15%, transparent 78%); }
 .shelf { left: 0; bottom: 0; width: min(380px, 40vw); mask: linear-gradient(20deg, #000 5%, transparent 72%); }
 .glow { position: absolute; left: 50%; top: -30vh; width: 130vh; aspect-ratio: 1; translate: -50% 0; background: radial-gradient(closest-side, var(--light, #f5b86414), transparent); }
-body:is([data-screen="setup"], [data-screen="room"], [data-screen="star-room"], [data-screen="quickprep-room"], [data-screen="walkthrough"], [data-screen="phone"]) #scenery :is(.window, .glow) { opacity: .55; }
-body:is([data-screen="setup"], [data-screen="room"], [data-screen="star-room"], [data-screen="quickprep-room"], [data-screen="walkthrough"], [data-screen="phone"]) #scenery .corner-rain { opacity: .75; }
+body:is([data-screen="setup"], [data-screen="room"], [data-screen="star-room"], [data-screen="quickprep-room"], [data-screen="rehearsal-room"], [data-screen="walkthrough"], [data-screen="phone"]) #scenery :is(.window, .glow) { opacity: .55; }
+body:is([data-screen="setup"], [data-screen="room"], [data-screen="star-room"], [data-screen="quickprep-room"], [data-screen="rehearsal-room"], [data-screen="walkthrough"], [data-screen="phone"]) #scenery .corner-rain { opacity: .75; }
 body:is([data-screen="setup"], [data-mode="interview"][data-screen="room"], [data-screen="wobbles"]) #scenery .shelf { opacity: .45; }
 body[data-screen="learn"] { --light: #a78bdf24; }
 body[data-screen="learn"] #scenery :is(.shelf, .glow, .ambient-q) { opacity: .8; }
-body[data-screen="star-room"], body[data-screen="quickprep-room"] { --light: #f5b8641a; }
+body[data-screen="star-room"], body[data-screen="quickprep-room"], body[data-screen="rehearsal-room"] { --light: #f5b8641a; }
 body[data-screen="room"][data-mode="interview"] #scenery .window { opacity: 0; }
 body[data-screen="room"][data-mode="interview"] { --light: #a78bdf1f; }
 body[data-screen="room"][data-mode="pressure"] { --light: #f58e881f; }
@@ -263,21 +263,21 @@ body[data-screen="home"] main { width: min(1160px, 100% - 48px); }
 #home .foot { width: 100%; border-color: #f4f0e826; color: var(--muted); }
 
 /* Screen & panel transitions (compositor-friendly, discrete-safe) */
-main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not([hidden]), #star-feedback:not([hidden]), #pdf-topics-card:not([hidden]), #qp-plan-card:not([hidden]), #qp-feedback:not([hidden]), #qp-recap:not([hidden]), #wobble-revisit:not([hidden]), #wt-transcript-box:not([hidden]), #wt-feedback-box:not([hidden]), #wt-recap-box:not([hidden]) {
+main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not([hidden]), #star-feedback:not([hidden]), #pdf-topics-card:not([hidden]), #qp-plan-card:not([hidden]), #qp-feedback:not([hidden]), #qp-recap:not([hidden]), #rh-feedback:not([hidden]), #rh-recap:not([hidden]), #wobble-revisit:not([hidden]), #wt-transcript-box:not([hidden]), #wt-feedback-box:not([hidden]), #wt-recap-box:not([hidden]) {
   opacity: 1;
   translate: 0 0;
   transition: opacity .26s ease-out, translate .26s cubic-bezier(.2, 0, 0, 1);
 }
 @starting-style {
-  main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not([hidden]), #star-feedback:not([hidden]), #pdf-topics-card:not([hidden]), #qp-plan-card:not([hidden]), #qp-feedback:not([hidden]), #qp-recap:not([hidden]), #wobble-revisit:not([hidden]), #wt-transcript-box:not([hidden]), #wt-feedback-box:not([hidden]), #wt-recap-box:not([hidden]) {
+  main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not([hidden]), #star-feedback:not([hidden]), #pdf-topics-card:not([hidden]), #qp-plan-card:not([hidden]), #qp-feedback:not([hidden]), #qp-recap:not([hidden]), #rh-feedback:not([hidden]), #rh-recap:not([hidden]), #wobble-revisit:not([hidden]), #wt-transcript-box:not([hidden]), #wt-feedback-box:not([hidden]), #wt-recap-box:not([hidden]) {
     opacity: 0;
     translate: 0 8px;
   }
 }
 
 /* ---- 7. Practice ---- */
-#setup, #briefing, #star-room, #learn, #quickprep-room, #wobbles { display: flex; flex-direction: column; gap: 26px; flex: 1; padding-top: 28px; }
-.path-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#setup, #briefing, #star-room, #learn, #quickprep-room, #rehearsal-room, #wobbles { display: flex; flex-direction: column; gap: 26px; flex: 1; padding-top: 28px; }
+.path-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
 .path-tab { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 14px 18px; border: 1px solid var(--border); border-radius: var(--round); background: var(--card); text-align: left; }
 .path-tab i { color: var(--lavender); }
 .path-tab span { display: grid; gap: 2px; min-width: 0; }
@@ -350,7 +350,7 @@ main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not(
 .learn-field input[type="text"] { min-height: 46px; padding: 8px 14px; font-size: var(--size-small); }
 .seg { display: inline-flex; padding: 3px; border: 1px solid var(--edge); border-radius: 99px; background: var(--well); }
 .seg-btn { min-height: 38px; padding: 4px 14px; font-size: 14px; font-weight: 600; color: var(--muted); }
-.seg-btn[aria-pressed="true"] { background: var(--lavender); color: #171129; }
+.seg-btn:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--lavender); color: #171129; }
 .learn-meta-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid var(--border); }
 .learn-welcome { display: flex; align-items: center; gap: 24px; padding: 28px; }
 .learn-welcome .wobble { width: 112px; height: 112px; flex: none; }
@@ -384,19 +384,19 @@ main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not(
 .qp-upload-pill { justify-self: start; cursor: pointer; }
 .qp-plan-list { display: grid; gap: 10px; padding-left: 22px; list-style: decimal; }
 .qp-plan-list li { display: grid; gap: 2px; }
-#quickprep-room { width: min(840px, 100%); margin: 0 auto; gap: 18px; }
+#quickprep-room, #rehearsal-room { width: min(840px, 100%); margin: 0 auto; gap: 18px; }
 .qp-hud { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
 .qp-clock-wrap { display: flex; align-items: center; gap: 12px; }
 .qp-clock-wrap > div { display: grid; }
-#qp-timer { font-size: 20px; font-variant-numeric: tabular-nums; }
+#qp-timer, #rh-timer { font-size: 20px; font-variant-numeric: tabular-nums; }
 .qp-steps { display: flex; flex-wrap: wrap; gap: 8px; }
-.qp-step-pill { min-height: 36px; padding: 4px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--card); font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.qp-step-pill { max-width: 100%; min-height: 36px; padding: 4px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--card); font-size: 13.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qp-step-pill[aria-current="step"] { border-color: var(--amber); color: var(--text); background: var(--raised); }
 .qp-step-pill.status-steady { border-color: #4f8f78; color: var(--mint-ink); background: var(--mint-soft); }
 .qp-step-pill.status-shaky { border-color: #a5636b; color: var(--coral-ink); background: var(--coral-soft); }
 .qp-step-pill.status-getting { border-color: #6f5ba3; color: var(--lavender-ink); background: var(--lavender-soft); }
-#qp-talk, .revisit-form { display: grid; gap: 12px; }
-#qp-words, #revisit-words { display: block; min-height: 100px; padding: 14px 18px; line-height: 1.6; resize: vertical; }
+#qp-talk, #rh-talk, .revisit-form { display: grid; gap: 12px; }
+#qp-words, #rh-words, #revisit-words { display: block; min-height: 100px; padding: 14px 18px; line-height: 1.6; resize: vertical; }
 .qp-recap ul { display: grid; gap: 6px; padding-left: 18px; list-style: disc; }
 .qp-remember { display: grid; gap: 8px; padding: 16px; border-radius: var(--round-small); background: var(--lavender-soft); border: 1px solid #6f5ba3; }
 .qp-remember ol { display: grid; gap: 8px; padding-left: 22px; list-style: decimal; }
@@ -700,12 +700,12 @@ dialog .key li { grid-template-columns: auto auto; gap: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .wobble, .lamp, .star, .drop, .ambient-q, .bars b, .book-card, .ideas .changed .idea, .clock-hand, #next { animation: none !important; }
   .rain { display: none; }
-  main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not([hidden]), #star-feedback:not([hidden]), #pdf-topics-card:not([hidden]), #qp-plan-card:not([hidden]), #qp-feedback:not([hidden]), #qp-recap:not([hidden]), #wobble-revisit:not([hidden]), #wt-transcript-box:not([hidden]), #wt-feedback-box:not([hidden]), #wt-recap-box:not([hidden]) {
+  main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not([hidden]), #star-feedback:not([hidden]), #pdf-topics-card:not([hidden]), #qp-plan-card:not([hidden]), #qp-feedback:not([hidden]), #qp-recap:not([hidden]), #rh-feedback:not([hidden]), #rh-recap:not([hidden]), #wobble-revisit:not([hidden]), #wt-transcript-box:not([hidden]), #wt-feedback-box:not([hidden]), #wt-recap-box:not([hidden]) {
     translate: none !important;
     transition-duration: .1s !important;
   }
   @starting-style {
-    main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not([hidden]), #star-feedback:not([hidden]), #pdf-topics-card:not([hidden]), #qp-plan-card:not([hidden]), #qp-feedback:not([hidden]), #qp-recap:not([hidden]), #wobble-revisit:not([hidden]), #wt-transcript-box:not([hidden]), #wt-feedback-box:not([hidden]), #wt-recap-box:not([hidden]) {
+    main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not([hidden]), #star-feedback:not([hidden]), #pdf-topics-card:not([hidden]), #qp-plan-card:not([hidden]), #qp-feedback:not([hidden]), #qp-recap:not([hidden]), #rh-feedback:not([hidden]), #rh-recap:not([hidden]), #wobble-revisit:not([hidden]), #wt-transcript-box:not([hidden]), #wt-feedback-box:not([hidden]), #wt-recap-box:not([hidden]) {
       translate: none !important;
     }
   }

@@ -127,8 +127,9 @@
     const nav = $("rh-steps");
     nav.replaceChildren();
     rhSession.items.forEach((item, idx) => {
-      const b = add(nav, "button", `qp-step ${idx === rhIndex ? "current" : ""} status-${item.status}`, "");
+      const b = add(nav, "button", `qp-step-pill status-${item.status}`, "");
       b.type = "button";
+      if (idx === rhIndex) b.setAttribute("aria-current", "step");
       b.textContent = `${item.is_scenario ? "Scenario" : `Q${idx + 1}`}: ${item.concept}`;
       b.onclick = () => loadStep(idx);
     });
@@ -141,6 +142,7 @@
     $("rh-active").hidden = false;
     $("rh-recap").hidden = true;
     $("rh-feedback").hidden = true;
+    $("rh-status-bar").textContent = "";
     $("rh-words").value = item.user_answer || "";
     $("rh-step-meta").textContent = `${item.is_scenario ? "Application scenario" : `Question ${idx + 1} of ${rhSession.items.length}`} · ${item.concept}${item.source_note ? ` · ${item.source_note}` : ""}`;
     $("rh-q-text").textContent = item.line?.text || item.question;
@@ -202,7 +204,7 @@
         WobbleJourneys.playJourneyVoice(rhVoiceId);
       }
     } catch (err) {
-      $("rh-status").textContent = err.message;
+      $("rh-status-bar").textContent = err.message;
       pose($("rh-wobble"), "tired");
     } finally {
       rhInput.setBusy(false);
@@ -230,6 +232,7 @@
   $("rh-hear").onclick = () => WobbleJourneys.playJourneyVoice(rhVoiceId);
   $("rh-retry").onclick = () => {
     $("rh-feedback").hidden = true;
+    $("rh-status-bar").textContent = "";
     $("rh-words").focus();
     pose($("rh-wobble"), "listening");
   };
