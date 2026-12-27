@@ -585,17 +585,46 @@
     handlePdfUpload(e.dataTransfer?.files?.[0]);
   });
 
-  // ---- Learn Something New ----
+  // ---- Learn Something New: Personalised Discovery & Listen Mode ----
+  const STORAGE_PROFILE = "wobble_learn_profile_v1";
+  const INTEREST_OPTIONS = [
+    ["technology", "Technology"],
+    ["ai", "AI"],
+    ["cybersecurity", "Cybersecurity"],
+    ["finance", "Finance"],
+    ["psychology", "Psychology"],
+    ["astronomy", "Astronomy"],
+    ["history", "History"],
+    ["art", "Art"],
+    ["mythology", "Mythology"],
+    ["astrology", "Astrology"],
+    ["science", "Science"],
+    ["general-knowledge", "General Knowledge"],
+    ["surprise", "Surprise me"],
+  ];
+
   let learnDifficulty = "beginner";
+  let learnListenMode = false;
   let learnSession = null;
   let learnVoiceId = null;
+  let learnCatalogSuggestions = [
+    { id: "why-we-procrastinate", title: "Why Do We Procrastinate?", category: "psychology", category_label: "Psychology", difficulty: "beginner" },
+    { id: "how-black-holes-form", title: "How Do Black Holes Form?", category: "astronomy", category_label: "Astronomy", difficulty: "beginner" },
+    { id: "compound-interest", title: "What Is Compound Interest?", category: "finance", category_label: "Finance", difficulty: "beginner" },
+    { id: "transformer-attention", title: "How AI Pays Attention to Words", category: "ai", category_label: "AI", difficulty: "beginner" },
+  ];
 
-  const readStore = (key) => {
+  const readJson = (key, fallback) => {
     try {
-      return JSON.parse(localStorage.getItem(key) || "[]");
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
     } catch {
-      return [];
+      return fallback;
     }
+  };
+  const readStore = (key) => {
+    const val = readJson(key, []);
+    return Array.isArray(val) ? val : [];
   };
   const writeStore = (key, val) => {
     try {
@@ -603,13 +632,149 @@
     } catch {}
   };
 
+  function defaultProfile() {
+    return {
+      name: "",
+      language: WobbleApp.getLanguage() || "",
+      interests: ["psychology", "astronomy", "finance"],
+      custom_interests: [],
+      duration: 10,
+      onboarded: false,
+    };
+  }
+
+  let learnProfile = (() => {
+    const saved = readJson(STORAGE_PROFILE, null);
+    if (!saved || typeof saved !== "object") return defaultProfile();
+    return {
+      name: String(saved.name || "").slice(0, 40),
+      language: String(saved.language || ""),
+      interests: Array.isArray(saved.interests) ? saved.interests.slice(0, 14) : ["surprise"],
+      custom_interests: Array.isArray(saved.custom_interests) ? saved.custom_interests.slice(0, 8) : [],
+      duration: [5, 10, 15].includes(Number(saved.duration)) ? Number(saved.duration) : 10,
+      onboarded: Boolean(saved.onboarded),
+    };
+  })();
+
+  let draftProfile = { ...learnProfile, interests: [...learnProfile.interests], custom_interests: [...learnProfile.custom_interests] };
+
+  function renderProfileEditor() {
+    $("learn-pref-name").value = draftProfile.name || "";
+    const langSel = $("learn-pref-lang");
+    langSel.replaceChildren();
+    for (const [code, label] of WobbleApp.getLanguages()) {
+      add(langSel, "option", "", label.split(" (")[0]).value = code;
+    }
+    langSel.value = draftProfile.language ?? WobbleApp.getLanguage() ?? "";
+
+    for (const btn of document.querySelectorAll(".seg-btn[data-learn-dur]")) {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.learnDur) === Number(draftProfile.duration)));
+    }
+
+    const chips = $("learn-interest-chips");
+    chips.replaceChildren();
+    for (const [id, label] of INTEREST_OPTIONS) {
+      const b = add(chips, "button", "chip", label);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(draftProfile.interests.includes(id)));
+      b.onclick = () => {
+        draftProfile.name = $("learn-pref-name").value.slice(0, 40);
+        draftProfile.language = $("learn-pref-lang").value;
+        if (id === "surprise") {
+          draftProfile.interests = draftProfile.interests.includes("surprise") ? [] : ["surprise"];
+        } else {
+          draftProfile.interests = draftProfile.interests.filter((x) => x !== "surprise");
+          draftProfile.interests = draftProfile.interests.includes(id)
+            ? draftProfile.interests.filter((x) => x !== id)
+            : [...draftProfile.interests, id];
+        }
+        renderProfileEditor();
+      };
+    }
+
+    const customWrap = $("learn-custom-tags");
+    customWrap.replaceChildren();
+    for (const tag of draftProfile.custom_interests) {
+      const chip = add(customWrap, "button", "chip", `${tag} ×`);
+      chip.type = "button";
+      chip.setAttribute("aria-pressed", "true");
+      chip.onclick = () => {
+        draftProfile.name = $("learn-pref-name").value.slice(0, 40);
+        draftProfile.language = $("learn-pref-lang").value;
+        draftProfile.custom_interests = draftProfile.custom_interests.filter((t) => t !== tag);
+        renderProfileEditor();
+      };
+    }
+  }
+
+  $("learn-pref-name").oninput = () => {
+    draftProfile.name = $("learn-pref-name").value.slice(0, 40);
+  };
+  $("learn-pref-lang").onchange = () => {
+    draftProfile.language = $("learn-pref-lang").value;
+  };
+
+  function renderLearnSuggestions() {
+    const box = $("learn-suggestions");
+    if (!box) return;
+    box.replaceChildren();
+    const seenTitles = new Set(readStore(STORAGE_SEEN).map((s) => String(s).toLowerCase()));
+    const ints = new Set(learnProfile.interests.map((x) => x.toLowerCase()));
+    const matching = learnCatalogSuggestions.filter(
+      (s) => !seenTitles.has(s.title.toLowerCase()) && (ints.has("surprise") || ints.size === 0 || ints.has(s.category)),
+    );
+    const pool = matching.length >= 3 ? matching : learnCatalogSuggestions.filter((s) => !seenTitles.has(s.title.toLowerCase()));
+    const picks = (pool.length ? pool : learnCatalogSuggestions).slice(0, 3);
+
+    for (const custom of learnProfile.custom_interests.slice(0, 2)) {
+      const btn = add(box, "button", "suggestion-pill", custom);
+      btn.type = "button";
+      btn.onclick = () => {
+        $("learn-custom").value = custom;
+        shuffleConcept();
+      };
+    }
+    for (const item of picks) {
+      const btn = add(box, "button", "suggestion-pill", item.title);
+      btn.type = "button";
+      btn.onclick = () => {
+        $("learn-custom").value = item.title;
+        shuffleConcept();
+      };
+    }
+  }
+
   function updateLearnMeta() {
     const seen = readStore(STORAGE_SEEN);
     const saved = readStore(STORAGE_SAVED);
-    $("learn-progress-text").textContent = `${seen.length} explored · ${saved.length} saved`;
+    const who = learnProfile.name ? `${learnProfile.name} · ` : "";
+    $("learn-progress-text").textContent = `${who}${seen.length} explored · ${saved.length} saved · ${learnProfile.duration} min`;
+    $("learn-title").textContent = learnProfile.name
+      ? `What should we explore next, ${learnProfile.name}?`
+      : "No syllabus—just one good idea at a time.";
     const isSaved = learnSession && saved.some((s) => s.title.toLowerCase() === learnSession.title.toLowerCase());
     $("learn-save").setAttribute("aria-pressed", String(Boolean(isSaved)));
     $("learn-save").lastElementChild.textContent = isSaved ? "Saved" : "Save";
+    $("learn-revisit-btn").hidden = saved.length === 0 && seen.length === 0;
+    $("learn-onboarding").hidden = learnProfile.onboarded;
+    renderLearnSuggestions();
+  }
+
+  function saveDiscoveryEntry(entry, completed = false) {
+    if (!entry?.title) return;
+    const saved = readStore(STORAGE_SAVED);
+    const idx = saved.findIndex((s) => s.title.toLowerCase() === entry.title.toLowerCase());
+    const next = {
+      title: entry.title,
+      category_label: entry.category_label || "Discovery",
+      difficulty: entry.difficulty || "beginner",
+      takeaway: entry.takeaway || (idx >= 0 ? saved[idx].takeaway : ""),
+      completed: completed || (idx >= 0 ? Boolean(saved[idx].completed) : false),
+      saved_at: Date.now(),
+    };
+    if (idx >= 0) saved[idx] = next;
+    else saved.unshift(next);
+    writeStore(STORAGE_SAVED, saved.slice(0, 40));
   }
 
   function renderSavedList() {
@@ -617,16 +782,17 @@
     const list = $("learn-saved-list");
     list.replaceChildren();
     if (!saved.length) {
-      add(list, "li", "small", "No concepts saved yet. Tap Save on any concept you want to revisit.");
+      add(list, "li", "small", "No discoveries saved yet. Explore a concept or tap Save to revisit later.");
       return;
     }
     for (const item of saved) {
       const li = add(list, "li", "saved-item", "");
       const info = add(li, "div", "", "");
       add(info, "strong", "", item.title);
-      add(info, "span", "mono", `${item.category_label} · ${item.difficulty}`);
+      add(info, "span", "mono", `${item.category_label} · ${item.difficulty}${item.completed ? " · Completed" : ""}`);
+      if (item.takeaway) add(info, "p", "small", item.takeaway);
       const actions = add(li, "div", "row", "");
-      const openBtn = add(actions, "button", "pill", "Explore again");
+      const openBtn = add(actions, "button", "pill", "Revisit");
       openBtn.type = "button";
       openBtn.onclick = () => {
         $("learn-saved-drawer").hidden = true;
@@ -652,12 +818,90 @@
     };
   }
 
+  function syncLearnListenUi() {
+    for (const b of document.querySelectorAll(".seg-btn[data-learn-mode]")) {
+      b.setAttribute("aria-pressed", String((b.dataset.learnMode === "listen") === learnListenMode));
+    }
+    $("learn-listen-bar").hidden = !learnListenMode;
+    $("learn-talk").hidden = learnListenMode;
+    $("learn-quick-chips").hidden = learnListenMode;
+    if (learnListenMode && activeRecorder) {
+      activeRecorder.cancel();
+    }
+  }
+
+  for (const btn of document.querySelectorAll(".seg-btn[data-learn-mode]")) {
+    btn.onclick = () => {
+      learnListenMode = btn.dataset.learnMode === "listen";
+      syncLearnListenUi();
+      WobbleApp.toast(learnListenMode ? "Just listen mode: calm audio with no speaking prompts." : "Conversation mode active.");
+    };
+  }
+
+  for (const btn of document.querySelectorAll(".seg-btn[data-learn-dur]")) {
+    btn.onclick = () => {
+      draftProfile.duration = Number(btn.dataset.learnDur) || 10;
+      for (const other of document.querySelectorAll(".seg-btn[data-learn-dur]")) {
+        other.setAttribute("aria-pressed", String(other === btn));
+      }
+    };
+  }
+
+  $("learn-add-interest").onclick = () => {
+    draftProfile.name = $("learn-pref-name").value.slice(0, 40);
+    draftProfile.language = $("learn-pref-lang").value;
+    const val = $("learn-custom-interest").value.trim().slice(0, 40);
+    if (!val) return;
+    if (!draftProfile.custom_interests.some((t) => t.toLowerCase() === val.toLowerCase())) {
+      draftProfile.custom_interests = [...draftProfile.custom_interests, val].slice(0, 8);
+    }
+    $("learn-custom-interest").value = "";
+    renderProfileEditor();
+  };
+
+  $("learn-profile-toggle").onclick = () => {
+    const box = $("learn-onboarding");
+    if (box.hidden) {
+      draftProfile = { ...learnProfile, interests: [...learnProfile.interests], custom_interests: [...learnProfile.custom_interests] };
+      renderProfileEditor();
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+    }
+  };
+
+  $("learn-profile-skip").onclick = () => {
+    learnProfile.onboarded = true;
+    writeStore(STORAGE_PROFILE, learnProfile);
+    $("learn-onboarding").hidden = true;
+    updateLearnMeta();
+  };
+
+  $("learn-profile-save").onclick = () => {
+    draftProfile.name = $("learn-pref-name").value.trim().slice(0, 40);
+    draftProfile.language = $("learn-pref-lang").value;
+    draftProfile.onboarded = true;
+    learnProfile = { ...draftProfile, interests: [...draftProfile.interests], custom_interests: [...draftProfile.custom_interests] };
+    writeStore(STORAGE_PROFILE, learnProfile);
+    WobbleApp.setLanguage?.(learnProfile.language);
+    $("learn-onboarding").hidden = true;
+    updateLearnMeta();
+    WobbleApp.toast("Learning preferences saved locally");
+  };
+
   $("learn-saved-toggle").onclick = () => {
     const open = $("learn-saved-drawer").hidden;
     if (open) renderSavedList();
     $("learn-saved-drawer").hidden = !open;
   };
   $("learn-saved-close").onclick = () => ($("learn-saved-drawer").hidden = true);
+  $("learn-reset-history").onclick = () => {
+    writeStore(STORAGE_SEEN, []);
+    writeStore(STORAGE_SAVED, []);
+    renderSavedList();
+    updateLearnMeta();
+    WobbleApp.toast("Your discoveries history cleared.");
+  };
 
   $("learn-save").onclick = () => {
     if (!learnSession) return;
@@ -665,16 +909,15 @@
     const exists = saved.some((s) => s.title.toLowerCase() === learnSession.title.toLowerCase());
     if (exists) {
       writeStore(STORAGE_SAVED, saved.filter((s) => s.title.toLowerCase() !== learnSession.title.toLowerCase()));
-      WobbleApp.toast("Removed from saved concepts");
+      WobbleApp.toast("Removed from Your discoveries");
     } else {
-      saved.unshift({
+      saveDiscoveryEntry({
         title: learnSession.title,
         category_label: learnSession.category_label,
         difficulty: learnSession.difficulty,
-        saved_at: Date.now(),
-      });
-      writeStore(STORAGE_SAVED, saved.slice(0, 40));
-      WobbleApp.toast("Saved for later");
+        takeaway: learnSession.cards?.takeaway || "",
+      }, learnSession.stage === "completed");
+      WobbleApp.toast("Saved to Your discoveries");
     }
     updateLearnMeta();
   };
@@ -686,12 +929,14 @@
         pose($("learn-wobble"), "talking");
         $("learn-speak-bars").classList.add("talking");
         $("learn-hear").lastElementChild.textContent = "Pause";
-        $("learn-interrupt").hidden = false;
+        $("learn-listen-play").lastElementChild.textContent = "Pause";
+        $("learn-interrupt").hidden = learnListenMode;
       },
       onStop: () => {
         pose($("learn-wobble"), learnSession?.stage === "question" ? "asking" : learnSession?.stage === "completed" ? "celebrating" : "listening");
         $("learn-speak-bars").classList.remove("talking");
         $("learn-hear").lastElementChild.textContent = "Speak";
+        $("learn-listen-play").lastElementChild.textContent = "Play";
         $("learn-interrupt").hidden = true;
       },
     });
@@ -701,6 +946,25 @@
     if (!journeyAudio.paused) stopJourneyAudio();
     else playLearnVoice(learnVoiceId);
   };
+  $("learn-listen-play").onclick = () => {
+    if (!journeyAudio.paused) {
+      journeyAudio.pause();
+    } else if (journeyAudio.src && journeyAudio.currentTime > 0 && !journeyAudio.ended) {
+      journeyAudio.play().catch(() => {});
+    } else {
+      playLearnVoice(learnVoiceId);
+    }
+  };
+  $("learn-listen-repeat").onclick = () => {
+    stopJourneyAudio();
+    journeyAudio.currentTime = 0;
+    playLearnVoice(learnVoiceId);
+  };
+  $("learn-listen-stop").onclick = () => {
+    stopJourneyAudio();
+    journeyAudio.currentTime = 0;
+  };
+  $("learn-listen-next").onclick = shuffleConcept;
 
   $("learn-interrupt").onclick = () => {
     stopJourneyAudio();
@@ -715,22 +979,42 @@
     li.append(text);
   }
 
+  function showLearnRecap(takeawayText) {
+    $("learn-recap-takeaway").textContent = takeawayText || learnSession?.cards?.takeaway || "";
+    const nextRow = $("learn-next-chips");
+    nextRow.replaceChildren();
+    for (const sug of learnSession?.next_suggestions || []) {
+      const btn = add(nextRow, "button", "suggestion-pill", `Up next: ${sug.title}`);
+      btn.type = "button";
+      btn.onclick = () => {
+        $("learn-custom").value = sug.title;
+        shuffleConcept();
+      };
+    }
+    $("learn-recap-card").hidden = false;
+  }
+
   function renderLearnQuickChips(stage) {
     const row = $("learn-quick-chips");
     row.replaceChildren();
     const items = stage === "lesson"
       ? [
-          ["got_it", "Okay, got it", "check"],
-          ["simpler", "Explain simpler", "lightbulb"],
+          ["got_it", "Got it", "check"],
+          ["different", "Explain differently", "rotate-ccw"],
+          ["tell_more", "Tell me more", "lightbulb"],
           ["ask", "Ask a question", "messages-square"],
+          ["skip_to_recap", "Wrap up", "book-open"],
+          ["shuffle", "Next topic", "shuffle"],
         ]
       : stage === "question"
         ? [
-            ["simpler", "Give me a clue", "lightbulb"],
             ["ask", "Answer out loud", "mic"],
+            ["simpler", "Explain simpler", "lightbulb"],
+            ["skip_to_recap", "Wrap up takeaway", "book-open"],
+            ["shuffle", "Next topic", "shuffle"],
           ]
         : [
-            ["shuffle", "Shuffle next concept", "shuffle"],
+            ["shuffle", "Next topic", "shuffle"],
           ];
     for (const [act, label, icon] of items) {
       const btn = add(row, "button", "pill", "");
@@ -754,16 +1038,22 @@
     stopJourneyAudio();
     $("learn-shuffle").disabled = true;
     $("learn-next-concept").disabled = true;
+    $("learn-listen-next").disabled = true;
     $("learn-empty").hidden = true;
+    $("learn-onboarding").hidden = true;
     $("learn-stage").hidden = false;
-    $("learn-concept-title").textContent = "Opening a fresh page...";
-    $("learn-wobble-line").textContent = "Wobble is flipping through its library for something good.";
+    $("learn-concept-title").textContent = "Opening a fresh discovery...";
+    $("learn-wobble-line").textContent = "Wobble is picking something tuned to your curiosity.";
+    $("learn-epistemic").hidden = true;
     $("learn-puzzle-card").hidden = true;
+    $("learn-recap-card").hidden = true;
     $("learn-turns").replaceChildren();
+    syncLearnListenUi();
     pose($("learn-wobble"), "thinking");
 
     const seen = readStore(STORAGE_SEEN);
     const custom = $("learn-custom").value.trim();
+    const combinedInterests = [...learnProfile.interests, ...learnProfile.custom_interests];
     try {
       const data = await send("/api/learn/shuffle", {
         category: $("learn-category").value || "any",
@@ -771,6 +1061,10 @@
         custom_topic: custom,
         language: WobbleApp.getLanguage(),
         seen: seen.slice(-50),
+        interests: combinedInterests,
+        learner_name: learnProfile.name,
+        session_minutes: learnProfile.duration,
+        listen_only: learnListenMode,
       });
       $("learn-custom").value = "";
       learnSession = data;
@@ -781,21 +1075,25 @@
       writeStore(STORAGE_SEEN, nextSeen);
       updateLearnMeta();
 
-      $("learn-badge").textContent = `${data.category_label} · ${data.difficulty}`;
+      $("learn-badge").textContent = `${data.category_label} · ${data.difficulty} · ${data.duration || learnProfile.duration} min`;
       $("learn-concept-title").textContent = data.title;
       $("learn-wobble-line").textContent = data.line?.text || data.cards.hook;
       $("learn-explanation").textContent = data.cards.explanation;
       $("learn-analogy").textContent = data.cards.analogy;
       $("learn-example").textContent = data.cards.example;
+      if (data.epistemic_note) {
+        $("learn-epistemic").textContent = data.epistemic_note;
+        $("learn-epistemic").hidden = false;
+      }
       $("learn-puzzle-text").textContent = data.application_question;
       $("learn-puzzle-status").textContent = "";
       $("learn-puzzle-card").hidden = true;
       $("learn-words").value = "";
-      $("learn-status").textContent = "Say 'Okay, got it', ask a question, or interrupt anytime.";
+      $("learn-status").textContent = "Say 'Got it', 'Explain differently', 'Tell me more', or ask a question.";
       appendLearnTurn("Wobble", data.line?.text);
       renderLearnQuickChips("lesson");
+      if (learnListenMode) showLearnRecap(data.cards.takeaway);
 
-      // Trigger subtle page-turn animation on book card
       const book = $("learn-book");
       book.classList.remove("turn");
       void book.offsetWidth;
@@ -808,6 +1106,7 @@
     } finally {
       $("learn-shuffle").disabled = false;
       $("learn-next-concept").disabled = false;
+      $("learn-listen-next").disabled = false;
       learnInput.refresh();
     }
   }
@@ -821,15 +1120,22 @@
     $("learn-status").textContent = "Thinking about what you said...";
     pose($("learn-wobble"), "thinking");
 
+    const chipLabels = {
+      got_it: "Got it.",
+      simpler: "Can you explain that simpler?",
+      different: "Can you explain this differently with a new analogy?",
+      tell_more: "Tell me more about this!",
+      skip_to_recap: "Let's wrap up with the takeaway.",
+    };
     if (words) appendLearnTurn("You", words);
-    else if (action === "got_it") appendLearnTurn("You", "Okay, got it.");
-    else if (action === "simpler") appendLearnTurn("You", "Can you explain that simpler?");
+    else if (chipLabels[action]) appendLearnTurn("You", chipLabels[action]);
 
     try {
       const res = await send("/api/learn/respond", {
         session_id: learnSession.session_id,
         words,
         action,
+        language: WobbleApp.getLanguage(),
       });
       learnSession.stage = res.stage;
       learnVoiceId = res.line?.voice || null;
@@ -837,24 +1143,30 @@
       appendLearnTurn("Wobble", res.line?.text);
       $("learn-words").value = "";
 
-      if (res.stage === "question" || res.stage === "completed") {
+      if (res.stage === "question") {
         $("learn-puzzle-text").textContent = res.application_question;
         $("learn-puzzle-card").hidden = false;
-        $("learn-puzzle-status").textContent = res.passed === true ? "Clicked!" : res.passed === false ? "Try another angle" : "Your turn";
-        if (res.passed === false) {
-          window.WobbleNotebook?.collectFromLearn({
-            session: learnSession,
-            words,
-            feedback: res.line?.text || "",
-          });
+        $("learn-puzzle-status").textContent = res.passed === false ? "Another angle" : "Optional";
+      } else if (res.stage === "completed") {
+        if (res.passed === true) {
+          $("learn-puzzle-card").hidden = false;
+          $("learn-puzzle-status").textContent = "Clicked!";
         }
+        saveDiscoveryEntry({
+          title: learnSession.title,
+          category_label: learnSession.category_label,
+          difficulty: learnSession.difficulty,
+          takeaway: res.takeaway || learnSession.cards?.takeaway || "",
+        }, true);
+        updateLearnMeta();
+        showLearnRecap(res.takeaway);
       }
       renderLearnQuickChips(res.stage);
       $("learn-status").textContent = res.stage === "completed"
-        ? "Nice! Save this concept, ask another question, or shuffle to the next one."
+        ? "Saved in Your discoveries. Ready for the next topic anytime."
         : res.stage === "question"
-          ? "Talk through your answer, or tap Give me a clue to retry."
-          : "Ask a follow-up or say 'Okay, got it' when ready.";
+          ? "Talk through an idea, or tap Wrap up takeaway—no pressure."
+          : "Ask a follow-up, 'Explain differently', or 'Got it'.";
       pose($("learn-wobble"), res.mood || "listening");
       playLearnVoice(learnVoiceId);
     } catch (error) {
@@ -886,6 +1198,17 @@
   };
   $("learn-shuffle").onclick = shuffleConcept;
   $("learn-next-concept").onclick = shuffleConcept;
+  $("learn-keep-learning").onclick = shuffleConcept;
+  $("learn-recap-next").onclick = shuffleConcept;
+  $("learn-revisit-btn").onclick = () => {
+    const saved = readStore(STORAGE_SAVED);
+    const seen = readStore(STORAGE_SEEN);
+    const target = saved[0]?.title || seen[seen.length - 1];
+    if (target) {
+      $("learn-custom").value = target;
+      shuffleConcept();
+    }
+  };
 
   // ---- Content Bootstrap ----
   window.onContentLoaded = (data) => {
@@ -900,10 +1223,17 @@
       for (const cat of data.learn.categories) {
         add(select, "option", "", cat.label).value = cat.id;
       }
+      if (Array.isArray(data.learn.suggestions) && data.learn.suggestions.length) {
+        learnCatalogSuggestions = data.learn.suggestions;
+      }
     }
+    renderProfileEditor();
     updateLearnMeta();
     window.onQuickPrepContentLoaded?.(data);
   };
+
+  renderProfileEditor();
+  updateLearnMeta();
 
   window.WobbleJourneys = {
     selectPracticeTab,

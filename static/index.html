@@ -688,47 +688,109 @@
       </div>
     </section>
 
-    <!-- 5C. Learn Something New: Wobble's Little Library -->
+    <!-- 5C. Learn Something New: Personalised Room of Discoveries -->
     <section id="learn" aria-labelledby="learn-title" hidden>
       <div class="learn-top card">
         <div class="learn-controls">
           <div class="learn-field">
-            <label for="learn-category" class="small">Category</label>
+            <label for="learn-category" class="small">Topic area</label>
             <select id="learn-category"></select>
           </div>
           <div class="learn-field">
-            <span class="small">Difficulty</span>
+            <span class="small">Depth</span>
             <div class="seg" role="group" aria-label="Difficulty">
               <button type="button" class="seg-btn" data-diff="beginner" aria-pressed="true">Beginner</button>
               <button type="button" class="seg-btn" data-diff="intermediate" aria-pressed="false">Intermediate</button>
             </div>
           </div>
-          <div class="learn-field grow">
-            <label for="learn-custom" class="small">Or ask about anything (optional)</label>
-            <input id="learn-custom" type="text" maxlength="80" placeholder="e.g. How DNS works, Game theory, Fermentation">
+          <div class="learn-field">
+            <span class="small">Mode</span>
+            <div class="seg" role="group" aria-label="Learning mode">
+              <button type="button" class="seg-btn" data-learn-mode="talk" aria-pressed="true">Conversation</button>
+              <button type="button" class="seg-btn" data-learn-mode="listen" aria-pressed="false">Just listen</button>
+            </div>
           </div>
-          <button id="learn-shuffle" class="primary" type="button"><i data-icon="shuffle"></i>Shuffle a concept</button>
+          <div class="learn-field grow">
+            <label for="learn-custom" class="small">Search or ask any topic</label>
+            <input id="learn-custom" type="text" maxlength="80" placeholder="e.g. Why do we procrastinate?, Compound interest, Black holes">
+          </div>
+          <button id="learn-shuffle" class="primary" type="button"><i data-icon="shuffle"></i>Random discovery</button>
         </div>
         <div class="learn-meta-bar">
           <span id="learn-progress-text" class="mono">0 explored · 0 saved</span>
-          <button id="learn-saved-toggle" class="text" type="button"><i data-icon="bookmark"></i><span>Saved concepts</span></button>
+          <div class="row">
+            <button id="learn-profile-toggle" class="text" type="button"><i data-icon="compass"></i><span>Edit profile</span></button>
+            <button id="learn-saved-toggle" class="text" type="button"><i data-icon="bookmark"></i><span>Your discoveries</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="learn-onboarding" class="card learn-onboarding" hidden>
+        <div class="spread">
+          <div>
+            <p class="mono lavender">Personalise Learn Mode</p>
+            <h2>What sparks your curiosity?</h2>
+          </div>
+          <button id="learn-profile-skip" class="text" type="button">Skip for now</button>
+        </div>
+        <p class="small">Saved only in this browser on your device—no account needed, and access codes or voice recordings are never stored locally.</p>
+        <div class="learn-profile-grid">
+          <div class="learn-field">
+            <label for="learn-pref-name" class="small">Preferred name (optional)</label>
+            <input id="learn-pref-name" type="text" maxlength="40" placeholder="How Wobble can greet you">
+          </div>
+          <div class="learn-field">
+            <label for="learn-pref-lang" class="small">Language</label>
+            <select id="learn-pref-lang"></select>
+          </div>
+          <div class="learn-field">
+            <span class="small">Session length</span>
+            <div class="seg" role="group" aria-label="Preferred session length">
+              <button type="button" class="seg-btn" data-learn-dur="5" aria-pressed="false">5 min</button>
+              <button type="button" class="seg-btn" data-learn-dur="10" aria-pressed="true">10 min</button>
+              <button type="button" class="seg-btn" data-learn-dur="15" aria-pressed="false">15 min</button>
+            </div>
+          </div>
+        </div>
+        <div class="learn-field">
+          <span class="small">Pick interests</span>
+          <div id="learn-interest-chips" class="chips"></div>
+        </div>
+        <div class="learn-custom-int-row">
+          <input id="learn-custom-interest" type="text" maxlength="40" placeholder="Add your own interest (e.g. Origami, Jazz, Architecture)">
+          <button id="learn-add-interest" class="secondary" type="button">Add interest</button>
+        </div>
+        <div id="learn-custom-tags" class="chips"></div>
+        <div class="row">
+          <button id="learn-profile-save" class="primary" type="button">Save preferences</button>
         </div>
       </div>
 
       <div id="learn-saved-drawer" class="card" hidden>
         <div class="spread">
-          <h2>Saved for later</h2>
-          <button id="learn-saved-close" class="text" type="button">Close</button>
+          <div>
+            <h2>Your discoveries</h2>
+            <p class="small">Separate from interview assessments—completed and saved explorations live locally here.</p>
+          </div>
+          <div class="row">
+            <button id="learn-reset-history" class="text" type="button">Reset history</button>
+            <button id="learn-saved-close" class="text" type="button">Close</button>
+          </div>
         </div>
         <ul id="learn-saved-list" class="saved-list"></ul>
       </div>
 
       <div id="learn-empty" class="card learn-welcome">
         <img id="learn-empty-wobble" class="wobble" data-pose="happy" alt="">
-        <div>
-          <p class="mono lavender">Wobble's little library</p>
-          <h1 id="learn-title" tabindex="-1">Ready to discover something unexpected?</h1>
-          <p class="small">Hit <b>Shuffle a concept</b> and Wobble will explain a fresh idea out loud—with an analogy, a real example, and one quick puzzle. Jump in or interrupt anytime.</p>
+        <div class="learn-welcome-body">
+          <p class="mono lavender">Wobble's room of discoveries</p>
+          <h1 id="learn-title" tabindex="-1">No syllabus—just one good idea at a time.</h1>
+          <p class="small" id="learn-welcome-sub">Pick a suggestion tailored to your interests, search any question, or switch to <b>Just listen</b> for calm hands-free audio.</p>
+          <div id="learn-suggestions" class="learn-suggestions"></div>
+          <div class="row">
+            <button id="learn-keep-learning" class="primary" type="button"><i data-icon="compass"></i><span>Keep learning</span></button>
+            <button id="learn-revisit-btn" class="secondary" type="button" hidden><i data-icon="book-open"></i><span>Revisit a concept</span></button>
+          </div>
         </div>
       </div>
 
@@ -749,6 +811,22 @@
               <span id="learn-speak-bars" class="bars" aria-hidden="true"></span>
               <p id="learn-wobble-line" class="learn-spoken" aria-live="polite"></p>
             </div>
+            <p id="learn-epistemic" class="small epistemic-note" hidden></p>
+          </div>
+        </div>
+
+        <div id="learn-listen-bar" class="card listen-bar" hidden>
+          <div class="spread">
+            <div>
+              <p class="mono amber">Just listen · hands-free mode</p>
+              <p class="small">Voice-first listening while walking safely or riding as a passenger—never interact while driving.</p>
+            </div>
+          </div>
+          <div class="row listen-controls">
+            <button id="learn-listen-play" class="primary" type="button"><i data-icon="volume"></i><span>Play</span></button>
+            <button id="learn-listen-repeat" class="secondary" type="button"><i data-icon="rotate-ccw"></i><span>Repeat</span></button>
+            <button id="learn-listen-stop" class="secondary" type="button">Stop</button>
+            <button id="learn-listen-next" class="secondary" type="button"><i data-icon="shuffle"></i><span>Next topic</span></button>
           </div>
         </div>
 
@@ -771,35 +849,40 @@
 
         <article id="learn-puzzle-card" class="card coral" hidden>
           <div class="spread">
-            <p class="mono amber">Check your intuition</p>
+            <p class="mono amber">Optional check-in</p>
             <span id="learn-puzzle-status" class="mono"></span>
           </div>
           <p id="learn-puzzle-text" class="question"></p>
         </article>
 
-        <div class="learn-quick-chips" id="learn-quick-chips">
-          <button type="button" class="pill" data-action="got_it"><i data-icon="check"></i>Okay, got it</button>
-          <button type="button" class="pill" data-action="simpler"><i data-icon="lightbulb"></i>Explain simpler</button>
-          <button type="button" class="pill" data-action="ask"><i data-icon="messages-square"></i>Ask a question</button>
-        </div>
+        <article id="learn-recap-card" class="card recap-card" hidden>
+          <p class="mono mint">Concise takeaway</p>
+          <p id="learn-recap-takeaway" class="question"></p>
+          <div id="learn-next-chips" class="chips"></div>
+          <div class="row">
+            <button id="learn-recap-next" class="primary" type="button"><i data-icon="compass"></i>Keep learning</button>
+          </div>
+        </article>
+
+        <div class="learn-quick-chips" id="learn-quick-chips"></div>
 
         <form id="learn-talk" class="card">
           <div class="spread">
             <label for="learn-words" id="learn-input-label">Respond by voice or text</label>
             <span id="learn-voice-state" class="mono" role="status">Ready</span>
           </div>
-          <textarea id="learn-words" rows="3" maxlength="2500" placeholder="Say 'Okay, got it', ask a question, ask for a simpler explanation, or answer the puzzle..."></textarea>
+          <textarea id="learn-words" rows="3" maxlength="2500" placeholder="Say 'Got it', ask a question, tap 'Explain differently', or skip to the takeaway..."></textarea>
           <div class="controls-bar">
             <button id="learn-mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="learn-mic-label">Talk to Wobble</span></button>
             <span id="learn-bars" class="bars" aria-hidden="true"></span>
             <p id="learn-status" class="small"></p>
-            <button id="learn-next-concept" class="secondary" type="button"><i data-icon="shuffle"></i>Next concept</button>
+            <button id="learn-next-concept" class="secondary" type="button"><i data-icon="shuffle"></i>Next topic</button>
             <button id="learn-send" class="primary" type="submit" disabled>Send</button>
           </div>
         </form>
 
         <details id="learn-log">
-          <summary>Conversation in this concept</summary>
+          <summary>Conversation in this discovery</summary>
           <ol id="learn-turns"></ol>
         </details>
       </div>

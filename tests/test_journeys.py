@@ -279,6 +279,66 @@ class LearnModeTests(unittest.TestCase):
             self.assertEqual(checked["stage"], "completed")
             self.assertTrue(checked["passed"])
 
+    def test_personalised_domains_disclaimers_actions_and_listen_mode(self):
+        seen_prompts = []
+
+        def fake_chat(system, user, schema, name, **_):
+            seen_prompts.append((name, user))
+            if name == "learn_concept":
+                return {
+                    "title": "What Is Compound Interest?",
+                    "category_label": "Finance",
+                    "hook": "Why can small steady savings grow fast over time?",
+                    "explanation": "Compound interest pays returns on both your principal and prior returns.",
+                    "analogy": "Like a snowball rolling downhill collecting thicker layers each turn.",
+                    "example": "Reinvesting annual returns accelerates growth across decades.",
+                    "spoken_lesson": "Think of compound interest like a snowball rolling downhill.",
+                    "application_question": "Why does starting ten years earlier change the ending total so much?",
+                    "key_takeaway": "Time gives compounding extra cycles to multiply earlier gains.",
+                }
+            if name == "learn_respond":
+                return {"intent": "question", "reply": "Here is another everyday analogy to look at it.", "move_to_question": False}
+            raise AssertionError(name)
+
+        # 1. Public options include finance, psychology, astronomy, astrology, art, mythology, etc.
+        opts = self.web.get("/api/content").json()["learn"]
+        cat_ids = {c["id"] for c in opts["categories"]}
+        for needed in ("technology", "ai", "cybersecurity", "finance", "psychology", "astronomy", "history", "art", "mythology", "astrology", "science", "general-knowledge"):
+            self.assertIn(needed, cat_ids)
+        self.assertEqual(opts["durations"], [5, 10, 15])
+
+        with patch("app.sarvam.chat_json", side_effect=fake_chat):
+            # Finance educational disclaimer + custom learner_name + Just listen mode
+            fin = self.web.post("/api/learn/shuffle", json={
+                "category": "finance", "difficulty": "beginner", "language": "en",
+                "interests": ["finance", "Origami"], "learner_name": "Asha", "session_minutes": 15, "listen_only": True,
+            }).json()
+            self.assertIn("not personalised financial advice", fin["epistemic_note"].lower())
+            self.assertEqual(fin["duration"], 15)
+            self.assertIn("<learner_name>Asha</learner_name>", seen_prompts[-1][1])
+            self.assertTrue(fin["line"]["voice"])
+
+            # Explain differently, Tell me more, and Wrap up (skip_to_recap) actions work smoothly
+            diff = self.web.post("/api/learn/respond", json={"session_id": fin["session_id"], "action": "different"}).json()
+            self.assertEqual(diff["stage"], "lesson")
+            more = self.web.post("/api/learn/respond", json={"session_id": fin["session_id"], "action": "tell_more", "language": "hi"}).json()
+            self.assertEqual(more["mood"], "excited")
+            self.assertEqual(more["language"], "hi")
+            recap = self.web.post("/api/learn/respond", json={"session_id": fin["session_id"], "action": "skip_to_recap"}).json()
+            self.assertEqual(recap["stage"], "completed")
+            self.assertIsNone(recap["passed"])
+            self.assertIn("compounding", recap["takeaway"].lower())
+
+            # Psychology & Astronomy seeds match cleanly
+            psych = self.web.post("/api/learn/shuffle", json={"category": "psychology", "difficulty": "beginner", "language": "en"}).json()
+            self.assertEqual(psych["stage"], "lesson")
+            astro = self.web.post("/api/learn/shuffle", json={"category": "astronomy", "difficulty": "beginner", "language": "en"}).json()
+            self.assertEqual(astro["stage"], "lesson")
+
+            # Astrology receives clear cultural-vs-science note
+            zod = self.web.post("/api/learn/shuffle", json={"category": "astrology", "difficulty": "beginner", "language": "en"}).json()
+            self.assertIn("distinct from empirical science", zod["epistemic_note"].lower())
+
 
 if __name__ == "__main__":
     unittest.main()

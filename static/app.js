@@ -1701,6 +1701,10 @@ window.WobbleApp = {
   syncAccessUi,
   getTopics: () => topics,
   getLanguage: () => language,
+  setLanguage: (code) => {
+    pickLanguage(code || "");
+    if ($("language-top")) $("language-top").value = code || "";
+  },
   getLanguages: () => LANGUAGES,
   getSttLabel: () => (sttProvider === "saaras" ? `Sarvam Saaras v4 (${sttMode})` : "Sarvam Dictate"),
   startTechnicalTopic(newTopic, chosenMode = "warmup") {
