@@ -181,9 +181,9 @@
       </ol>
 
       <div class="home-meta">
-        <p class="lang-pill"><i data-icon="languages"></i><span>Speak naturally in <b>English, Hindi, Gujarati</b>, and <b>mixed speech</b> (Hinglish / Gujlish)</span></p>
+        <p class="lang-pill"><i data-icon="languages"></i><span>Speak naturally in <b>English</b> &amp; <b>10 Indian languages</b> (Hindi, Gujarati, Bengali, Marathi, Tamil, Telugu, Kannada, Malayalam, Punjabi, Odia) with code-switching</span></p>
         <p class="foot mono">
-          <span>Built with Sarvam AI (105B, Dictate, Bulbul v4, Translate &amp; Voice Agents)</span>
+          <span>Built with Sarvam AI (105B, Prism, Document AI, Saaras v4, Dictate, Bulbul v4, Translate &amp; Voice Agents)</span>
           <span>Privacy: voice &amp; PDFs are processed in memory only; personal notes stay local in your browser.</span>
         </p>
       </div>
@@ -315,7 +315,16 @@
             <fieldset>
               <legend>Spoken language</legend>
               <div id="languages" class="chips"></div>
-              <p class="small">Wobble asks in this language. You can always mix English, Hindi and Gujarati.</p>
+              <div class="row" style="margin-top:8px">
+                <label class="stt-pill" for="caption-script">
+                  <span class="mono">Captions</span>
+                  <select id="caption-script">
+                    <option value="roman">Romanised (English letters)</option>
+                    <option value="native">Native script + English tech</option>
+                  </select>
+                </label>
+              </div>
+              <p class="small">Wobble asks &amp; speaks in this language (Bulbul v4 + Translate). Mix technical English freely; live phone calls currently support English, Hindi &amp; Gujarati.</p>
             </fieldset>
             <fieldset class="tight">
               <legend>Session clock</legend>

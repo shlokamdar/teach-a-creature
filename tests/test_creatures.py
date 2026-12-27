@@ -169,6 +169,51 @@ class Voices(unittest.TestCase):
             self.assertEqual(creatures.for_voice("Which one?", "en"), "Which one?")
             convert.assert_called_once()
 
+    def test_all_eleven_languages_have_central_config_detection_and_tts(self):
+        from fastapi.testclient import TestClient
+        from app import main
+        self.assertEqual(len(language.SUPPORTED), 11)
+        expected_ids = {"en", "hi", "gu", "bn", "mr", "ta", "te", "kn", "ml", "pa", "od"}
+        self.assertEqual(set(language.IDS), expected_ids)
+        self.assertEqual(language.normalize("ta-IN"), "ta")
+        self.assertEqual(language.normalize("unknown-code"), "en")
+
+        samples = {
+            "gu": "\u0ab8\u0ac7\u0a95\u0acd\u0aaf\u0ac1\u0ab0\u0abf\u0a9f\u0ac0 \u0a97\u0acd\u0ab0\u0ac1\u0aaa",
+            "hi": "\u0938\u093f\u0915\u094d\u092f\u094b\u0930\u093f\u091f\u0940 \u0917\u094d\u0930\u0941\u092a",
+            "mr": "\u0939\u0947 \u0928\u093f\u092f\u092e \u0906\u0939\u0947",
+            "bn": "\u098f\u0987 \u09ac\u09bf\u09b7\u09df",
+            "ta": "\u0b87\u0ba8\u0bcd\u0ba4 \u0bb5\u0bbf\u0ba4\u0bbf",
+            "te": "\u0c08 \u0c28\u0c3f\u0c2f\u0c2e\u0c02",
+            "kn": "\u0c88 \u0ca8\u0cbf\u0caf\u0cae",
+            "ml": "\u0d08 \u0d28\u0d3f\u0d2f\u0d2e\u0d02",
+            "pa": "\u0a07\u0a39 \u0a28\u0a3f\u0a2f\u0a2e",
+            "od": "\u0b0f\u0b39\u0b3f \u0b28\u0b3f\u0b5f\u0b2e",
+            "en": "Security groups are stateful.",
+        }
+        for lang_id, text in samples.items():
+            self.assertEqual(language.detect(text), lang_id)
+
+        creatures._translated.cache_clear()
+        with patch("app.sarvam.translate", side_effect=lambda txt, c, voice: f"[{c}:{'native' if voice else 'roman'} {txt}]"), \
+                patch("app.sarvam.speak", return_value=b"mp3") as speak:
+            for item in language.SUPPORTED:
+                lid = item["id"]
+                line = creatures.line_for("What happens to reply traffic?", lid)
+                self.assertEqual(line["language"], lid)
+                if lid != "en":
+                    self.assertIn(":roman", line["text"])
+                self.assertEqual(creatures.voice(line["voice"]), b"mp3")
+                if lid != "en":
+                    with creatures.with_caption_script("native"):
+                        native_line = creatures.line_for("What about latency?", lid)
+                        self.assertIn(":native", native_line["text"])
+            self.assertEqual(speak.call_count, 11)
+
+        content = TestClient(main.app).get("/api/content").json()
+        self.assertEqual({x["code"] for x in content["languages"]},
+                         {"en-IN", "hi-IN", "gu-IN", "bn-IN", "mr-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "pa-IN", "od-IN"})
+
 
 if __name__ == "__main__":
     unittest.main()

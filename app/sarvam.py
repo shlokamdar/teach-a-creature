@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
-from app import limits
+from app import language, limits
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
@@ -130,19 +130,7 @@ def chat_json(system: str, user: str, schema: dict, name: str,
 
 SAARAS_MODEL = "saaras:v4"
 SAARAS_MODES = {"transcribe", "translate", "verbatim", "translit", "codemix"}
-LANGUAGES = {
-    "en": "English",
-    "hi": "Hindi",
-    "gu": "Gujarati",
-    "bn": "Bengali",
-    "mr": "Marathi",
-    "ta": "Tamil",
-    "te": "Telugu",
-    "kn": "Kannada",
-    "ml": "Malayalam",
-    "pa": "Punjabi",
-    "od": "Odia",
-}
+LANGUAGES = language.NAMES
 INDIC_LETTERS = re.compile(r"[\u0900-\u0DFF]")
 
 
@@ -215,7 +203,7 @@ def transcribe_saaras(audio: bytes, mime: str, mode: str = "codemix",
     }
 
 
-CODES = {"en": "en-IN", "hi": "hi-IN", "gu": "gu-IN"}
+CODES = language.CODES
 
 
 def to_native_script(text: str, code: str) -> str:

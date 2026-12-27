@@ -100,7 +100,7 @@ def start_session(question_id: str = "", custom_question: str = "", category: st
             "focus": "Use Situation, Task, Action (your personal steps) and Result (impact or learning).",
         }
 
-    lang = code if code in ("en", "hi", "gu") else "en"
+    lang = language.normalize(code)
     line = creatures.line_for(q["question"], lang)
     session = {
         "id": secrets.token_urlsafe(9),

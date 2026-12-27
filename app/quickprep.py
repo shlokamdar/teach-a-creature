@@ -120,7 +120,7 @@ def create_plan(minutes: int = 15, topic_id: str = "", custom_topic: str = "",
                 doc_id: str = "", code: str = "") -> dict:
     mins = minutes if minutes in COUNTS_FOR_MINUTES else 15
     count = COUNTS_FOR_MINUTES[mins]
-    lang = code if code in ("en", "hi", "gu") else "en"
+    lang = language.normalize(code)
 
     source_block = ""
     target_label = custom_topic.strip()
@@ -229,9 +229,7 @@ def assess_item(session_id: str, item_id: str, words: str) -> dict | None:
         return None
 
     item = session["items"][item_id]
-    lang = session["language"] or language.detect(words)
-    if lang not in ("en", "hi", "gu"):
-        lang = "en"
+    lang = language.normalize(session["language"] or language.detect(words))
 
     prompt = (
         f"Concept: {item['concept']}\n"
@@ -278,9 +276,7 @@ def assess_item(session_id: str, item_id: str, words: str) -> dict | None:
 def revisit_wobble(mode: str, topic: str, concept: str, issue: str = "",
                    previous_question: str = "", words: str = "", code: str = "") -> dict:
     """Generate an independent revisit question or assess the learner's fresh answer."""
-    lang = code if code in ("en", "hi", "gu") else (language.detect(words) if words else "en")
-    if lang not in ("en", "hi", "gu"):
-        lang = "en"
+    lang = language.normalize(code or (language.detect(words) if words else "en"))
 
     if mode == "question":
         prompt = (

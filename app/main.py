@@ -48,7 +48,7 @@ class NewTopic(BaseModel):
     topic: str = Field(max_length=80)
 
 
-LANGUAGE = "^(|en|hi|gu)$"  # empty means: answer in the language the learner uses
+LANGUAGE = language.regex_pattern(allow_empty=True)  # empty means: answer in the language the learner uses
 
 
 class Explanation(BaseModel):
@@ -181,7 +181,8 @@ async def slow_down(request: Request, call_next):
                 content={"error": "Enter an access code to unlock live Sarvam features, or try the free demo."},
             )
         request.state.access_session = session
-        with sarvam.for_session(session["sid"] if session else ""):
+        caption_script = request.headers.get("x-caption-script", "roman")
+        with sarvam.for_session(session["sid"] if session else ""), creatures.with_caption_script(caption_script):
             return await call_next(request)
     return await call_next(request)
 
@@ -210,6 +211,7 @@ def content(request: Request = None):
         "live": sorted(live.CREATURES) if (live.ready() and info["unlocked"]) else [],
         "behavioral": behavioral.public_bank(),
         "learn": learn.public_options(),
+        "languages": language.public_languages(),
         "access": info,
     }
 

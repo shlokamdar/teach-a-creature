@@ -13,9 +13,13 @@ function add(parent, tag, className, text) {
 }
 
 async function api(path, options) {
+  const opts = { ...(options || {}) };
+  if (captionScript === "native") {
+    opts.headers = { ...(opts.headers || {}), "X-Caption-Script": "native" };
+  }
   let response;
   try {
-    response = await fetch(path, options);
+    response = await fetch(path, opts);
   } catch {
     throw Object.assign(new Error("I can't reach the server. Your words are still here, so try again in a moment."), { offline: true });
   }
@@ -52,7 +56,7 @@ let lastSttInfo = "";
 
 const sttHeaders = () => {
   const headers = { "X-STT-Provider": sttProvider, "X-STT-Mode": sttMode };
-  if (language) headers["X-STT-Language"] = `${language}-IN`;
+  if (language && LANGUAGE_CODES[language]) headers["X-STT-Language"] = LANGUAGE_CODES[language];
   const terms = [topic?.title, ...(topic?.sides || [])].filter(Boolean).join(",");
   if (terms) headers["X-STT-Keyterms"] = terms.slice(0, 200);
   return headers;
@@ -85,7 +89,26 @@ const MODES = {
     go: "Test my thinking", foot: "No multiple choice. Real reasoning." },
 };
 const LENGTHS = [[0, "Off"], [5, "5 min"], [15, "15 min"], [30, "30 min"]];
-const LANGUAGES = [["", "Any mix"], ["en", "English"], ["hi", "Hindi (हिन्दी, Hinglish)"], ["gu", "Gujarati (ગુજરાતી, Gujlish)"]];
+const DEFAULT_LANGUAGES = [
+  ["", "Any mix", true],
+  ["en", "English", true],
+  ["hi", "Hindi · हिन्दी", true],
+  ["gu", "Gujarati · ગુજરાતી", true],
+  ["bn", "Bengali · বাংলা", false],
+  ["mr", "Marathi · मराठी", false],
+  ["ta", "Tamil · தமிழ்", false],
+  ["te", "Telugu · తెలుగు", false],
+  ["kn", "Kannada · ಕನ್ನಡ", false],
+  ["ml", "Malayalam · മലയാളം", false],
+  ["pa", "Punjabi · ਪੰਜਾਬੀ", false],
+  ["od", "Odia · ଓଡ଼ିଆ", false],
+];
+let LANGUAGES = DEFAULT_LANGUAGES.map(([id, label]) => [id, label]);
+let LIVE_LANGUAGES = DEFAULT_LANGUAGES.filter(([id, , live]) => id && live).map(([id, label]) => [id, label.split(" ·")[0]]);
+let LANGUAGE_CODES = {
+  en: "en-IN", hi: "hi-IN", gu: "gu-IN", bn: "bn-IN", mr: "mr-IN",
+  ta: "ta-IN", te: "te-IN", kn: "kn-IN", ml: "ml-IN", pa: "pa-IN", od: "od-IN",
+};
 const SLOW = 8000;
 const CASE_SECONDS = 120;
 
@@ -94,6 +117,7 @@ let topic = null;
 let mode = "warmup";
 let minutes = 0;
 let language = "";
+let captionScript = "roman";
 let liveReady = false;
 
 let stage = "teach"; // teach, answer, apply or judged
@@ -405,7 +429,11 @@ function speakLine(text, { who = "Wobble asks", reaction = "", good, language: c
   $("line").lang = langOf(code); // helps screen readers
   $("line").classList.toggle("long", text.length > 95);
 }
-const langOf = (code) => (!code || code === "en" ? "en" : `${code}-Latn`);
+const langOf = (code) => {
+  if (!code || code === "en") return "en";
+  const base = code === "od" ? "or" : code;
+  return captionScript === "native" ? base : `${base}-Latn`;
+};
 
 function showSituation(here) {
   $("case").hidden = !here;
@@ -1261,9 +1289,9 @@ function openPhone(incoming = false) {
   sessionBar(liveReady ? "Late-night call" : "Call in turns", topic.title);
   $("call-turns").hidden = !liveReady;
   $("call-languages").parentElement.hidden = !liveReady;
-  $("call-note").textContent = `About ${topic.title}. ` + (liveReady ? "Talk normally, cut in, or ask for a hint. Up to 3 minutes."
+  $("call-note").textContent = `About ${topic.title}. ` + (liveReady ? "Talk normally, cut in, or ask for a hint (Voice Agents: English, Hindi & Gujarati). Up to 3 minutes."
     : "Talk, then pause or tap I'm done. Wobble answers a few seconds later.");
-  choices("call-languages", "call-languages", LANGUAGES.slice(1).map(([code, name]) => [code, name.split(" (")[0]]), language || "en", () => {});
+  choices("call-languages", "call-languages", LIVE_LANGUAGES, LIVE_LANGUAGES.some(([id]) => id === language) ? language : "en", () => {});
   hideTip();
   callUi.level(0);
   show("phone");
@@ -1607,9 +1635,21 @@ drawKey($("guide-key"));
 pose($("room-wobble"), "idle");
 pose($("call-wobble"), "idle");
 choices("lengths", "lengths", LENGTHS, minutes, (value) => (minutes = value));
-choices("languages", "languages", LANGUAGES, language, pickLanguage);
-for (const [code, name] of LANGUAGES) add($("language-top"), "option", "", name.split(" (")[0]).value = code;
+function renderLanguageSelectors() {
+  choices("languages", "languages", LANGUAGES, language, pickLanguage);
+  const sel = $("language-top");
+  sel.replaceChildren();
+  for (const [code, name] of LANGUAGES) add(sel, "option", "", name.split(" (")[0]).value = code;
+  sel.value = language;
+}
+
+renderLanguageSelectors();
 $("language-top").onchange = () => pickLanguage($("language-top").value);
+if ($("caption-script")) {
+  $("caption-script").onchange = () => {
+    captionScript = $("caption-script").value;
+  };
+}
 pickMode("warmup");
 
 if ($("stt-provider")) {
@@ -1805,6 +1845,12 @@ function load() {
       topics = data.topics;
       topic = topics[0];
       liveReady = (data.live || []).includes("wobble");
+      if (Array.isArray(data.languages) && data.languages.length) {
+        LANGUAGES = [["", "Any mix"], ...data.languages.map((l) => [l.id, l.native && l.native !== l.name ? `${l.name} · ${l.native}` : l.name])];
+        LIVE_LANGUAGES = data.languages.filter((l) => l.live_supported).map((l) => [l.id, l.name]);
+        LANGUAGE_CODES = Object.fromEntries(data.languages.map((l) => [l.id, l.code]));
+        renderLanguageSelectors();
+      }
       if (data.access && window.WobbleDemo) {
         const keepDemo = WobbleDemo.isActive() && !data.access.access_required;
         WobbleDemo.setAccessState(data.access, keepDemo ? true : undefined);

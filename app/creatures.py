@@ -14,10 +14,24 @@ import json
 import re
 import secrets
 from collections import OrderedDict
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 
 from app import language, sarvam
+
+_caption_script = ContextVar("caption_script", default="roman")
+
+
+@contextmanager
+def with_caption_script(script: str = "roman"):
+    chosen = "native" if (script or "").strip().lower() == "native" else "roman"
+    tok = _caption_script.set(chosen)
+    try:
+        yield
+    finally:
+        _caption_script.reset(tok)
 
 CONTENT = Path(__file__).resolve().parent.parent / "content"
 QUESTIONS = json.loads((CONTENT / "questions.json").read_text(encoding="utf-8"))
@@ -127,52 +141,85 @@ def _translated(text: str, code: str, for_voice: bool = False) -> str:
 
 def in_language(text: str, code: str, for_voice: bool = False) -> str:
     """English from the lesson, in the learner's language. English is better than nothing."""
+    lang = language.normalize(code)
+    use_native = for_voice or _caption_script.get() == "native"
     try:
-        return text if code == "en" else _translated(text, code, for_voice)
+        return text if lang == "en" else _translated(text, lang, use_native)
     except sarvam.SarvamError:
         return text
 
 
+def _hand_line(values: dict, code: str) -> str:
+    """Return hand-written line for en/hi/gu, or translated English for other Indian languages."""
+    lang = language.normalize(code)
+    if lang in values:
+        return values[lang]
+    return in_language(values["en"], lang)
+
+
+def _voice_for(creature_id: str, code: str) -> tuple:
+    lang = language.normalize(code)
+    voices = CREATURES[creature_id]["voice"]
+    return voices[lang] if lang in voices else language.tts_tuple(lang)
+
+
 def _line(creature_id: str, own: str, code: str, english: str = "") -> dict:
     """own: words written by hand. english: a sentence from the lesson that still needs translating."""
+    lang = language.normalize(code)
     shown = own.replace("\x02", "").replace("\x03", "")
+    if shown and lang not in ("en", "hi", "gu"):
+        shown = in_language(shown, lang)
     if english:
-        shown = f"{shown} {in_language(english, code)}".strip()
-    return {"text": shown, "language": code, "voice": remember(creature_id, own, code, english)}
+        shown = f"{shown} {in_language(english, lang)}".strip()
+    return {"text": shown, "language": lang, "voice": remember(creature_id, own, lang, english)}
 
 
 def line_for(text_en: str, code: str = "en") -> dict:
     """Build a Wobble display + Bulbul voice payload for an English line in the learner's language."""
-    return _line("wobble", "", code if code in ("en", "hi", "gu") else "en", text_en)
+    return _line("wobble", "", language.normalize(code), text_en)
 
 
 def ask(creature_id: str, topic: dict, gap: dict, code: str, second_time: bool = False) -> dict:
     """One question about one gap: {own words, English to translate, the whole question in English}."""
+    lang = language.normalize(code)
     point = next(p for p in topic["points"] if p["id"] == gap["id"])
     mistake = gap["verdict"] == "misconception" and not second_time
     quote = gap["evidence"] if mistake else None
     own = []
     if quote and len(quote.split()) <= LONGEST_QUOTE:
-        own.append(CREATURES[creature_id]["quote"][code].format(quote))
+        q_tmpl = CREATURES[creature_id]["quote"]
+        own.append(q_tmpl[lang].format(quote) if lang in q_tmpl else q_tmpl["en"].format(quote))
 
     if topic["id"] in QUESTIONS:  # written by hand for every creature
         questions = QUESTIONS[topic["id"]][point["id"]][creature_id]
+        if lang in questions:
+            if second_time or (gap.get("prism") or {}).get("uncertain"):
+                own.append(OPENINGS[creature_id]["again"][lang])
+            return {"own": " ".join([*own, questions[lang]]), "translate": "", "english": questions["en"]}
         if second_time or (gap.get("prism") or {}).get("uncertain"):
-            own.append(OPENINGS[creature_id]["again"][code])
-        return {"own": " ".join([*own, questions[code]]), "translate": "", "english": questions["en"]}
+            own.append(OPENINGS[creature_id]["again"]["en"])
+        return {"own": " ".join(own), "translate": questions["en"], "english": questions["en"]}
 
     moment = "again" if second_time or gap["verdict"] == "unclear" else "doubt" if mistake else "missing"
+    opening = OPENINGS[creature_id][moment]
     question = point["probe"] if mistake else point["label"]
-    return {"own": " ".join([*own, OPENINGS[creature_id][moment][code]]), "translate": question, "english": question}
+    own_text = opening[lang] if lang in opening else opening["en"]
+    return {"own": " ".join([*own, own_text]), "translate": question, "english": question}
 
 
 def first_line(creature_id: str, topic: dict, results: list, question, code: str) -> dict:
     """What the creature says after the first explanation."""
+    lang = language.normalize(code)
     if all(r["verdict"] == "missing" for r in results):
-        return _line(creature_id, WRONG_TOPIC[code].format(NAME.format(topic["title"])), code)
+        msg = WRONG_TOPIC[lang] if lang in WRONG_TOPIC else WRONG_TOPIC["en"]
+        return _line(creature_id, msg.format(NAME.format(topic["title"])), lang)
     if question is None:
-        return _line(creature_id, f"{CREATURES[creature_id]['done'][code]} {REACTIONS[creature_id]['lead'][code]}", code)
-    return _line(creature_id, question["own"], code, question["translate"])
+        done_map = CREATURES[creature_id]["done"]
+        lead_map = REACTIONS[creature_id]["lead"]
+        if lang in done_map and lang in lead_map:
+            return _line(creature_id, f"{done_map[lang]} {lead_map[lang]}", lang)
+        return _line(creature_id, f"{done_map['en']} {lead_map['en']}", lang)
+    return _line(creature_id, question["own"], lang, question["translate"])
 
 
 def react(creature_id: str, moments: list, code: str, turn: int = 0, question: dict = None) -> dict:
@@ -180,14 +227,16 @@ def react(creature_id: str, moments: list, code: str, turn: int = 0, question: d
 
     "reaction" repeats the first part, so the page can show it apart from the next question.
     """
+    lang = language.normalize(code)
     said = []
     for moment in moments:
         options = REACTIONS[creature_id][moment]
-        said.append((options[turn % len(options)] if isinstance(options, list) else options)[code])
-    first = said[0]
+        chosen = options[turn % len(options)] if isinstance(options, list) else options
+        said.append(chosen[lang] if lang in chosen else chosen["en"])
+    first = _hand_line({"en": said[0]}, lang) if lang not in ("en", "hi", "gu") else said[0]
     if question:
         said.append(question["own"])
-    return {**_line(creature_id, " ".join(said), code, question["translate"] if question else ""), "reaction": first}
+    return {**_line(creature_id, " ".join(said), lang, question["translate"] if question else ""), "reaction": first}
 
 
 HINTS_FROM = "duck"  # its questions go one step at a time, and never give the answer away
@@ -195,13 +244,18 @@ HINTS_FROM = "duck"  # its questions go one step at a time, and never give the a
 
 def hint(creature_id: str, topic: dict, idea: str, code: str, tell: bool) -> dict:
     """First a smaller question. If that does not help, the idea itself, so the learner can say it back."""
+    lang = language.normalize(code)
     point = next(p for p in topic["points"] if p["id"] == idea)
-    own = OPENINGS[creature_id]["tell" if tell else "hint"][code]
+    open_map = OPENINGS[creature_id]["tell" if tell else "hint"]
+    own = open_map[lang] if lang in open_map else open_map["en"]
     if tell:
-        return _line(creature_id, own, code, point.get("learn", point["fact"]))
+        return _line(creature_id, own, lang, point.get("learn", point["fact"]))
     if topic["id"] in QUESTIONS:
-        return _line(creature_id, f"{own} {QUESTIONS[topic['id']][idea][HINTS_FROM][code]}", code)
-    return _line(creature_id, own, code, point.get("probe") or point["label"])
+        h_map = QUESTIONS[topic["id"]][idea][HINTS_FROM]
+        if lang in h_map:
+            return _line(creature_id, f"{own} {h_map[lang]}", lang)
+        return _line(creature_id, own, lang, h_map["en"])
+    return _line(creature_id, own, lang, point.get("probe") or point["label"])
 
 
 def only_ask(creature_id: str, question: dict, code: str) -> dict:
@@ -232,15 +286,19 @@ def remember(creature_id: str, own: str, code: str, english: str = "") -> str:
 
 
 def for_voice(text: str, code: str) -> str:
-    """Bulbul pronounces Hindi and Gujarati properly only in their own script."""
-    if code == "en":
-        return text.replace("\x02", "").replace("\x03", "")
-    if code == "hi":
-        return sarvam.to_native_script(text.replace("\x02", "").replace("\x03", ""), code)
-    # Our own Gujarati words are spelled exactly, and English names stay in English letters.
-    # Only the learner's quote needs converting.
-    pieces = re.split("\x02(.*?)\x03", text)
-    return "".join(piece if n % 2 else _gujarati(piece) for n, piece in enumerate(pieces))
+    """Bulbul pronounces Indic scripts properly in their own script."""
+    lang = language.normalize(code)
+    clean = text.replace("\x02", "").replace("\x03", "")
+    if lang == "en":
+        return clean
+    if lang == "gu":
+        # Our own Gujarati words are spelled exactly, and English names stay in English letters.
+        # Only the learner's quote needs converting.
+        pieces = re.split("\x02(.*?)\x03", text)
+        return "".join(piece if n % 2 else _gujarati(piece) for n, piece in enumerate(pieces))
+    if lang == "hi":
+        return sarvam.to_native_script(clean, lang)
+    return in_language(clean, lang, for_voice=True)
 
 
 def _gujarati(text: str) -> str:
@@ -259,8 +317,8 @@ def voice(voice_id: str):
     if line is None:
         return None
     if line["audio"] is None:
-        speaker, pitch, pace = CREATURES[line["creature"]]["voice"][line["language"]]
-        code = line["language"]
+        code = language.normalize(line["language"])
+        speaker, pitch, pace = _voice_for(line["creature"], code)
         say = [for_voice(line["own"], code)] if line["own"] else []
         if line["english"]:
             say.append(in_language(line["english"], code, for_voice=True))

@@ -125,7 +125,7 @@ def shuffle_concept(category: str = "any", difficulty: str = "beginner",
                     custom_topic: str = "", code: str = "", seen: list = None) -> dict:
     """Pick or generate an unseen concept and prepare its spoken lesson."""
     diff = difficulty if difficulty in DIFFICULTIES else "beginner"
-    lang = code if code in ("en", "hi", "gu") else "en"
+    lang = language.normalize(code)
     seen_set = {str(s).strip().lower() for s in (seen or []) if str(s).strip()}
 
     seed = None if custom_topic.strip() else _pick_seed(category, diff, seen_set)
@@ -209,9 +209,7 @@ def respond(session_id: str, words: str = "", action: str = "") -> dict:
 
     concept = session["concept"]
     cleaned = " ".join(words.split())
-    lang = session["language"] or (language.detect(cleaned) if cleaned else "en")
-    if lang not in ("en", "hi", "gu"):
-        lang = "en"
+    lang = language.normalize(session["language"] or (language.detect(cleaned) if cleaned else "en"))
 
     history_text = "\n".join(f"{h['role']}: {h['text']}" for h in session["history"][-6:])
 
