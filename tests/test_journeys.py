@@ -94,19 +94,35 @@ class PdfPrepTests(unittest.TestCase):
 
         def fake_chat(system, user, schema, name, **_):
             if name == "pdf_topics":
-                empty = {"title": "", "kind": "technical", "priority": "medium", "summary": "", "question_prompt": "", "excerpt": ""}
+                empty_t = {"title": "", "kind": "technical", "priority": "medium", "summary": "",
+                           "source_page": "", "source_heading": "", "question_prompt": "", "excerpt": ""}
+                empty_q = {"prompt": "", "topic_id": "", "kind": "technical", "priority": "medium",
+                           "source_type": "beyond_document", "source_page": "", "source_excerpt": ""}
                 return {
                     "valid": True,
                     "role_summary": "Backend Engineer interview prep",
                     "count": 2,
                     "t1": {"title": "PostgreSQL Indexing", "kind": "technical", "priority": "high",
-                           "summary": "B-tree indexes and query plans.", "question_prompt": "",
+                           "summary": "B-tree indexes and query plans.",
+                           "source_page": "Page 1", "source_heading": "Indexing",
+                           "question_prompt": "",
                            "excerpt": "PostgreSQL indexing speeds up reads using B-tree indexes."},
                     "t2": {"title": "Handling Incidents", "kind": "behavioural", "priority": "medium",
                            "summary": "Communicating during production outages.",
+                           "source_page": "Page 1", "source_heading": "Incidents",
                            "question_prompt": "Tell me about a time you handled a production outage.",
                            "excerpt": "Clear stakeholder updates during incidents."},
-                    **{f"t{n}": empty for n in range(3, 9)},
+                    **{f"t{n}": empty_t for n in range(3, 9)},
+                    "q_count": 2,
+                    "q1": {"prompt": "How do B-tree indexes speed up PostgreSQL lookups?",
+                           "topic_id": "t1", "kind": "technical", "priority": "high",
+                           "source_type": "document", "source_page": "Page 1",
+                           "source_excerpt": "PostgreSQL indexing speeds up reads"},
+                    "q2": {"prompt": "When might adding an index hurt write throughput?",
+                           "topic_id": "t1", "kind": "technical", "priority": "medium",
+                           "source_type": "beyond_document", "source_page": "",
+                           "source_excerpt": "Generated beyond the guide to test trade-offs."},
+                    **{f"q{n}": empty_q for n in range(3, 9)},
                 }
             if name == "lesson":
                 ideas = {i: {"label": f"What is {i}?", "short": f"Idea {i}", "fact": f"{i} fact",
@@ -118,7 +134,16 @@ class PdfPrepTests(unittest.TestCase):
                 return {k: "true" if "fact" in user.splitlines()[int(k) - 1] else "false" for k in schema["properties"]}
             raise AssertionError(f"Unexpected schema {name}")
 
-        with patch("app.sarvam.chat_json", side_effect=fake_chat):
+        fake_doc_ai = {
+            "text": "[Page 1]\n## Indexing\nPostgreSQL indexing speeds up reads using B-tree indexes.\n## Incidents\nClear stakeholder updates during incidents.",
+            "pages": 1,
+            "page_list": [{"page": 1, "headings": ["Indexing", "Incidents"], "text": "PostgreSQL indexing..."}],
+            "partial": False,
+            "warnings": [],
+            "parser": "sarvam_doc_ai",
+        }
+
+        with patch("app.sarvam.parse_pdf", return_value=fake_doc_ai), patch("app.sarvam.chat_json", side_effect=fake_chat):
             extracted = self.web.post(
                 "/api/pdf/extract",
                 headers={"Content-Type": "application/pdf", "X-Filename": "backend-guide.pdf"},
@@ -128,8 +153,13 @@ class PdfPrepTests(unittest.TestCase):
             body = extracted.json()
             self.assertEqual(len(body["topics"]), 2)
             self.assertEqual(body["filename"], "backend-guide.pdf")
+            self.assertEqual(body["parser"], "sarvam_doc_ai")
+            self.assertEqual(body["questions"][0]["source_type"], "document")
+            self.assertEqual(body["questions"][0]["source_page"], "Page 1")
+            self.assertEqual(body["questions"][1]["source_type"], "beyond_document")
+            self.assertNotIn("download_url", str(body).lower())
 
-            tech = self.web.post("/api/pdf/start", json={"doc_id": body["doc_id"], "topic_id": "t1", "language": "en"})
+            tech = self.web.post("/api/pdf/start", json={"doc_id": body["doc_id"], "topic_id": "t1", "question_id": "q1", "language": "en"})
             self.assertEqual(tech.status_code, 200)
             self.assertEqual(tech.json()["kind"], "technical")
             self.assertIn("points", tech.json()["topic"])
@@ -138,6 +168,71 @@ class PdfPrepTests(unittest.TestCase):
             self.assertEqual(beh.status_code, 200)
             self.assertEqual(beh.json()["kind"], "behavioural")
             self.assertIn("session_id", beh.json()["session"])
+
+    def test_scanned_pdf_and_local_fallback_and_page_limit(self):
+        # Empty-text ("scanned") PDF has 0 readable local text words
+        scanned_pdf = make_minimal_pdf("")
+        digital_pdf = make_minimal_pdf(
+            "Distributed Systems Study Guide covering consistent hashing, idempotent retries, rate limiting, and health checks."
+        )
+
+        empty_t = {"title": "", "kind": "technical", "priority": "medium", "summary": "",
+                   "source_page": "", "source_heading": "", "question_prompt": "", "excerpt": ""}
+        empty_q = {"prompt": "", "topic_id": "", "kind": "technical", "priority": "medium",
+                   "source_type": "beyond_document", "source_page": "", "source_excerpt": ""}
+        topics_reply = {
+            "valid": True,
+            "role_summary": "Systems prep",
+            "count": 1,
+            "t1": {"title": "Consistent Hashing", "kind": "technical", "priority": "high",
+                   "summary": "Distributing keys across nodes.", "source_page": "Page 1",
+                   "source_heading": "Hashing", "question_prompt": "", "excerpt": "Consistent hashing"},
+            **{f"t{n}": empty_t for n in range(2, 9)},
+            "q_count": 1,
+            "q1": {"prompt": "What does consistent hashing avoid during node scaling?", "topic_id": "t1",
+                   "kind": "technical", "priority": "high", "source_type": "document",
+                   "source_page": "Page 1", "source_excerpt": "Distributing keys"},
+            **{f"q{n}": empty_q for n in range(2, 9)},
+        }
+
+        # 1. Scanned PDF fails gracefully when Document AI fails
+        with patch("app.sarvam.parse_pdf", side_effect=pdf_prep.sarvam.SarvamError("Doc AI unavailable")):
+            fail_res = self.web.post(
+                "/api/pdf/extract",
+                headers={"Content-Type": "application/pdf", "X-Filename": "scanned.pdf"},
+                content=scanned_pdf,
+            )
+            self.assertEqual(fail_res.status_code, 502)
+
+        # 2. Scanned PDF succeeds when Document AI extracts OCR text + partial warning
+        ocr_result = {
+            "text": "[Page 1]\n# Systems Prep\nConsistent hashing avoids reshuffling all keys when nodes change.",
+            "pages": 1,
+            "page_list": [{"page": 1, "headings": ["Systems Prep"], "text": "..."}],
+            "partial": True,
+            "warnings": ["Pages 2 could not be parsed cleanly."],
+            "parser": "sarvam_doc_ai",
+        }
+        with patch("app.sarvam.parse_pdf", return_value=ocr_result), patch("app.sarvam.chat_json", return_value=topics_reply):
+            ok_res = self.web.post(
+                "/api/pdf/extract",
+                headers={"Content-Type": "application/pdf", "X-Filename": "scanned.pdf"},
+                content=scanned_pdf,
+            )
+            self.assertEqual(ok_res.status_code, 200)
+            self.assertTrue(ok_res.json()["partial"])
+            self.assertEqual(ok_res.json()["parser"], "sarvam_doc_ai")
+
+        # 3. Digital PDF falls back cleanly to local_pypdf_fallback when Document AI errors
+        with patch("app.sarvam.parse_pdf", side_effect=pdf_prep.sarvam.SarvamError("Timeout")), patch("app.sarvam.chat_json", return_value=topics_reply):
+            fb_res = self.web.post(
+                "/api/pdf/extract",
+                headers={"Content-Type": "application/pdf", "X-Filename": "digital.pdf"},
+                content=digital_pdf,
+            )
+            self.assertEqual(fb_res.status_code, 200)
+            self.assertEqual(fb_res.json()["parser"], "local_pypdf_fallback")
+            self.assertTrue(fb_res.json()["warnings"])
 
 
 class LearnModeTests(unittest.TestCase):

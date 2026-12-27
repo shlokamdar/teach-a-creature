@@ -357,11 +357,11 @@
           <div class="card pdf-upload-card">
             <p class="mono amber">Step 1 · Upload your PDF</p>
             <h2>Upload role prep material</h2>
-            <p class="small">Upload a PDF study guide generated from your job description (max 5 MB, text-based PDF). Parsed in memory only—never stored or exposed publicly.</p>
+            <p class="small">Upload a digital or scanned PDF study guide (max 5 MB, up to 25 pages). Parsed in memory with <strong>Sarvam Document AI</strong> and never stored or exposed publicly—uploaded pages are sent to Sarvam AI for OCR &amp; topic extraction.</p>
             <label class="dropzone" for="pdf-file">
               <i data-icon="upload"></i>
               <strong id="pdf-file-label">Choose a PDF study guide</strong>
-              <span class="small">or drag and drop a .pdf file here</span>
+              <span class="small">or drag and drop a digital or scanned .pdf file</span>
               <input id="pdf-file" type="file" accept="application/pdf,.pdf" class="sr">
             </label>
             <div id="pdf-loading" class="pdf-loading" hidden>
@@ -391,8 +391,16 @@
             </div>
             <button id="pdf-shuffle" class="secondary" type="button"><i data-icon="shuffle"></i>Shuffle topic</button>
           </div>
+          <p id="pdf-warnings" class="pdf-warning small" hidden></p>
           <p class="small">Pick any topic below (or shuffle one) to start a source-grounded practice session.</p>
           <div id="pdf-topics" class="pdf-topics-grid"></div>
+          <div id="pdf-questions-wrap" hidden>
+            <div class="spread">
+              <p class="mono lavender">Questions from your guide &amp; AI follow-ups</p>
+              <span class="small">Source pages shown · AI extensions clearly marked</span>
+            </div>
+            <div id="pdf-questions" class="pdf-questions-list"></div>
+          </div>
           <div id="pdf-starting" class="pdf-loading" hidden>
             <span class="bars busy" aria-hidden="true"></span>
             <p class="small" role="status">Building a source-grounded practice session from this section...</p>

@@ -1,5 +1,6 @@
 """Routes only. The thinking happens in engine.py, the API calls in sarvam.py."""
 import mimetypes
+import threading
 from functools import lru_cache
 from pathlib import Path
 
@@ -102,6 +103,7 @@ class PdfTopicStart(BaseModel):
     doc_id: str = Field(max_length=40)
     topic_id: str = Field(max_length=20)
     language: str = Field("", pattern=LANGUAGE)
+    question_id: str = Field("", max_length=20)
 
 
 class LearnShuffle(BaseModel):
@@ -629,17 +631,58 @@ async def pdf_extract(request: Request):
         raw += chunk
         if len(raw) > pdf_prep.MAX_PDF_BYTES:
             raise HTTPException(413, "That PDF is too large. Keep it under 5 MB.")
+    raw_bytes = bytes(raw)
     filename = request.headers.get("x-filename", "study-guide.pdf")
+
+    if request.query_params.get("async") in ("1", "true"):
+        try:
+            pdf_prep.inspect_pdf(raw_bytes)
+        except ValueError as err:
+            raise HTTPException(400, str(err)) from None
+        session = getattr(request.state, "access_session", None)
+        sid = session["sid"] if session else ""
+        task_id = pdf_prep.create_task(sid)
+
+        def worker():
+            with sarvam.for_session(sid):
+                try:
+                    res = pdf_prep.ingest_pdf(
+                        raw_bytes,
+                        filename,
+                        on_progress=lambda stage, msg: pdf_prep.update_task(task_id, stage=stage, message=msg),
+                    )
+                    pdf_prep.update_task(task_id, status="done", stage="done", message="Ready!", result=res)
+                except (SarvamError, ValueError) as err:
+                    pdf_prep.update_task(task_id, status="error", stage="error", message=str(err), error=str(err))
+                except Exception:
+                    pdf_prep.update_task(
+                        task_id, status="error", stage="error",
+                        message="Could not finish reading that PDF.", error="Could not finish reading that PDF.",
+                    )
+
+        threading.Thread(target=worker, daemon=True).start()
+        return {"task_id": task_id, "status": "running", "stage": "validated", "message": "Validated PDF in memory..."}
+
     try:
-        return await run_in_threadpool(pdf_prep.ingest_pdf, bytes(raw), filename)
+        return await run_in_threadpool(pdf_prep.ingest_pdf, raw_bytes, filename)
     except ValueError as err:
         raise HTTPException(400, str(err)) from None
+
+
+@app.get("/api/pdf/progress/{task_id}")
+def pdf_progress(task_id: str, request: Request):
+    session = getattr(request.state, "access_session", None)
+    sid = session["sid"] if session else ""
+    task = pdf_prep.get_task(task_id, sid)
+    if not task:
+        raise HTTPException(404, "That PDF upload task expired. Please upload the PDF again.")
+    return task
 
 
 @app.post("/api/pdf/start")
 def pdf_start(body: PdfTopicStart):
     try:
-        return pdf_prep.start_topic(body.doc_id, body.topic_id, body.language)
+        return pdf_prep.start_topic(body.doc_id, body.topic_id, body.language, body.question_id)
     except KeyError as err:
         raise HTTPException(404, str(err)) from None
 

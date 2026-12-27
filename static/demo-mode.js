@@ -231,11 +231,18 @@
     doc_id: "demo-pdf-backend",
     filename: "sample-backend-guide.pdf (Demo)",
     pages: 2,
+    parser: "demo_sample",
+    partial: false,
+    warnings: [],
     role_summary: "Demo sample guide · Cloud & Backend Engineer",
     topics: [
-      { id: "sg-vs-nacl", title: "Security groups vs network ACLs", kind: "technical", priority: "high", summary: "Stateful vs stateless firewall rules in AWS VPCs (Demo sample)." },
-      { id: "roles-vs-keys", title: "IAM roles vs access keys", kind: "technical", priority: "high", summary: "Temporary credentials vs long-term secrets on EC2 (Demo sample)." },
-      { id: "beh-incident", title: "Handling production incidents", kind: "behavioural", priority: "medium", summary: "STAR story on diagnosing an issue and communicating clearly (Demo sample)." },
+      { id: "sg-vs-nacl", title: "Security groups vs network ACLs", kind: "technical", priority: "high", summary: "Stateful vs stateless firewall rules in AWS VPCs (Demo sample).", source_page: "Page 1", source_heading: "VPC Traffic Control" },
+      { id: "roles-vs-keys", title: "IAM roles vs access keys", kind: "technical", priority: "high", summary: "Temporary credentials vs long-term secrets on EC2 (Demo sample).", source_page: "Page 2", source_heading: "Workload Identity" },
+      { id: "beh-incident", title: "Handling production incidents", kind: "behavioural", priority: "medium", summary: "STAR story on diagnosing an issue and communicating clearly (Demo sample).", source_page: "Page 2", source_heading: "Incident Response" },
+    ],
+    questions: [
+      { id: "dq1", prompt: "Why does a Network ACL require explicit outbound rules when a Security Group does not?", topic_id: "sg-vs-nacl", kind: "technical", priority: "high", source_type: "document", source_page: "Page 1", source_excerpt: "Security groups are stateful and allow return traffic automatically; NACLs are stateless." },
+      { id: "dq2", prompt: "Suppose an instance still drops responses even with Security Group rules open—how do you isolate NACL vs route table issues?", topic_id: "sg-vs-nacl", kind: "technical", priority: "medium", source_type: "beyond_document", source_page: "", source_excerpt: "Generated beyond the document to test applied debugging." },
     ],
   };
 

@@ -377,10 +377,8 @@
     $("qp-error").textContent = "";
     $("qp-build-status").textContent = "Reading PDF...";
     try {
-      const doc = await api("/api/pdf/extract", {
-        method: "POST",
-        headers: { "Content-Type": "application/pdf", "X-Filename": file.name.replace(/[^\x20-\x7E]/g, "") },
-        body: file,
+      const doc = await WobbleJourneys.extractPdfWithProgress(file, (msg) => {
+        $("qp-build-status").textContent = msg;
       });
       WobbleJourneys.setLoadedPdf(doc);
       $("qp-build-status").textContent = `Loaded ${doc.filename}`;

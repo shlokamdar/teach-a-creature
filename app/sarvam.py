@@ -209,3 +209,135 @@ def speak(text: str, code: str, speaker: str, pitch: float, pace: float) -> byte
         output_audio_codec="mp3",
     ))
     return base64.b64decode(reply.audios[0])
+
+
+DOC_AI_TERMINAL = {"completed", "partially_completed", "failed", "rejected"}
+_TITLE_TAGS = {"title", "doc-title", "document-title"}
+_HEADING_TAGS = {"section-title", "heading", "subtitle", "h1", "h2", "h3"}
+
+
+def _format_doc_ai_pages(results) -> tuple[str, int, list[dict], bool, list[str]]:
+    """Turn Document AI Parse JSON results into page-numbered markdown, preserving headings."""
+    docs = getattr(results, "documents", None) or []
+    if not docs:
+        return "", 0, [], False, ["Sarvam Document AI returned no parsed pages."]
+
+    doc = docs[0]
+    raw_pages = getattr(doc, "pages", None) or []
+    page_count = int(getattr(doc, "page_count", 0) or len(raw_pages) or 0)
+    partial = bool(getattr(doc, "partial", False) or getattr(results, "status", "") == "partially_completed")
+    warnings = [str(w).strip() for w in (getattr(doc, "warnings", None) or []) if str(w).strip()]
+
+    formatted_pages = []
+    structured_pages = []
+    failed_pages = []
+
+    for idx, page in enumerate(raw_pages, 1):
+        pnum = int(getattr(page, "page_num", None) or idx)
+        pstatus = (getattr(page, "status", "") or "").lower()
+        if pstatus in ("failed", "error"):
+            partial = True
+            failed_pages.append(pnum)
+            continue
+
+        blocks = list(getattr(page, "blocks", None) or [])
+        blocks.sort(key=lambda b: getattr(b, "reading_order", None) or 0)
+        lines = []
+        headings = []
+        for blk in blocks:
+            txt = (getattr(blk, "text", None) or "").strip()
+            if not txt:
+                continue
+            tag = (getattr(blk, "layout_tag", None) or "").lower().strip()
+            if tag in _TITLE_TAGS:
+                headings.append(txt)
+                lines.append(f"# {txt}")
+            elif tag in _HEADING_TAGS:
+                headings.append(txt)
+                lines.append(f"## {txt}")
+            else:
+                lines.append(txt)
+
+        page_body = "\n".join(lines).strip()
+        if page_body:
+            formatted_pages.append(f"[Page {pnum}]\n{page_body}")
+            structured_pages.append({"page": pnum, "headings": headings, "text": page_body})
+
+    if failed_pages:
+        warnings.append(f"Pages {', '.join(str(p) for p in failed_pages)} could not be parsed cleanly.")
+
+    return "\n\n".join(formatted_pages).strip(), page_count or len(structured_pages), structured_pages, partial, warnings
+
+
+def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str = "en-IN",
+              on_progress=None, timeout_seconds: int = 75) -> dict:
+    """Parse a digital or scanned PDF via Sarvam Document AI Parse without storing or exposing download URLs."""
+    sid = _session_id.get()
+    if sid and not limits.session_doc_ai_allowed(sid):
+        raise SarvamError("Your session Document AI limit is reached. Try again in a new session or use a text PDF.")
+    if not limits.doc_ai_allowed():
+        raise SarvamError("Wobble reached today's Document AI budget. Local text fallback remains available for digital PDFs.")
+
+    if on_progress:
+        on_progress("doc_ai_submit", "Sending PDF to Sarvam Document AI...")
+
+    started = _with_retry(lambda: client().doc_ai.parse(
+        file=[(filename, raw_bytes, "application/pdf")],
+        language=language or "en-IN",
+        output_format="md",
+        content_type="mixed",
+        digital_text=True,
+        text_layout=False,
+        auto_orient=True,
+    ))
+    job_id = getattr(started, "job_id", "") or ""
+    if not job_id:
+        raise SarvamError("Sarvam Document AI did not return a job ID.")
+
+    deadline = time.monotonic() + max(15, timeout_seconds)
+    status = (getattr(started, "status", "") or "pending").lower()
+    interval = 0.8
+    last_err = None
+
+    while status not in DOC_AI_TERMINAL:
+        if time.monotonic() >= deadline:
+            raise SarvamError("Sarvam Document AI took too long to parse this PDF.")
+        if on_progress:
+            on_progress("doc_ai_parse", f"Sarvam Document AI is reading pages & layout ({status})...")
+        time.sleep(interval)
+        interval = min(2.0, interval + 0.3)
+        try:
+            st = client().doc_ai.get_status(job_id)
+            status = (getattr(st, "status", "") or "running").lower()
+            last_err = getattr(st, "error", None)
+        except ApiError as err:
+            if err.status_code in RETRY_CODES:
+                continue
+            print(f"Sarvam Doc AI status error: HTTP {err.status_code}")
+            raise SarvamError(_friendly(err.status_code)) from None
+        except Exception as err:
+            print(f"Sarvam Doc AI status connection error: {type(err).__name__}")
+            raise SarvamError("Lost connection while waiting for Sarvam Document AI.") from None
+
+    if status in ("failed", "rejected"):
+        detail = getattr(last_err, "message", None) if last_err else None
+        raise SarvamError(detail or "Sarvam Document AI could not read this PDF.")
+
+    if on_progress:
+        on_progress("doc_ai_fetch", "Collecting parsed pages and headings...")
+
+    results = _with_retry(lambda: client().doc_ai.get_results(job_id, format="json", include="details"))
+    text, pages, page_list, partial, warnings = _format_doc_ai_pages(results)
+    if status == "partially_completed":
+        partial = True
+    if len(text.split()) < 10:
+        raise SarvamError("Sarvam Document AI found too little readable text in that PDF.")
+
+    return {
+        "text": text,
+        "pages": pages,
+        "page_list": page_list,
+        "partial": partial,
+        "warnings": warnings,
+        "parser": "sarvam_doc_ai",
+    }

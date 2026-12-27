@@ -428,11 +428,30 @@
     }
   };
 
+  async function extractPdfWithProgress(file, onStatus) {
+    onStatus?.("Validating PDF and uploading in memory...");
+    const start = await api("/api/pdf/extract?async=1", {
+      method: "POST",
+      headers: { "Content-Type": "application/pdf", "X-Filename": file.name.replace(/[^\x20-\x7E]/g, "") },
+      body: file,
+    });
+    if (start.doc_id) return start;
+    const deadline = Date.now() + 95_000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 850));
+      const prog = await api(`/api/pdf/progress/${encodeURIComponent(start.task_id)}`);
+      if (prog.message) onStatus?.(prog.message);
+      if (prog.status === "done" && prog.result) return prog.result;
+      if (prog.status === "error") throw new Error(prog.error || prog.message || "Could not read that PDF.");
+    }
+    throw new Error("PDF parsing timed out. Please try a shorter PDF.");
+  }
+
   async function handlePdfUpload(file) {
     if (!file) return;
     if (window.WobbleDemo?.isActive()) {
       $("pdf-file").value = "";
-      return WobbleApp.openUnlockModal("Custom PDF study-guide extraction uses Sarvam 105B. Enter an access code to unlock, or try the sample Backend guide in the free demo.");
+      return WobbleApp.openUnlockModal("Custom PDF study-guide extraction uses Sarvam Document AI & 105B. Enter an access code to unlock, or try the sample Backend guide in the free demo.");
     }
     $("pdf-error").textContent = "";
     if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
@@ -448,11 +467,7 @@
     $("pdf-loading").hidden = false;
     $("pdf-topics-card").hidden = true;
     try {
-      const data = await api("/api/pdf/extract", {
-        method: "POST",
-        headers: { "Content-Type": "application/pdf", "X-Filename": file.name.replace(/[^\x20-\x7E]/g, "") },
-        body: file,
-      });
+      const data = await extractPdfWithProgress(file, (msg) => { $("pdf-status").textContent = msg; });
       currentPdfDoc = data;
       renderPdfTopics(data);
       window.onPdfLoaded?.(data);
@@ -460,12 +475,25 @@
       $("pdf-error").textContent = error.message;
     } finally {
       $("pdf-loading").hidden = true;
+      $("pdf-status").textContent = "Reading your PDF and extracting role priorities...";
     }
   }
 
   function renderPdfTopics(doc) {
-    $("pdf-doc-meta").textContent = `${doc.filename} · ${doc.pages} page${doc.pages === 1 ? "" : "s"} · ${doc.topics.length} topics extracted`;
+    const parserLabel = doc.parser === "sarvam_doc_ai"
+      ? (doc.partial ? "Sarvam Document AI (partial)" : "Sarvam Document AI")
+      : (doc.parser === "local_pypdf_fallback" ? "Local text fallback" : "Sample guide");
+    $("pdf-doc-meta").textContent = `${doc.filename} · ${doc.pages} page${doc.pages === 1 ? "" : "s"} · ${parserLabel} · ${doc.topics.length} topics`;
     $("pdf-role-summary").textContent = doc.role_summary || "Extracted topics from your guide";
+    const warnEl = $("pdf-warnings");
+    if (doc.warnings && doc.warnings.length) {
+      warnEl.textContent = doc.warnings.join(" ");
+      warnEl.hidden = false;
+    } else {
+      warnEl.textContent = "";
+      warnEl.hidden = true;
+    }
+
     const grid = $("pdf-topics");
     grid.replaceChildren();
     for (const item of doc.topics) {
@@ -476,13 +504,38 @@
       add(head, "span", "mono", item.priority === "high" ? "High priority" : "Supporting");
       add(card, "strong", "", item.title);
       add(card, "span", "small", item.summary);
+      const loc = [item.source_page, item.source_heading].filter(Boolean).join(" · ");
+      if (loc) add(card, "span", "mono pdf-source-tag", loc);
       card.onclick = () => startPdfTopic(item.id);
     }
+
+    const qWrap = $("pdf-questions-wrap");
+    const qList = $("pdf-questions");
+    qList.replaceChildren();
+    const questions = Array.isArray(doc.questions) ? doc.questions : [];
+    if (questions.length) {
+      for (const q of questions) {
+        const beyond = q.source_type === "beyond_document";
+        const btn = add(qList, "button", `pdf-question-card ${beyond ? "beyond" : ""}`, "");
+        btn.type = "button";
+        const row = add(btn, "div", "spread", "");
+        add(row, "span", `mono ${beyond ? "lavender" : "amber"}`,
+            beyond ? "Beyond document · AI follow-up" : `From document · ${q.source_page || "PDF source"}`);
+        add(row, "span", "mono", q.priority === "high" ? "High priority" : "Practice");
+        add(btn, "strong", "", q.prompt);
+        if (q.source_excerpt) add(btn, "p", "pdf-excerpt", q.source_excerpt);
+        btn.onclick = () => startPdfTopic(q.topic_id, q.id);
+      }
+      qWrap.hidden = false;
+    } else {
+      qWrap.hidden = true;
+    }
+
     $("pdf-topics-card").hidden = false;
     $("pdf-topics-card").scrollIntoView({ block: "nearest" });
   }
 
-  async function startPdfTopic(topicId) {
+  async function startPdfTopic(topicId, questionId = "") {
     if (!currentPdfDoc) return;
     $("pdf-error").textContent = "";
     $("pdf-starting").hidden = false;
@@ -490,6 +543,7 @@
       const res = await send("/api/pdf/start", {
         doc_id: currentPdfDoc.doc_id,
         topic_id: topicId,
+        question_id: questionId || "",
         language: WobbleApp.getLanguage(),
       });
       if (res.kind === "behavioural") {
@@ -858,6 +912,7 @@
       currentPdfDoc = doc;
       window.onPdfLoaded?.(doc);
     },
+    extractPdfWithProgress,
   };
 
   updateLearnMeta();
