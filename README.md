@@ -211,7 +211,7 @@ Render Reverse Proxy ──▶ FastAPI (access gate, sid ownership, wrap_untrust
 
 - **Auth & isolation**: Non-public `/api/*` endpoints require a verified signed session cookie when `REQUIRE_ACCESS_CODE=1`; stateful lessons, PDFs, tasks, and voice clips enforce per-session (`sid`) ownership.
 - **AI & PDF guardrails**: Untrusted PDFs and learner inputs are sanitized with `sarvam.wrap_untrusted()` to prevent XML tag breakouts, constrained to strict JSON schemas, and checked against verbatim learner quotes (`find_evidence`) and valid page ranges (`1..pages`), flagging ungrounded questions as `beyond_document`.
-- **HTTP hardening**: Responses set `Content-Security-Policy` (`script-src 'self'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: microphone=(self)`, `Cache-Control: no-store` on API routes, redacted upstream logs, and generic 500 error messages.
+- **HTTP hardening**: Responses set `Content-Security-Policy` (`script-src 'self'; style-src 'self'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: microphone=(self)`, `Cache-Control: no-store` on API routes, `64 KB` JSON / `5 MB` upload size caps, redacted upstream logs, and generic 500 error messages.
 
 ## Where things are
 

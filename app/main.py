@@ -36,6 +36,8 @@ DEMO_CLIPS = {
 }
 PUBLIC_API_PATHS = {"/api/content", "/api/access/status", "/api/access/unlock", "/api/access/lock"}
 MAX_AUDIO_BYTES = 5_000_000  # 30 seconds from a browser is well under 1 MB
+MAX_JSON_BYTES = 65_536
+MAX_UPLOAD_BYTES = 5_242_880
 AUDIO_TYPES = {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/mpeg"}
 app = FastAPI(title="Wobble")
 
@@ -221,7 +223,7 @@ def _access_payload(request: Request = None) -> dict:
 _CSP_HEADER = (
     "default-src 'self'; "
     "script-src 'self'; "
-    "style-src 'self' 'unsafe-inline'; "
+    "style-src 'self'; "
     "img-src 'self' data:; "
     "font-src 'self'; "
     "media-src 'self' blob:; "
@@ -242,7 +244,9 @@ def _same_origin(request: Request) -> bool:
         return True
     if origin.lower() == "null":
         return False
-    expected = (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc or "")
+    peer = request.client.host if request.client else ""
+    forwarded_host = request.headers.get("x-forwarded-host") if _is_private_proxy(peer) else None
+    expected = (forwarded_host or request.headers.get("host") or request.url.netloc or "")
     expected_host = expected.split(",")[0].strip().lower()
     return bool(expected_host) and urlparse(origin).netloc.lower() == expected_host
 
@@ -264,6 +268,15 @@ async def slow_down(request: Request, call_next):
     """Enforce CSRF origin checks, visitor rate limits, access-code sessions, quotas, and security headers."""
     path = request.url.path
     if path.startswith("/api/"):
+        raw_len = request.headers.get("content-length")
+        if raw_len:
+            try:
+                content_len = int(raw_len)
+            except ValueError:
+                return _with_security_headers(JSONResponse(status_code=400, content={"error": "Invalid Content-Length."}), path)
+            cap = MAX_UPLOAD_BYTES if path in ("/api/pdf/extract", "/api/transcribe", "/api/transcribe/compare") else MAX_JSON_BYTES
+            if content_len > cap:
+                return _with_security_headers(JSONResponse(status_code=413, content={"error": "Request payload is too large."}), path)
         if request.method in ("POST", "PUT", "PATCH", "DELETE") and not _same_origin(request):
             return _with_security_headers(
                 JSONResponse(status_code=403, content={"error": "Cross-site request blocked."}),

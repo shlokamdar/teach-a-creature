@@ -10,9 +10,11 @@ import hmac
 import json
 import os
 import secrets
+import sqlite3
 import threading
 import time
 from collections import defaultdict, deque
+from pathlib import Path
 
 COOKIE_NAME = "wobble_session"
 DEFAULT_TTL = 14400  # 4 hours
@@ -22,6 +24,27 @@ MAX_ATTEMPTS = 5
 _FALLBACK_SECRET = secrets.token_bytes(32)
 _failures = defaultdict(deque)
 _lock = threading.Lock()
+_init_dbs = set()
+
+
+def _db_conn():
+    path = (os.getenv("QUOTA_DB_PATH") or "").strip()
+    if not path:
+        return None
+    db_file = Path(path)
+    if str(db_file.parent) not in ("", "."):
+        db_file.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_file), timeout=5)
+    if path not in _init_dbs:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("CREATE TABLE IF NOT EXISTS unlock_failures (ip_hash TEXT PRIMARY KEY, timestamps TEXT NOT NULL)")
+        conn.commit()
+        _init_dbs.add(path)
+    return conn
+
+
+def _ip_key(address: str) -> str:
+    return hashlib.sha256((address or "unknown").encode("utf-8")).hexdigest()[:24]
 
 
 def hash_code(code: str) -> str:
@@ -62,27 +85,70 @@ def is_required() -> bool:
 
 def attempt_allowed(address: str, now: float = None) -> bool:
     now = time.time() if now is None else now
+    cutoff = now - ATTEMPT_WINDOW
     with _lock:
+        conn = _db_conn()
+        if conn is not None:
+            try:
+                key = _ip_key(address)
+                row = conn.execute("SELECT timestamps FROM unlock_failures WHERE ip_hash=?", (key,)).fetchone()
+                times = [float(t) for t in json.loads(row[0])] if row else []
+                fresh = [t for t in times if t >= cutoff]
+                if len(fresh) != len(times):
+                    conn.execute(
+                        "INSERT INTO unlock_failures (ip_hash, timestamps) VALUES (?, ?) "
+                        "ON CONFLICT(ip_hash) DO UPDATE SET timestamps=excluded.timestamps",
+                        (key, json.dumps(fresh)),
+                    )
+                    conn.commit()
+                return len(fresh) < MAX_ATTEMPTS
+            finally:
+                conn.close()
         q = _failures[address]
-        while q and q[0] < now - ATTEMPT_WINDOW:
+        while q and q[0] < cutoff:
             q.popleft()
         return len(q) < MAX_ATTEMPTS
 
 
 def record_failure(address: str, now: float = None) -> None:
     now = time.time() if now is None else now
+    cutoff = now - ATTEMPT_WINDOW
     with _lock:
+        conn = _db_conn()
+        if conn is not None:
+            try:
+                key = _ip_key(address)
+                row = conn.execute("SELECT timestamps FROM unlock_failures WHERE ip_hash=?", (key,)).fetchone()
+                times = [float(t) for t in json.loads(row[0])] if row else []
+                fresh = [t for t in times if t >= cutoff]
+                fresh.append(now)
+                conn.execute(
+                    "INSERT INTO unlock_failures (ip_hash, timestamps) VALUES (?, ?) "
+                    "ON CONFLICT(ip_hash) DO UPDATE SET timestamps=excluded.timestamps",
+                    (key, json.dumps(fresh)),
+                )
+                conn.commit()
+                return
+            finally:
+                conn.close()
         q = _failures[address]
-        while q and q[0] < now - ATTEMPT_WINDOW:
+        while q and q[0] < cutoff:
             q.popleft()
         q.append(now)
         if len(_failures) > 2000:
-            for old in [a for a, v in _failures.items() if not v or v[-1] < now - ATTEMPT_WINDOW]:
+            for old in [a for a, v in _failures.items() if not v or v[-1] < cutoff]:
                 del _failures[old]
 
 
 def clear_failures(address: str) -> None:
     with _lock:
+        conn = _db_conn()
+        if conn is not None:
+            try:
+                conn.execute("DELETE FROM unlock_failures WHERE ip_hash=?", (_ip_key(address),))
+                conn.commit()
+            finally:
+                conn.close()
         _failures.pop(address, None)
 
 

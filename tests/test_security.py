@@ -269,6 +269,20 @@ class SecurityHardeningTests(unittest.TestCase):
             )
             self.assertEqual(r_cross_site.status_code, 403)
 
+            r_xfh_spoof = self.web.post(
+                "/api/access/unlock",
+                json={"code": TEST_CODE},
+                headers={"Origin": "https://evil.example", "X-Forwarded-Host": "evil.example", "Host": "testserver"},
+            )
+            self.assertEqual(r_xfh_spoof.status_code, 403)
+
+            r_big_json = self.web.post(
+                "/api/access/unlock",
+                content=b'{"code":"' + b"a" * (main.MAX_JSON_BYTES + 100) + b'"}',
+                headers={"Content-Type": "application/json"},
+            )
+            self.assertEqual(r_big_json.status_code, 413)
+
             r_same = self.web.post(
                 "/api/access/unlock",
                 json={"code": TEST_CODE},
@@ -283,7 +297,8 @@ class SecurityHardeningTests(unittest.TestCase):
             self.assertEqual(page.status_code, 200)
             csp = page.headers.get("content-security-policy", "")
             self.assertIn("script-src 'self'", csp)
-            self.assertNotIn("'unsafe-inline'", csp.split("script-src")[1].split(";")[0])
+            self.assertIn("style-src 'self'", csp)
+            self.assertNotIn("'unsafe-inline'", csp)
             self.assertIn("wss://*.sarvam.ai", csp)
             self.assertEqual(page.headers.get("x-frame-options"), "DENY")
             self.assertEqual(page.headers.get("x-content-type-options"), "nosniff")

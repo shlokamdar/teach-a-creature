@@ -83,8 +83,8 @@ This document describes **only protections that are implemented and tested in th
 
 1. **Prompt injection cannot be 100% solved**: Delimiter escaping (`wrap_untrusted`), strict schemas, verbatim quote checking, and page grounding raise the bar against instruction hijacking in PDFs and learner answers, but sufficiently subtle adversarial text may still bias qualitative LLM coaching wording. Never rely on automated scores without reading the evidence quotes.
 2. **Free-tier ephemeral state (`render.yaml`)**: `QUOTA_DB_PATH` lives under `/tmp` on Render Free and resets on container redeploys or cold spin-downs. Set a **hard spending limit in your Sarvam dashboard** as an independent billing backstop.
-3. **In-memory per-IP rate limiting**: `access._failures` and `limits._visits` reset if the single Uvicorn worker restarts.
-4. **CSP compatibility**: `style-src` permits `'unsafe-inline'` for dynamic audio-meter CSS variables and ambient rain positioning in [index.html](static/index.html); `script-src` remains strictly `'self'`.
+3. **In-memory per-IP visit rate limiting**: `limits._visits` resets if the single Uvicorn worker restarts (note: brute-force unlock failures persist across soft restarts in `QUOTA_DB_PATH` when set, keyed by hashed IP).
+4. **CSP compatibility**: Both `script-src` and `style-src` are locked to `'self'` with zero `'unsafe-inline'`; live audio-meter updates rely strictly on CSSOM custom properties (`style.setProperty`).
 5. **Regional language quality**: Non-Hindi/Gujarati regional languages are smoke-tested at the API level, not yet audited by native speakers.
 
 ---

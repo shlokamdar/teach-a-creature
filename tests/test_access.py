@@ -127,6 +127,18 @@ class AccessProtectionTests(unittest.TestCase):
             self.assertEqual(self.web.post("/api/access/unlock", json={"code": "anything"}).status_code, 401)
             self.assertEqual(self.web.post("/api/learn/shuffle", json={"category": "tech", "difficulty": "beginner"}).status_code, 401)
 
+        # Unlock lockout survives in-memory clear when QUOTA_DB_PATH is set (hashed IP only)
+        with tempfile.TemporaryDirectory() as tmp:
+            db = str(Path(tmp) / "quotas.db")
+            with self.env(QUOTA_DB_PATH=db):
+                for _ in range(access.MAX_ATTEMPTS):
+                    self.assertFalse(not access.attempt_allowed("198.51.100.5"))
+                    access.record_failure("198.51.100.5")
+                access._failures.clear()
+                self.assertFalse(access.attempt_allowed("198.51.100.5"))
+                access.clear_failures("198.51.100.5")
+                self.assertTrue(access.attempt_allowed("198.51.100.5"))
+
     def test_session_quota_and_sqlite_persistence_survive_restart(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = str(Path(tmp) / "quotas.db")
