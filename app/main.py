@@ -1,4 +1,5 @@
 """Routes only. The thinking happens in engine.py, the API calls in sarvam.py."""
+import ipaddress
 import mimetypes
 import threading
 import time
@@ -169,9 +170,39 @@ class RehearsalFinishRequest(BaseModel):
     session_id: str = Field(max_length=40)
 
 
+def _is_private_proxy(host: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return addr.is_private and not addr.is_loopback and not addr.is_link_local
+
+
 def _client_ip(request: Request) -> str:
-    forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
-    return forwarded or (request.client.host if request.client else "unknown")
+    peer = request.client.host if request.client else "unknown"
+    if _is_private_proxy(peer):
+        raw_xff = request.headers.get("x-forwarded-for") or ""
+        for part in reversed(raw_xff.split(",")):
+            candidate = part.strip()
+            try:
+                addr = ipaddress.ip_address(candidate)
+            except ValueError:
+                continue
+            if not (addr.is_private or addr.is_loopback or addr.is_link_local):
+                return str(addr)
+    return peer
+
+
+def _session_sid(request: Request) -> str:
+    session = getattr(request.state, "access_session", None)
+    return session["sid"] if session else ""
+
+
+def _check_owner(request: Request | None, owner_sid: str | None) -> None:
+    if request is None or not access.is_required():
+        return
+    if (owner_sid or "") != _session_sid(request):
+        raise HTTPException(403, "Please start a fresh session with your current access code.")
 
 
 def _access_payload(request: Request = None) -> dict:
@@ -192,7 +223,8 @@ async def slow_down(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/"):
         is_public = path in PUBLIC_API_PATHS or path.startswith("/api/demo/")
-        if not is_public and not limits.visitor_allowed(_client_ip(request)):
+        is_poll = path.startswith("/api/pdf/progress/")
+        if not is_public and not is_poll and not limits.visitor_allowed(_client_ip(request)):
             return JSONResponse(status_code=429, content={"error": "That was a lot of practice. Take a short break and try again."})
         session = access.session_from_request(request)
         if not is_public and access.is_required() and session is None:
@@ -220,6 +252,12 @@ def request_failed(_: Request, err: HTTPException):
 @app.exception_handler(RequestValidationError)
 def bad_request(_: Request, err: RequestValidationError):
     return JSONResponse(status_code=422, content={"error": "That is too long. Please shorten it."})
+
+
+@app.get("/healthz")
+def healthz():
+    """Lightweight unauthenticated readiness probe without DB or Sarvam API access."""
+    return {"ok": True}
 
 
 @app.get("/api/content")
@@ -371,11 +409,13 @@ def _clean(words: str, fewest: int) -> str:
     return words
 
 
-def _lesson(lesson_id: str) -> tuple:
+def _lesson(lesson_id: str, request: Request = None) -> tuple:
     lesson = rounds.find(lesson_id)
     topic = lesson and engine.find_topic(lesson["topic"])
     if not topic:
         raise HTTPException(404, "I lost track of this lesson. Please go back and teach it again.")
+    if request is not None:
+        _check_owner(request, lesson.get("sid"))
     return lesson, topic
 
 
@@ -434,9 +474,9 @@ def _after_first_words(lesson: dict, topic: dict) -> dict:
 
 
 @app.post("/api/answer")
-def answer(body: Answer):
+def answer(body: Answer, request: Request = None):
     """Step 2, as often as needed: an answer, then the next question or the new situation."""
-    lesson, topic = _lesson(body.lesson)
+    lesson, topic = _lesson(body.lesson, request)
     words = _clean(body.words, 1)
     if not lesson["asked"]:
         raise HTTPException(409, "There is no question to answer.")
@@ -457,9 +497,9 @@ def answer(body: Answer):
 
 
 @app.post("/api/hint")
-def hint(body: LessonId):
+def hint(body: LessonId, request: Request = None):
     """First a smaller question. The second time the idea itself, and the briefing says that it was a hint."""
-    lesson, topic = _lesson(body.lesson)
+    lesson, topic = _lesson(body.lesson, request)
     if lesson["mode"] == "interview":
         raise HTTPException(409, "No hints in the Interview Room. Say what you do know, out loud.")
     if not lesson["asked"]:
@@ -473,9 +513,9 @@ def hint(body: LessonId):
 
 
 @app.post("/api/skip")
-def skip(body: Answer):
+def skip(body: Answer, request: Request = None):
     """The learner has had enough questions and wants the new situation now."""
-    lesson, topic = _lesson(body.lesson)
+    lesson, topic = _lesson(body.lesson, request)
     if lesson["asked"]:
         lesson["asked"].pop()  # that question was never answered
     line = creatures.react(lesson["creature"], ["lead"], lesson["language"])
@@ -504,12 +544,9 @@ def live_start(body: LiveStart, request: Request):
 
 
 @app.post("/api/live/again")
-def live_again(body: LessonId, request: Request):
+def live_again(body: LessonId, request: Request = None):
     """Sarvam ended the call, for example after a quiet moment. It goes on with what came across so far."""
-    lesson, topic = _lesson(body.lesson)
-    session = getattr(request.state, "access_session", None)
-    if access.is_required() and lesson.get("sid") != (session["sid"] if session else None):
-        raise HTTPException(403, "Please start a fresh call with your current access session.")
+    lesson, topic = _lesson(body.lesson, request)
     if lesson.get("live") != "used":
         raise HTTPException(409, "This call is over. Please start a new one.")
     if lesson["calls"] >= live.MOST_CALLS:
@@ -538,15 +575,15 @@ def live_connect(path: str, request: Request):
 
 
 @app.post("/api/live/caption")
-def live_caption(body: LiveWords):
-    _lesson(body.lesson)
+def live_caption(body: LiveWords, request: Request = None):
+    _lesson(body.lesson, request)
     return {"text": live.in_english_letters(body.words[:1000])}
 
 
 @app.post("/api/live/heard")
-def live_heard(body: LiveWords):
+def live_heard(body: LiveWords, request: Request = None):
     """One turn of the learner. The conversation goes on while this is being judged."""
-    lesson, _ = _lesson(body.lesson)
+    lesson, _ = _lesson(body.lesson, request)
     words = _clean(body.words, 1)[:1000]
     spoken = lesson.setdefault("spoken", {})
     code = live.language_of(words)
@@ -576,9 +613,9 @@ def live_heard(body: LiveWords):
 
 
 @app.post("/api/live/end")
-def live_end(body: LiveWords):
+def live_end(body: LiveWords, request: Request = None):
     """After the call: which ideas the creature gave away, and a new situation without its help."""
-    lesson, topic = _lesson(body.lesson)
+    lesson, topic = _lesson(body.lesson, request)
     lesson["live"] = "ended"
     if all(r["verdict"] == "missing" for r in lesson["now"]):
         return {**_progress(lesson, None), "line": None, "situation": None}
@@ -609,18 +646,18 @@ def situation(body: Scenario):
 
 
 @app.post("/api/finish")
-def finish(body: LessonId):
+def finish(body: LessonId, request: Request = None):
     """The learner stops here. They get the briefing without the new situation."""
-    lesson, topic = _lesson(body.lesson)
+    lesson, topic = _lesson(body.lesson, request)
     facts = engine.revision(lesson["topic"])
     return {"results": [], "line": None, "revision": {p["id"]: facts[p["id"]] for p in topic["points"]},
             **_summary(lesson)}
 
 
 @app.post("/api/retry")
-def retry(body: LessonId):
+def retry(body: LessonId, request: Request = None):
     """Fix my wobbles: keep what already came across, and ask about the rest again."""
-    old, topic = _lesson(body.lesson)
+    old, topic = _lesson(body.lesson, request)
     lesson = rounds.start(old["topic"], old["creature"], old["now"], old["language"])
     lesson["helped"] = _helped(old) or []
     gap, question = _next_question(lesson, topic)
@@ -644,9 +681,9 @@ def _summary(lesson: dict) -> dict:
 
 
 @app.post("/api/apply")
-def apply(body: Answer):
+def apply(body: Answer, request: Request = None):
     """Step 3: the new situation. Now the learner may see the facts."""
-    lesson, _ = _lesson(body.lesson)
+    lesson, _ = _lesson(body.lesson, request)
     words = _clean(body.words, 3)
     assessment = engine.assess_scenario(lesson["topic"], words)
     results = assessment["results"]
@@ -657,10 +694,11 @@ def apply(body: Answer):
 
 
 @app.get("/api/voice/{voice_id}")
-def voice(voice_id: str):
+def voice(voice_id: str, request: Request = None):
     audio = creatures.voice(voice_id)
     if audio is None:
         raise HTTPException(404, "That line is gone. Teach again to hear a new one.")
+    _check_owner(request, creatures.owner_of(voice_id))
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
@@ -682,7 +720,10 @@ def behavioral_start(body: BehavioralStart):
 
 
 @app.post("/api/behavioral/answer")
-def behavioral_answer(body: BehavioralAnswer):
+def behavioral_answer(body: BehavioralAnswer, request: Request = None):
+    sess = behavioral.find(body.session_id)
+    if sess:
+        _check_owner(request, sess.get("sid"))
     words = _clean(body.words, 3)
     res = behavioral.assess_answer(body.session_id, words)
     if res is None:
@@ -751,7 +792,10 @@ def pdf_progress(task_id: str, request: Request):
 
 
 @app.post("/api/pdf/start")
-def pdf_start(body: PdfTopicStart):
+def pdf_start(body: PdfTopicStart, request: Request = None):
+    doc = pdf_prep.find_doc(body.doc_id)
+    if doc is not None:
+        _check_owner(request, doc.get("sid"))
     try:
         return pdf_prep.start_topic(body.doc_id, body.topic_id, body.language, body.question_id)
     except KeyError as err:
@@ -772,7 +816,10 @@ def learn_shuffle(body: LearnShuffle):
 
 
 @app.post("/api/learn/respond")
-def learn_respond(body: LearnRespond):
+def learn_respond(body: LearnRespond, request: Request = None):
+    sess = learn.find(body.session_id)
+    if sess:
+        _check_owner(request, sess.get("sid"))
     words = body.words.strip()
     if not body.action:
         words = _clean(words, 1)
@@ -785,7 +832,11 @@ def learn_respond(body: LearnRespond):
 # ---- Interview in 15 minutes? (Quick Prep) & My Wobbles Revisit ----
 
 @app.post("/api/quickprep/plan")
-def quickprep_plan(body: QuickPrepPlanRequest):
+def quickprep_plan(body: QuickPrepPlanRequest, request: Request = None):
+    if body.doc_id:
+        doc = pdf_prep.find_doc(body.doc_id)
+        if doc is not None:
+            _check_owner(request, doc.get("sid"))
     try:
         return quickprep.create_plan(
             minutes=body.minutes,
@@ -801,7 +852,10 @@ def quickprep_plan(body: QuickPrepPlanRequest):
 
 
 @app.post("/api/quickprep/assess")
-def quickprep_assess(body: QuickPrepAssessRequest):
+def quickprep_assess(body: QuickPrepAssessRequest, request: Request = None):
+    sess = quickprep.find(body.session_id)
+    if sess:
+        _check_owner(request, sess.get("sid"))
     words = _clean(body.words, 2)
     res = quickprep.assess_item(body.session_id, body.item_id, words)
     if res is None:
@@ -826,7 +880,11 @@ def wobbles_revisit(body: WobbleRevisitRequest):
 # ---- 5-Minute Interview Rehearsal ----
 
 @app.post("/api/rehearsal/start")
-def rehearsal_start(body: RehearsalStartRequest):
+def rehearsal_start(body: RehearsalStartRequest, request: Request = None):
+    if body.doc_id:
+        doc = pdf_prep.find_doc(body.doc_id)
+        if doc is not None:
+            _check_owner(request, doc.get("sid"))
     try:
         return rehearsal.start_rehearsal(
             source_kind=body.source_kind,
@@ -844,7 +902,10 @@ def rehearsal_start(body: RehearsalStartRequest):
 
 
 @app.post("/api/rehearsal/answer")
-def rehearsal_answer(body: RehearsalAnswerRequest):
+def rehearsal_answer(body: RehearsalAnswerRequest, request: Request = None):
+    sess = rehearsal.find(body.session_id)
+    if sess:
+        _check_owner(request, sess.get("sid"))
     words = _clean(body.words, 2)
     res = rehearsal.answer_step(body.session_id, body.item_id, words)
     if res is None:
@@ -853,7 +914,10 @@ def rehearsal_answer(body: RehearsalAnswerRequest):
 
 
 @app.post("/api/rehearsal/finish")
-def rehearsal_finish(body: RehearsalFinishRequest):
+def rehearsal_finish(body: RehearsalFinishRequest, request: Request = None):
+    sess = rehearsal.find(body.session_id)
+    if sess:
+        _check_owner(request, sess.get("sid"))
     res = rehearsal.finish_rehearsal(body.session_id)
     if res is None:
         raise HTTPException(404, "That rehearsal session expired. Start a fresh 5-minute rehearsal.")

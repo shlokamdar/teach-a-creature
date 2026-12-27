@@ -21,10 +21,11 @@ _calls = {"day": 0, "count": 0}
 _live = {"day": 0, "count": 0}
 _doc_ai = {"day": 0, "count": 0}
 _prism = {"day": 0, "count": 0}
-_session_calls = defaultdict(int)
-_session_live = defaultdict(int)
-_session_doc_ai = defaultdict(int)
-_session_prism = defaultdict(int)
+_session_calls = {}
+_session_live = {}
+_session_doc_ai = {}
+_session_prism = {}
+_initialized_dbs = set()
 _lock = threading.Lock()
 
 
@@ -34,11 +35,16 @@ def _db_conn():
         return None
     try:
         conn = sqlite3.connect(path, timeout=5, isolation_level=None)
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS quotas ("
-            "scope TEXT NOT NULL, key TEXT NOT NULL, day INTEGER NOT NULL, count INTEGER NOT NULL, "
-            "PRIMARY KEY (scope, key))"
-        )
+        if path not in _initialized_dbs:
+            with _lock:
+                if path not in _initialized_dbs:
+                    conn.execute("PRAGMA journal_mode=WAL")
+                    conn.execute(
+                        "CREATE TABLE IF NOT EXISTS quotas ("
+                        "scope TEXT NOT NULL, key TEXT NOT NULL, day INTEGER NOT NULL, count INTEGER NOT NULL, "
+                        "PRIMARY KEY (scope, key))"
+                    )
+                    _initialized_dbs.add(path)
         return conn
     except sqlite3.Error:
         return None
@@ -82,18 +88,40 @@ def _db_get(scope: str, key: str, day: int) -> int | None:
         conn.close()
 
 
+def _mem_daily_inc(bucket: dict, day: int, limit: int) -> bool:
+    with _lock:
+        if bucket["day"] != day:
+            bucket.update(day=day, count=0)
+        bucket["count"] += 1
+        return bucket["count"] <= limit
+
+
+def _mem_session_inc(store: dict, sid: str, day: int, limit: int) -> bool:
+    with _lock:
+        prev_day, prev_count = store.get(sid, (day, 0))
+        count = (prev_count if prev_day == day else 0) + 1
+        if count > limit:
+            store[sid] = (day, prev_count if prev_day == day else 0)
+            return False
+        store[sid] = (day, count)
+        if len(store) > 2000:
+            store.pop(next(iter(store)))
+        return True
+
+
 def visitor_allowed(address: str, now: float = None) -> bool:
     now = time.time() if now is None else now
-    visits = _visits[address]
-    while visits and visits[0] < now - WINDOW:
-        visits.popleft()
-    if len(visits) >= PER_VISITOR:
-        return False
-    visits.append(now)
-    if len(_visits) > 2000:
-        for old in [a for a, v in _visits.items() if not v or v[-1] < now - WINDOW]:
-            del _visits[old]
-    return True
+    with _lock:
+        visits = _visits[address]
+        while visits and visits[0] < now - WINDOW:
+            visits.popleft()
+        if len(visits) >= PER_VISITOR:
+            return False
+        visits.append(now)
+        if len(_visits) > 2000:
+            for old in [a for a, v in _visits.items() if not v or v[-1] < now - WINDOW]:
+                del _visits[old]
+        return True
 
 
 def call_allowed(now: float = None) -> bool:
@@ -105,10 +133,7 @@ def call_allowed(now: float = None) -> bool:
     ok, _ = _db_increment("daily", "calls", day, most)
     if ok is not None:
         return ok
-    if _calls["day"] != day:
-        _calls.update(day=day, count=0)
-    _calls["count"] += 1
-    return _calls["count"] <= most
+    return _mem_daily_inc(_calls, day, most)
 
 
 def live_call_allowed(now: float = None) -> bool:
@@ -120,10 +145,7 @@ def live_call_allowed(now: float = None) -> bool:
     ok, _ = _db_increment("daily", "live", day, most)
     if ok is not None:
         return ok
-    if _live["day"] != day:
-        _live.update(day=day, count=0)
-    _live["count"] += 1
-    return _live["count"] <= most
+    return _mem_daily_inc(_live, day, most)
 
 
 def session_call_limit() -> int:
@@ -156,10 +178,7 @@ def doc_ai_allowed(now: float = None) -> bool:
     ok, _ = _db_increment("daily", "doc_ai", day, most)
     if ok is not None:
         return ok
-    if _doc_ai["day"] != day:
-        _doc_ai.update(day=day, count=0)
-    _doc_ai["count"] += 1
-    return _doc_ai["count"] <= most
+    return _mem_daily_inc(_doc_ai, day, most)
 
 
 def session_doc_ai_allowed(sid: str, now: float = None) -> bool:
@@ -170,12 +189,7 @@ def session_doc_ai_allowed(sid: str, now: float = None) -> bool:
     ok, _ = _db_increment("session_doc_ai", sid, day, most)
     if ok is not None:
         return ok
-    if _session_doc_ai[sid] >= most:
-        return False
-    _session_doc_ai[sid] += 1
-    if len(_session_doc_ai) > 2000:
-        _session_doc_ai.pop(next(iter(_session_doc_ai)))
-    return True
+    return _mem_session_inc(_session_doc_ai, sid, day, most)
 
 
 def session_prism_limit() -> int:
@@ -194,10 +208,7 @@ def prism_allowed(now: float = None) -> bool:
     ok, _ = _db_increment("daily", "prism", day, most)
     if ok is not None:
         return ok
-    if _prism["day"] != day:
-        _prism.update(day=day, count=0)
-    _prism["count"] += 1
-    return _prism["count"] <= most
+    return _mem_daily_inc(_prism, day, most)
 
 
 def session_prism_allowed(sid: str, now: float = None) -> bool:
@@ -208,12 +219,7 @@ def session_prism_allowed(sid: str, now: float = None) -> bool:
     ok, _ = _db_increment("session_prism", sid, day, most)
     if ok is not None:
         return ok
-    if _session_prism[sid] >= most:
-        return False
-    _session_prism[sid] += 1
-    if len(_session_prism) > 2000:
-        _session_prism.pop(next(iter(_session_prism)))
-    return True
+    return _mem_session_inc(_session_prism, sid, day, most)
 
 
 def session_call_allowed(sid: str, now: float = None) -> bool:
@@ -224,12 +230,7 @@ def session_call_allowed(sid: str, now: float = None) -> bool:
     ok, _ = _db_increment("session_calls", sid, day, most)
     if ok is not None:
         return ok
-    if _session_calls[sid] >= most:
-        return False
-    _session_calls[sid] += 1
-    if len(_session_calls) > 2000:
-        _session_calls.pop(next(iter(_session_calls)))
-    return True
+    return _mem_session_inc(_session_calls, sid, day, most)
 
 
 def session_live_allowed(sid: str, now: float = None) -> bool:
@@ -240,10 +241,7 @@ def session_live_allowed(sid: str, now: float = None) -> bool:
     ok, _ = _db_increment("session_live", sid, day, most)
     if ok is not None:
         return ok
-    if _session_live[sid] >= most:
-        return False
-    _session_live[sid] += 1
-    return True
+    return _mem_session_inc(_session_live, sid, day, most)
 
 
 def session_usage(sid: str, now: float = None) -> dict:
@@ -253,5 +251,7 @@ def session_usage(sid: str, now: float = None) -> dict:
     day = int((time.time() if now is None else now) // 86400)
     used = _db_get("session_calls", sid, day)
     if used is None:
-        used = _session_calls.get(sid, 0)
+        with _lock:
+            prev_day, prev_count = _session_calls.get(sid, (day, 0))
+            used = prev_count if prev_day == day else 0
     return {"calls": used, "limit": limit, "remaining": max(0, limit - used)}

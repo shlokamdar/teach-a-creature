@@ -6,11 +6,14 @@ Extracted text is wrapped inside <document> tags and explicitly treated as untru
 import io
 import re
 import secrets
+import threading
 from collections import OrderedDict
 
 from pypdf import PdfReader
 
 from app import behavioral, lessons, sarvam
+
+_PDF_SEMAPHORE = threading.BoundedSemaphore(3)
 
 MAX_PDF_BYTES = 5_000_000
 MAX_PDF_PAGES = 25
@@ -152,7 +155,8 @@ def _extract_with_doc_ai(raw_bytes: bytes, clean_name: str, on_progress=None) ->
         on_progress("validated", f"Validated {clean_name} ({pages} page{'s' if pages != 1 else ''}) in memory.")
 
     try:
-        parsed = sarvam.parse_pdf(raw_bytes, filename=clean_name, language="en-IN", on_progress=on_progress)
+        with _PDF_SEMAPHORE:
+            parsed = sarvam.parse_pdf(raw_bytes, filename=clean_name, language="en-IN", on_progress=on_progress)
         return {
             "text": parsed["text"][:MAX_PDF_CHARS],
             "pages": max(pages, int(parsed.get("pages") or pages)),
@@ -267,6 +271,7 @@ def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=
     doc_id = secrets.token_urlsafe(12)
     _DOCS[doc_id] = {
         "id": doc_id,
+        "sid": sarvam.current_session_id(),
         "filename": clean_name,
         "pages": pages,
         "parser": doc_data["parser"],
@@ -277,7 +282,7 @@ def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=
         "topics": {t["id"]: t for t in topics},
         "questions": {q["id"]: q for q in questions},
     }
-    while len(_DOCS) > 100:
+    while len(_DOCS) > 25:
         _DOCS.popitem(last=False)
 
     return {
@@ -307,9 +312,13 @@ def create_task(sid: str = "") -> str:
         "result": None,
         "error": "",
     }
-    while len(_TASKS) > 60:
+    while len(_TASKS) > 20:
         _TASKS.popitem(last=False)
     return task_id
+
+
+def find_doc(doc_id: str):
+    return _DOCS.get(doc_id)
 
 
 def update_task(task_id: str, *, status: str = None, stage: str = None,

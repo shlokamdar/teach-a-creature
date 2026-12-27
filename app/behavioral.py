@@ -104,6 +104,7 @@ def start_session(question_id: str = "", custom_question: str = "", category: st
     line = creatures.line_for(q["question"], lang)
     session = {
         "id": secrets.token_urlsafe(9),
+        "sid": sarvam.current_session_id(),
         "question": q,
         "role_context": role_context.strip()[:2500],
         "language": code,  # "" means auto-detect from user's words
@@ -111,7 +112,7 @@ def start_session(question_id: str = "", custom_question: str = "", category: st
         "star": {part: {"verdict": "missing", "evidence": None} for part in STAR_PARTS},
     }
     _sessions[session["id"]] = session
-    while len(_sessions) > 500:
+    while len(_sessions) > 120:
         _sessions.popitem(last=False)
 
     return {

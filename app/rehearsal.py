@@ -169,6 +169,7 @@ def start_rehearsal(source_kind: str = "topic", topic_id: str = "", custom_topic
     sid = secrets.token_urlsafe(9)
     session = {
         "id": sid,
+        "sid": sarvam.current_session_id(),
         "title": title,
         "summary": str(raw.get("summary") or "").strip() or "Focused 5-minute adaptive rehearsal with one application scenario.",
         "language": (code or "").strip(),
@@ -176,10 +177,14 @@ def start_rehearsal(source_kind: str = "topic", topic_id: str = "", custom_topic
         "order": [item["id"] for item in items],
     }
     _sessions[sid] = session
-    while len(_sessions) > 300:
+    while len(_sessions) > 120:
         _sessions.popitem(last=False)
 
     return _public_session(session)
+
+
+def find(session_id: str):
+    return _sessions.get(session_id)
 
 
 def _public_item(item: dict) -> dict:

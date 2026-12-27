@@ -45,12 +45,16 @@ _session_id = ContextVar("session_id", default="")
 
 @contextmanager
 def for_session(sid: str):
-    """Bind the unlocked session id so per-session Sarvam call quotas are enforced."""
+    """Bind the unlocked session id so per-session Sarvam call quotas and ownership are enforced."""
     token = _session_id.set(sid or "")
     try:
         yield
     finally:
         _session_id.reset(token)
+
+
+def current_session_id() -> str:
+    return _session_id.get() or ""
 
 
 @contextmanager
@@ -326,6 +330,8 @@ def _format_doc_ai_pages(results) -> tuple[str, int, list[dict], bool, list[str]
 def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str = "en-IN",
               on_progress=None, timeout_seconds: int = 75) -> dict:
     """Parse a digital or scanned PDF via Sarvam Document AI Parse without storing or exposing download URLs."""
+    # Check client/API key before burning Document AI quota slots.
+    api_client = client()
     sid = _session_id.get()
     if sid and not limits.session_doc_ai_allowed(sid):
         raise SarvamError("Your session Document AI limit is reached. Try again in a new session or use a text PDF.")
@@ -335,7 +341,7 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
     if on_progress:
         on_progress("doc_ai_submit", "Sending PDF to Sarvam Document AI...")
 
-    started = _with_retry(lambda: client().doc_ai.parse(
+    started = _with_retry(lambda: api_client.doc_ai.parse(
         file=[(filename, raw_bytes, "application/pdf")],
         language=language or "en-IN",
         output_format="md",
@@ -343,6 +349,7 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
         digital_text=True,
         text_layout=False,
         auto_orient=True,
+        request_options={"timeout_in_seconds": 25, "max_retries": 0},
     ))
     job_id = getattr(started, "job_id", "") or ""
     if not job_id:
@@ -350,7 +357,7 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
 
     deadline = time.monotonic() + max(15, timeout_seconds)
     status = (getattr(started, "status", "") or "pending").lower()
-    interval = 0.8
+    interval = 1.0
     last_err = None
 
     while status not in DOC_AI_TERMINAL:
@@ -359,9 +366,9 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
         if on_progress:
             on_progress("doc_ai_parse", f"Sarvam Document AI is reading pages & layout ({status})...")
         time.sleep(interval)
-        interval = min(2.0, interval + 0.3)
+        interval = min(2.5, interval + 0.4)
         try:
-            st = client().doc_ai.get_status(job_id)
+            st = api_client.doc_ai.get_status(job_id, request_options={"timeout_in_seconds": 10, "max_retries": 0})
             status = (getattr(st, "status", "") or "running").lower()
             last_err = getattr(st, "error", None)
         except ApiError as err:
@@ -380,7 +387,10 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
     if on_progress:
         on_progress("doc_ai_fetch", "Collecting parsed pages and headings...")
 
-    results = _with_retry(lambda: client().doc_ai.get_results(job_id, format="json", include="details"))
+    results = _with_retry(lambda: api_client.doc_ai.get_results(
+        job_id, format="json", include="details",
+        request_options={"timeout_in_seconds": 20, "max_retries": 0},
+    ))
     text, pages, page_list, partial, warnings = _format_doc_ai_pages(results)
     if status == "partially_completed":
         partial = True

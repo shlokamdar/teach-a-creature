@@ -158,6 +158,7 @@ def shuffle_concept(category: str = "any", difficulty: str = "beginner",
     session_id = secrets.token_urlsafe(9)
     session = {
         "id": session_id,
+        "sid": sarvam.current_session_id(),
         "concept_id": seed["id"] if seed else "ai-" + secrets.token_urlsafe(6),
         "category": seed["category"] if seed else (category or "any"),
         "difficulty": diff,
@@ -168,7 +169,7 @@ def shuffle_concept(category: str = "any", difficulty: str = "beginner",
         "history": [{"role": "wobble", "text": concept["spoken_lesson"]}],
     }
     _sessions[session_id] = session
-    while len(_sessions) > 500:
+    while len(_sessions) > 120:
         _sessions.popitem(last=False)
 
     spoken = creatures.line_for(concept["spoken_lesson"], lang)

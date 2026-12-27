@@ -194,6 +194,7 @@ def create_plan(minutes: int = 15, topic_id: str = "", custom_topic: str = "",
     session_id = secrets.token_urlsafe(9)
     session = {
         "id": session_id,
+        "sid": sarvam.current_session_id(),
         "title": str(raw.get("title") or target_label).strip()[:80],
         "minutes": mins,
         "language": code,
@@ -203,10 +204,14 @@ def create_plan(minutes: int = 15, topic_id: str = "", custom_topic: str = "",
         "three_to_remember": remember,
     }
     _sessions[session_id] = session
-    while len(_sessions) > 400:
+    while len(_sessions) > 120:
         _sessions.popitem(last=False)
 
     return _public_session(session)
+
+
+def find(session_id: str):
+    return _sessions.get(session_id)
 
 
 def _public_session(session: dict) -> dict:

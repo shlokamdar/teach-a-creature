@@ -5,6 +5,8 @@ Lessons live in memory only. Nothing about the learner is saved, and a restart f
 import secrets
 from collections import OrderedDict
 
+from app import sarvam
+
 MOST_QUESTIONS = 6
 FOLLOW_UPS = 1  # an interviewer asks one natural follow-up, then moves on
 ASK_EACH = 2  # an idea gets a second question only after every other gap had its first
@@ -15,9 +17,10 @@ _rounds = OrderedDict()
 def start(topic_id: str, creature: str, results: list, language: str) -> dict:
     lesson = {"id": secrets.token_urlsafe(9), "topic": topic_id, "creature": creature,
               "first": results, "now": results, "asked": [], "question": "", "language": language,
-              "mode": "warmup", "hints": {}, "helped": [], "evidence_checked": False}
+              "mode": "warmup", "hints": {}, "helped": [], "evidence_checked": False,
+              "sid": sarvam.current_session_id()}
     _rounds[lesson["id"]] = lesson
-    while len(_rounds) > 500:
+    while len(_rounds) > 150:
         _rounds.popitem(last=False)
     return lesson
 

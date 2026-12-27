@@ -10,6 +10,7 @@ import hmac
 import json
 import os
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 
@@ -20,6 +21,7 @@ MAX_ATTEMPTS = 5
 
 _FALLBACK_SECRET = secrets.token_bytes(32)
 _failures = defaultdict(deque)
+_lock = threading.Lock()
 
 
 def hash_code(code: str) -> str:
@@ -60,25 +62,28 @@ def is_required() -> bool:
 
 def attempt_allowed(address: str, now: float = None) -> bool:
     now = time.time() if now is None else now
-    q = _failures[address]
-    while q and q[0] < now - ATTEMPT_WINDOW:
-        q.popleft()
-    return len(q) < MAX_ATTEMPTS
+    with _lock:
+        q = _failures[address]
+        while q and q[0] < now - ATTEMPT_WINDOW:
+            q.popleft()
+        return len(q) < MAX_ATTEMPTS
 
 
 def record_failure(address: str, now: float = None) -> None:
     now = time.time() if now is None else now
-    q = _failures[address]
-    while q and q[0] < now - ATTEMPT_WINDOW:
-        q.popleft()
-    q.append(now)
-    if len(_failures) > 2000:
-        for old in [a for a, v in _failures.items() if not v or v[-1] < now - ATTEMPT_WINDOW]:
-            del _failures[old]
+    with _lock:
+        q = _failures[address]
+        while q and q[0] < now - ATTEMPT_WINDOW:
+            q.popleft()
+        q.append(now)
+        if len(_failures) > 2000:
+            for old in [a for a, v in _failures.items() if not v or v[-1] < now - ATTEMPT_WINDOW]:
+                del _failures[old]
 
 
 def clear_failures(address: str) -> None:
-    _failures.pop(address, None)
+    with _lock:
+        _failures.pop(address, None)
 
 
 def verify_code(code: str) -> str | None:

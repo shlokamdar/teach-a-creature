@@ -279,10 +279,22 @@ _lines = OrderedDict()
 
 def remember(creature_id: str, own: str, code: str, english: str = "") -> str:
     voice_id = secrets.token_urlsafe(9)
-    _lines[voice_id] = {"creature": creature_id, "own": own, "english": english, "language": code, "audio": None}
-    while len(_lines) > 500:
+    _lines[voice_id] = {
+        "creature": creature_id,
+        "own": own,
+        "english": english,
+        "language": code,
+        "audio": None,
+        "sid": sarvam.current_session_id(),
+    }
+    while len(_lines) > 150:
         _lines.popitem(last=False)
     return voice_id
+
+
+def owner_of(voice_id: str) -> str | None:
+    line = _lines.get(voice_id)
+    return line.get("sid", "") if line else None
 
 
 def for_voice(text: str, code: str) -> str:
