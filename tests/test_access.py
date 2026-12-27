@@ -6,11 +6,12 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app import access, limits, main, sarvam
+from app import access, behavioral, creatures, engine, learn, limits, main, pdf_prep, quickprep, rehearsal, rounds, sarvam
 
 SECRET_CODE = "hack-sarvam-2026"
 SECRET_HASH = access.hash_code(SECRET_CODE)
@@ -149,6 +150,115 @@ class AccessProtectionTests(unittest.TestCase):
                 with sarvam.for_session("sid-1"), self.assertRaises(sarvam.SarvamError):
                     sarvam._with_retry(lambda: "should-not-run")
                 cli.assert_not_called()
+
+    def test_healthz_is_public_and_skips_db_and_sarvam(self):
+        with self.env(), patch("app.sarvam.client") as cli, patch("app.limits.session_usage") as usage:
+            r = self.web.get("/healthz")
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json(), {"ok": True})
+            cli.assert_not_called()
+            usage.assert_not_called()
+
+    def test_xff_spoofing_cannot_bypass_unlock_lockout(self):
+        with self.env():
+            for i in range(access.MAX_ATTEMPTS):
+                r = self.web.post(
+                    "/api/access/unlock",
+                    json={"code": "wrong"},
+                    headers={"X-Forwarded-For": f"203.0.113.{10 + i}"},
+                )
+                self.assertEqual(r.status_code, 401)
+            blocked = self.web.post(
+                "/api/access/unlock",
+                json={"code": SECRET_CODE},
+                headers={"X-Forwarded-For": "198.51.100.77"},
+            )
+            self.assertEqual(blocked.status_code, 429)
+
+        # Behind a private reverse proxy hop, take rightmost non-private IP, not leftmost spoofed one.
+        proxied_req = SimpleNamespace(
+            client=SimpleNamespace(host="10.0.0.5"),
+            headers={"x-forwarded-for": "1.1.1.1, 93.184.216.34, 10.0.0.9"},
+        )
+        self.assertEqual(main._client_ip(proxied_req), "93.184.216.34")
+
+    def test_session_ownership_prevents_cross_session_hijack(self):
+        with self.env(), patch("app.creatures.line_for", side_effect=lambda text, lang="en": {"text": text, "english": text, "language": lang, "voice": "v-test-1"}):
+            c1 = TestClient(main.app)
+            c2 = TestClient(main.app)
+            self.assertEqual(c1.post("/api/access/unlock", json={"code": SECRET_CODE}).status_code, 200)
+            self.assertEqual(c2.post("/api/access/unlock", json={"code": SECRET_CODE}).status_code, 200)
+            sid1 = access.verify_token(c1.cookies[access.COOKIE_NAME])["sid"]
+
+            with sarvam.for_session(sid1):
+                first_topic = engine.public_topics()[0]["id"]
+                lesson = rounds.start(first_topic, "wobble", [{"id": "p1", "label": "Rules", "verdict": "missing", "evidence": None}], "en")
+                lesson["asked"].append("p1")
+                lesson["question"] = "Why?"
+                beh_sess = behavioral.start_session(question_id="conflict-disagree")
+                with patch("app.sarvam.chat_json", return_value={"title": "Idempotency", "category_label": "Tech", "hook": "h", "explanation": "e", "analogy": "a", "example": "ex", "key_takeaway": "k", "spoken_lesson": "s", "application_question": "q"}):
+                    lrn_sess = learn.shuffle_concept(category="tech", difficulty="beginner")
+                voice_id = creatures.remember("wobble", "Quick line for testing.", "en")
+                with patch("app.pdf_prep._extract_with_doc_ai", return_value={"text": "[Page 1]\nVPC guide", "pages": 1, "parser": "test", "partial": False, "warnings": []}), \
+                        patch("app.sarvam.chat_json", return_value={"valid": True, "count": 1, "q_count": 0, "role_summary": "Backend", "t1": {"title": "VPC", "kind": "technical", "priority": "high", "summary": "Net", "source_page": "Page 1", "source_heading": "Net", "question_prompt": "Explain VPC", "excerpt": "VPC text"}}):
+                    pdf_doc = pdf_prep.ingest_pdf(b"%PDF-1.4\n%%EOF", "guide.pdf")
+                task_id = pdf_prep.create_task(sid1)
+
+                qp_plan = {
+                    "title": "Quick", "plan_summary": "Focus", "c1": {"concept": "CIDR", "priority": "high", "misconception_watch": "mask", "question": "Explain CIDR?", "key_fact": "blocks"},
+                    "c2": {"concept": "NAT", "priority": "high", "misconception_watch": "public", "question": "Explain NAT?", "key_fact": "gateway"},
+                    "scenario_question": "Debug route?", "scenario_fact": "route", "remember_1": "r1", "remember_2": "r2", "remember_3": "r3",
+                }
+                with patch("app.sarvam.chat_json", return_value=qp_plan):
+                    qp_sess = quickprep.create_plan(minutes=5, custom_topic="Firewalls")
+
+                rh_plan = {
+                    "summary": "Brief",
+                    "q1": {"concept": "C1", "question": "Q1?", "expected_fact": "F1", "misconception_watch": "W1", "source_note": ""},
+                    "q2": {"concept": "C2", "question": "Q2?", "expected_fact": "F2", "misconception_watch": "W2", "source_note": ""},
+                    "q3": {"concept": "C3", "question": "Q3?", "expected_fact": "F3", "misconception_watch": "W3", "source_note": ""},
+                    "scenario": {"concept": "S1", "question": "SQ?", "expected_fact": "SF", "misconception_watch": "SW", "source_note": ""},
+                }
+                with patch("app.sarvam.chat_json", return_value=rh_plan):
+                    rh_sess = rehearsal.start_rehearsal(source_kind="topic", custom_topic="Firewalls")
+
+            # Another unlocked session (c2) is blocked from hijacking c1's resources.
+            self.assertEqual(c2.post("/api/answer", json={"lesson": lesson["id"], "words": "Security group allows traffic cleanly."}).status_code, 403)
+            self.assertEqual(c2.post("/api/behavioral/answer", json={"session_id": beh_sess["session_id"], "words": "Situation task action result here."}).status_code, 403)
+            self.assertEqual(c2.post("/api/learn/respond", json={"session_id": lrn_sess["session_id"], "action": "got_it"}).status_code, 403)
+            self.assertEqual(c2.post("/api/quickprep/assess", json={"session_id": qp_sess["session_id"], "item_id": "qp-1", "words": "CIDR allocates IP ranges."}).status_code, 403)
+            self.assertEqual(c2.post("/api/rehearsal/answer", json={"session_id": rh_sess["session_id"], "item_id": "q1", "words": "Traffic flows via stateful rules."}).status_code, 403)
+            self.assertEqual(c2.post("/api/rehearsal/finish", json={"session_id": rh_sess["session_id"]}).status_code, 403)
+            self.assertEqual(c2.post("/api/pdf/start", json={"doc_id": pdf_doc["doc_id"], "topic_id": "t1"}).status_code, 403)
+            self.assertEqual(c2.get(f"/api/pdf/progress/{task_id}").status_code, 404)
+            with patch("app.creatures.voice", return_value=b"fake-mp3"):
+                self.assertEqual(c2.get(f"/api/voice/{voice_id}").status_code, 403)
+                self.assertEqual(c1.get(f"/api/voice/{voice_id}").status_code, 200)
+
+    def test_memory_fallback_session_quotas_reset_each_utc_day(self):
+        day1 = 1_800_000_000.0
+        day2 = day1 + 86400.0
+        with self.env(QUOTA_DB_PATH="", SESSION_CALL_LIMIT="2", DAILY_CALLS="10"):
+            limits._session_calls.clear()
+            self.assertTrue(limits.session_call_allowed("sid-daily", now=day1))
+            self.assertTrue(limits.session_call_allowed("sid-daily", now=day1))
+            self.assertFalse(limits.session_call_allowed("sid-daily", now=day1))
+            self.assertEqual(limits.session_usage("sid-daily", now=day1)["remaining"], 0)
+            # Next UTC day rolls over cleanly even in memory fallback mode.
+            self.assertEqual(limits.session_usage("sid-daily", now=day2)["calls"], 0)
+            self.assertTrue(limits.session_call_allowed("sid-daily", now=day2))
+
+    def test_parse_pdf_no_api_key_skips_quota_and_page_limit_rejects_oversize(self):
+        with self.env(QUOTA_DB_PATH="", SARVAM_API_KEY="", DAILY_DOC_AI="10"):
+            before = limits._doc_ai["count"]
+            with self.assertRaises(sarvam.SarvamError):
+                sarvam.parse_pdf(b"%PDF-1.4\n%%EOF")
+            self.assertEqual(limits._doc_ai["count"], before)
+
+        fake_reader = SimpleNamespace(is_encrypted=False, pages=[object()] * (pdf_prep.MAX_PDF_PAGES + 1))
+        with patch("app.pdf_prep.PdfReader", return_value=fake_reader):
+            with self.assertRaises(ValueError):
+                pdf_prep.inspect_pdf(b"%PDF-1.4\n%%EOF")
 
 
 if __name__ == "__main__":
