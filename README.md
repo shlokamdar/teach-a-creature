@@ -190,8 +190,28 @@ them. All answers and verdicts are in `tests/`.
 
 ## Privacy
 
-Your voice and words go to Sarvam to be understood. This app does not store them. The API keys stay on
-the server and never reach the browser.
+- **Server-side processing**: Spoken answers, transcripts, and uploaded PDFs (max 5 MB, 25 pages) are handled strictly in memory and never written to disk or exposed publicly. Locking or clearing your session (`POST /api/access/lock` or `POST /api/session/clear`) immediately purges that session's server-side in-memory lessons, voice buffers, and PDF documents.
+- **Browser storage**: **My Wobbles** notes and **Learn** concept progress are stored locally in your browser's `localStorage` and can be cleared anytime in the UI.
+- **Sarvam AI third-party processing**: Unlocked sessions send audio, answers, and PDF contents to Sarvam AI APIs to generate responses. Wobble cannot verify or guarantee deletion within Sarvam AI's own systems—avoid uploading sensitive personal or confidential company documents.
+- **Credentials**: `SARVAM_API_KEY`, `ACCESS_CODE_HASHES`, `SESSION_SECRET`, and `VOICE_API_KEY` stay strictly on the server.
+
+## Security architecture
+
+See [SECURITY.md](SECURITY.md) for the complete architecture, threat/control/test matrix, known limitations (including prompt-injection boundaries), and responsible disclosure instructions.
+
+```text
+Browser (strict CSP, no inline scripts, localStorage only)
+  │  Same-origin HTTPS + HttpOnly SameSite=Lax cookie + Origin/Sec-Fetch-Site CSRF checks
+  ▼
+Render Reverse Proxy ──▶ FastAPI (access gate, sid ownership, wrap_untrusted(), schema & quote checks)
+                              │  In-memory RAM only (purged on lock/clear); integer quotas in SQLite /tmp
+                              ▼
+                         Sarvam AI APIs (server-side keys only)
+```
+
+- **Auth & isolation**: Non-public `/api/*` endpoints require a verified signed session cookie when `REQUIRE_ACCESS_CODE=1`; stateful lessons, PDFs, tasks, and voice clips enforce per-session (`sid`) ownership.
+- **AI & PDF guardrails**: Untrusted PDFs and learner inputs are sanitized with `sarvam.wrap_untrusted()` to prevent XML tag breakouts, constrained to strict JSON schemas, and checked against verbatim learner quotes (`find_evidence`) and valid page ranges (`1..pages`), flagging ungrounded questions as `beyond_document`.
+- **HTTP hardening**: Responses set `Content-Security-Policy` (`script-src 'self'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: microphone=(self)`, `Cache-Control: no-store` on API routes, redacted upstream logs, and generic 500 error messages.
 
 ## Where things are
 
