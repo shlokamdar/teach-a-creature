@@ -2,7 +2,9 @@
 
 **Get your wobbles out before the interview — or discover something new with a curious friend.**
 
-Wobble is a friendly, hyperactive little brain with headphones in a midnight study room. Built for the **Sarvam Year-End Hackathon (Learn a New Skill track)**, Wobble helps you learn new skills, prepare for interviews, and build confidence speaking out loud in **English, Hindi, Gujarati, or the mix you really speak**.
+Wobble is a friendly, hyperactive little brain with headphones in a midnight study room. Built for the **Sarvam Year-End Hackathon (Learn a New Skill track)**, Wobble helps you learn new skills, prepare for interviews, and build confidence speaking out loud in **English and 10 Indian languages (Hindi, Gujarati, Bengali, Marathi, Tamil, Telugu, Kannada, Malayalam, Punjabi, Odia)** with natural code-switching.
+
+Live production URL: https://learnwithwobble.onrender.com/
 
 ![The welcome screen: Wobble studies at a desk by a rainy window at night](design/screens/welcome.jpg)
 
@@ -13,10 +15,11 @@ Late-night interview rehearsal at Wobble's desk, with three focused paths where 
 
 | Path | What happens |
 |---|---|
-| **Choose a topic** | Pick a curated AWS topic or enter any technical topic. Rehearse via Warm Up, Interview Room, Pressure Round, or a live Call Wobble session. Wobble listens, challenges misconceptions with real quotes from your words, and asks targeted follow-ups. |
-| **HR & behavioural (STAR)** | Curated question bank across **Introductions, Teamwork, Leadership, Conflict, Failures, Strengths, and Situational** prompts. Wobble tracks Situation, Task, Action, and Result with quote-verified evidence, shares constructive feedback, and probes gaps so you can refine your story out loud. |
-| **Prepare for a job role (PDF)** | Paste the built-in study-guide prompt with your job description into your preferred AI, export as a PDF, and upload it (in-memory only, never stored or exposed publicly). Wobble extracts prioritised topics—choose or shuffle any topic to launch a source-grounded practice session. |
-| **Interview in 15 minutes? (Quick Prep)** | Choose 5, 15, or 30 minutes and a topic, role, or PDF. Wobble generates a duration-fitted revision plan with high-value concepts, common traps, and one scenario, guides you with a calm non-penalising countdown, and ends with a concise recap + three things to remember. |
+| **Choose a topic** | Pick a curated AWS topic or enter any technical topic. Rehearse via Warm Up, Interview Room, Pressure Round, or a live Call Wobble session. Wobble listens, verifies concepts across Sarvam 105B + Sarvam Prism, challenges misconceptions with real quotes, and probes shaky parts. |
+| **HR & behavioural (STAR)** | Curated question bank across **Introductions, Teamwork, Leadership, Conflict, Failures, Strengths, and Situational** prompts. Wobble tracks Situation, Task, Action, and Result with quote-verified evidence and probes gaps out loud. |
+| **Prepare for a job role (PDF)** | Upload digital or scanned PDFs (max 5 MB, up to 25 pages) parsed strictly in memory via **Sarvam Document AI Parse** (with page-numbered local `pypdf` fallback for digital text). Shows parsing progress, prioritised topics, and interview questions marked **From document** (page + excerpt) vs **Beyond document · AI follow-up**. |
+| **Interview in 15 minutes? (Quick Prep)** | Choose 5, 15, or 30 minutes and a topic, role, or PDF for a calm duration-fitted sprint with recap and three things to remember. |
+| **5-min Interview Rehearsal** | Signature focused loop using a topic, HR bank theme/question, or uploaded PDF: 3–4 adaptive questions + 1 realistic scenario, pause/retry without penalty, Prism verification, evidence-backed strengths, gaps saved to **My Wobbles**, one improved answer, and questions worth revisiting. |
 
 ### 2. Learn Something New & My Wobbles
 - **Learn Something New** (*"No idea what to study? Let's discover something together."*) — voice-first concept discovery in Wobble's little library with category/difficulty controls, **Shuffle a concept**, short explanation + analogy + practical example, interruptions, and one application puzzle.
@@ -38,18 +41,38 @@ Late-night interview rehearsal at Wobble's desk, with three focused paths where 
 
 The pictures on this page were taken on a test server with sample answers.
 
-## How it uses Sarvam
+## How it uses Sarvam (Product Matrix)
 
-| Sarvam | What it does here |
+| Sarvam Product / Model | Role in Wobble |
 |---|---|
-| **Voice Agents** | The live call. The browser talks to Sarvam directly, so it feels like a phone call. |
-| **Sarvam 105B** | Compares your words with the checklist, and writes and checks lessons for new topics |
-| **Dictate** | Turns speech into text, and keeps mixed Hindi, Gujarati and English in English letters |
-| **Bulbul v4 Flash** | Wobble's voice in the other modes |
-| **Translate and Transliterate** | Questions in your language, and captions you can read in any script |
+| **Sarvam 105B** (`sarvam-105b`) | Lesson generation & verification, STAR/rehearsal/topic conversation, adaptive follow-ups, PDF topic/question structuring |
+| **Sarvam Prism** (`sarvam-prism`) | Second-pass typed decision & probability verifier (`correct`, `incomplete`, `contradicted`, `not_addressed`); triggers `"Evidence checked"` badge & clarifying questions when 105B/Prism disagree |
+| **Document AI Parse** (`doc_ai.parse`) | Digital & scanned PDF OCR preserving `[Page N]` markers and headings in memory (with local `pypdf` text fallback; download URLs never exposed) |
+| **Saaras v4** (`saaras:v4`) | Alternate STT engine for mixed-language technical speech (`codemix` native+English or `translit` romanised) + opt-in Dictate vs Saaras comparison |
+| **Dictate** (`dictate.transcribe`) | Fast default STT converting mixed English/Indic speech into editable English letters |
+| **Bulbul v4 Flash** (`bulbul:v4-flash`) | Spoken voice output across all 11 supported language codes using native-script input |
+| **Mayura v1 & Transliterate** | Code-mixed translation (`en-IN` <-> 10 Indian languages) preserving technical English terms, supporting both Romanised & Native script captions |
+| **Voice Agents** | Optional real-time WebSocket voice calls (`en`, `hi`, `gu` only — see language matrix below) |
 
-During a live call the agent only holds the conversation. Your own words go to the same judge as in
-the other modes, while you keep talking.
+## Language Support Matrix
+
+Centralised in [`app/language.py`](app/language.py) and exposed via `/api/content`:
+
+| Language | BCP-47 | Translate + Captions | Bulbul TTS + Saaras STT (API smoke tested) | Live Voice Agents | Native-speaker quality audit |
+|---|---|---|---|---|---|
+| English | `en-IN` | Yes | Tested (`ishita_en_social`) | Supported | Tested |
+| Hindi | `hi-IN` | Yes | Tested (`ishita_hi_social`) | Supported | Tested |
+| Gujarati | `gu-IN` | Yes | Tested (`ishita_hi_social`) | Supported | Tested |
+| Bengali | `bn-IN` | Yes | API smoke tested (`roopa_bn_conversational`) | Not enabled (use voice turns) | Needs native human review |
+| Marathi | `mr-IN` | Yes | API smoke tested (`ishita_mr_conversational`) | Not enabled (use voice turns) | Needs native human review |
+| Tamil | `ta-IN` | Yes | API smoke tested (`gokul_ta_narration`) | Not enabled (use voice turns) | Needs native human review |
+| Telugu | `te-IN` | Yes | API smoke tested (`kavitha_te_conversation`) | Not enabled (use voice turns) | Needs native human review |
+| Kannada | `kn-IN` | Yes | API smoke tested (`chaitra_kn_conversation`) | Not enabled (use voice turns) | Needs native human review |
+| Malayalam | `ml-IN` | Yes | API smoke tested (`ishita_en_social`) | Not enabled (use voice turns) | Needs native human review |
+| Punjabi | `pa-IN` | Yes | API smoke tested (`anand_pa_conversation`) | Not enabled (use voice turns) | Needs native human review |
+| Odia | `od-IN` | Yes | API smoke tested (`ishita_en_social`) | Not enabled (use voice turns) | Needs native human review |
+
+*Note: Non-Hindi/Gujarati regional languages have been verified via automated end-to-end API smoke tests (English -> Mayura code-mixed translation -> Bulbul v4 Flash MP3 -> Saaras v4 STT round-trip), not yet human native-speaker linguistic quality audits.*
 
 ## Try it without a key
 
@@ -174,8 +197,8 @@ the server and never reach the browser.
 
 | Folder | What is in it |
 |---|---|
-| `app/` | The FastAPI server: `engine.py` (verdict/quote checking), `lessons.py` (topic & PDF-grounded lessons), `behavioral.py` (STAR coaching), `pdf_prep.py` (in-memory PDF parsing & topic extraction), `learn.py` (concept shuffle & dialogue), `live.py` (Voice Agents), `sarvam.py` (Sarvam SDK wrapper). |
-| `static/` | Plain HTML, CSS, and JavaScript (`index.html`, `tokens.css`, `style.css`, `app.js`, `journeys.js`, `wobble.js`, `voice.js`, `live.js`, `briefing.js`, `icons.js`), with no build step. Pixel art is in `static/art/`. |
+| `app/` | The FastAPI server: `engine.py` (105B + Prism assessment & quote verification), `lessons.py`, `behavioral.py` (STAR coaching), `pdf_prep.py` (Document AI Parse + `pypdf` fallback), `rehearsal.py` (5-min rehearsal), `quickprep.py`, `learn.py`, `language.py` (11-language central config), `creatures.py`, `live.py`, `limits.py`, `sarvam.py`. |
+| `static/` | Plain HTML, CSS, and JavaScript (`index.html`, `tokens.css`, `style.css`, `app.js`, `journeys.js`, `quickprep.js`, `rehearsal.js`, `demo-mode.js`, `wobble.js`, `voice.js`, `live.js`, `briefing.js`, `icons.js`), with no build step. Pixel art is in `static/art/`. |
 | `content/` | Curated AWS topics, STAR behavioural bank (`behavioral.json`), Learn concept seeds (`learn_concepts.json`), questions, and multilingual Wobble lines. |
 | `voice-agent/` | The instructions for the live Voice Agent |
 | `design/` | Screenshots, and notes on how the design works |
