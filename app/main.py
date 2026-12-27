@@ -5,6 +5,7 @@ import threading
 import time
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -217,26 +218,78 @@ def _access_payload(request: Request = None) -> dict:
     }
 
 
+_CSP_HEADER = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; "
+    "font-src 'self'; "
+    "media-src 'self' blob:; "
+    "connect-src 'self' https://apps.sarvam.ai wss://apps.sarvam.ai wss://*.sarvam.ai; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "frame-ancestors 'none'; "
+    "form-action 'self'"
+)
+
+
+def _same_origin(request: Request) -> bool:
+    sec_fetch = (request.headers.get("sec-fetch-site") or "").strip().lower()
+    if sec_fetch == "cross-site":
+        return False
+    origin = (request.headers.get("origin") or "").strip()
+    if not origin:
+        return True
+    if origin.lower() == "null":
+        return False
+    expected = (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc or "")
+    expected_host = expected.split(",")[0].strip().lower()
+    return bool(expected_host) and urlparse(origin).netloc.lower() == expected_host
+
+
+def _with_security_headers(response: Response, path: str) -> Response:
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "microphone=(self), camera=(), geolocation=()")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Content-Security-Policy", _CSP_HEADER)
+    if path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 @app.middleware("http")
 async def slow_down(request: Request, call_next):
-    """Enforce visitor rate limits, access-code sessions, and per-session Sarvam quotas."""
+    """Enforce CSRF origin checks, visitor rate limits, access-code sessions, quotas, and security headers."""
     path = request.url.path
     if path.startswith("/api/"):
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") and not _same_origin(request):
+            return _with_security_headers(
+                JSONResponse(status_code=403, content={"error": "Cross-site request blocked."}),
+                path,
+            )
         is_public = path in PUBLIC_API_PATHS or path.startswith("/api/demo/")
         is_poll = path.startswith("/api/pdf/progress/")
         if not is_public and not is_poll and not limits.visitor_allowed(_client_ip(request)):
-            return JSONResponse(status_code=429, content={"error": "That was a lot of practice. Take a short break and try again."})
+            return _with_security_headers(
+                JSONResponse(status_code=429, content={"error": "That was a lot of practice. Take a short break and try again."}),
+                path,
+            )
         session = access.session_from_request(request)
         if not is_public and access.is_required() and session is None:
-            return JSONResponse(
-                status_code=401,
-                content={"error": "Enter an access code to unlock live Sarvam features, or try the free demo."},
+            return _with_security_headers(
+                JSONResponse(
+                    status_code=401,
+                    content={"error": "Enter an access code to unlock live Sarvam features, or try the free demo."},
+                ),
+                path,
             )
         request.state.access_session = session
         caption_script = request.headers.get("x-caption-script", "roman")
         with sarvam.for_session(session["sid"] if session else ""), creatures.with_caption_script(caption_script):
-            return await call_next(request)
-    return await call_next(request)
+            return _with_security_headers(await call_next(request), path)
+    return _with_security_headers(await call_next(request), path)
 
 
 @app.exception_handler(SarvamError)
@@ -252,6 +305,11 @@ def request_failed(_: Request, err: HTTPException):
 @app.exception_handler(RequestValidationError)
 def bad_request(_: Request, err: RequestValidationError):
     return JSONResponse(status_code=422, content={"error": "That is too long. Please shorten it."})
+
+
+@app.exception_handler(Exception)
+def unexpected_error(_: Request, __: Exception):
+    return JSONResponse(status_code=500, content={"error": "Something went wrong on our side. Please try again."})
 
 
 @app.get("/healthz")
@@ -308,11 +366,44 @@ def access_unlock(body: UnlockRequest, request: Request):
     return resp
 
 
+def _purge_server_session(sid: str) -> int:
+    if not sid:
+        return 0
+    return sum(
+        fn(sid)
+        for fn in (
+            rounds.purge_session,
+            creatures.purge_session,
+            behavioral.purge_session,
+            learn.purge_session,
+            quickprep.purge_session,
+            rehearsal.purge_session,
+            pdf_prep.purge_session,
+        )
+    )
+
+
 @app.post("/api/access/lock")
-def access_lock():
-    resp = JSONResponse({"unlocked": False, "access_required": access.is_required()})
-    resp.delete_cookie(access.COOKIE_NAME, path="/")
+def access_lock(request: Request):
+    session = access.session_from_request(request)
+    cleared = _purge_server_session(session["sid"] if session else "")
+    resp = JSONResponse({"unlocked": False, "access_required": access.is_required(), "cleared": cleared})
+    resp.delete_cookie(
+        access.COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=access.is_https(request),
+    )
     return resp
+
+
+@app.post("/api/session/clear")
+def session_clear(request: Request):
+    """Immediately delete all server-side in-memory lessons, PDFs, clips, and sessions for this session."""
+    session = getattr(request.state, "access_session", None)
+    cleared = _purge_server_session(session["sid"] if session else "")
+    return {"ok": True, "cleared": cleared}
 
 
 @app.get("/api/demo/audio/{clip_name}")
@@ -763,7 +854,10 @@ async def pdf_extract(request: Request):
                         filename,
                         on_progress=lambda stage, msg: pdf_prep.update_task(task_id, stage=stage, message=msg),
                     )
-                    pdf_prep.update_task(task_id, status="done", stage="done", message="Ready!", result=res)
+                    if pdf_prep.get_task(task_id, sid) is None:
+                        pdf_prep._DOCS.pop(res["doc_id"], None)
+                    else:
+                        pdf_prep.update_task(task_id, status="done", stage="done", message="Ready!", result=res)
                 except (SarvamError, ValueError) as err:
                     pdf_prep.update_task(task_id, status="error", stage="error", message=str(err), error=str(err))
                 except Exception:

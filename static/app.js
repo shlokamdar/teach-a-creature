@@ -1620,11 +1620,13 @@ $("switch-demo-btn").onclick = () => {
 
 $("lock-session-btn").onclick = async () => {
   try {
+    player.pause();
+    window.WobbleJourneys?.stopJourneyAudio?.();
     const info = await api("/api/access/lock", { method: "POST" });
     WobbleDemo.setAccessState(info, true);
     syncAccessUi(info);
     load();
-    toast("Session locked.");
+    toast("Session locked and temporary data cleared.");
   } catch (err) {
     toast(err.message);
   }

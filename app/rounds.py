@@ -68,3 +68,13 @@ def next_gap(lesson: dict):
                 if gap["verdict"] == verdict and asked.count(gap["id"]) == times:
                     return gap
     return None
+
+
+def purge_session(sid: str) -> int:
+    """Immediately delete all active lessons belonging to a session id from RAM."""
+    if not sid:
+        return 0
+    doomed = [k for k, v in _rounds.items() if v.get("sid") == sid]
+    for k in doomed:
+        _rounds.pop(k, None)
+    return len(doomed)

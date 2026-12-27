@@ -336,3 +336,13 @@ def voice(voice_id: str):
             say.append(in_language(line["english"], code, for_voice=True))
         line["audio"] = sarvam.speak(" ".join(say), code, speaker, pitch, pace)
     return line["audio"]
+
+
+def purge_session(sid: str) -> int:
+    """Delete all generated audio clips/lines owned by a session id from RAM."""
+    if not sid:
+        return 0
+    doomed = [k for k, v in _lines.items() if v.get("sid") == sid]
+    for k in doomed:
+        _lines.pop(k, None)
+    return len(doomed)
