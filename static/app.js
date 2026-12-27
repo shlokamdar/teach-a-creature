@@ -14,9 +14,12 @@ function add(parent, tag, className, text) {
 
 async function api(path, options) {
   const opts = { ...(options || {}) };
-  if (captionScript === "native") {
-    opts.headers = { ...(opts.headers || {}), "X-Caption-Script": "native" };
-  }
+  opts.headers = {
+    ...(opts.headers || {}),
+    "X-Caption-Script": captionScript,
+    "X-Gujarati-Style": gujaratiStyle,
+    "X-Display-Language": displayLanguage,
+  };
   let response;
   try {
     response = await fetch(path, opts);
@@ -93,7 +96,8 @@ const DEFAULT_LANGUAGES = [
   ["", "Any mix", true],
   ["en", "English", true],
   ["hi", "Hindi · हिन्दी", true],
-  ["gu", "Gujarati · ગુજરાતી", true],
+  ["gu", "Gujarati · ગુજરાતી (Natural)", true],
+  ["gu-mix", "Gujarati + English (Mixed)", true],
   ["bn", "Bengali · বাংলা", false],
   ["mr", "Marathi · मराठी", false],
   ["ta", "Tamil · தமிழ்", false],
@@ -117,7 +121,15 @@ let topic = null;
 let mode = "warmup";
 let minutes = 0;
 let language = "";
+let languagePref = "";
+let gujaratiStyle = "natural";
 let captionScript = "roman";
+let displayLanguage = (() => {
+  try { return localStorage.getItem("wobble_display_lang_v1") || ""; } catch { return ""; }
+})();
+let practiceCoaching = (() => {
+  try { return localStorage.getItem("wobble_practice_coaching_v1") === "1"; } catch { return false; }
+})();
 let liveReady = false;
 
 let stage = "teach"; // teach, answer, apply or judged
@@ -178,8 +190,8 @@ function show(screen, focus = true) {
 function sessionBar(label, about) {
   $("session-mode").textContent = label;
   $("session-topic").textContent = about;
-  $("session-language").textContent = language
-    ? (LANGUAGES.find(([code]) => code === language)?.[1]?.split(" (")[0] || "Mixed languages welcome")
+  $("session-language").textContent = languagePref
+    ? (LANGUAGES.find(([code]) => code === languagePref)?.[1]?.split(" (")[0] || "Mixed languages welcome")
     : "Mixed languages welcome";
 }
 
@@ -1346,10 +1358,21 @@ for (const [id, { name, icon, tag, text, go }] of Object.entries(MODES)) {
 }
 
 // The language can be picked on two screens. They always show the same choice.
-function pickLanguage(code) {
-  language = code;
-  $("language-top").value = code;
-  for (const radio of document.querySelectorAll("[name=languages]")) radio.checked = radio.value === code;
+function pickLanguage(pref) {
+  languagePref = pref || "";
+  if (languagePref === "gu-mix") {
+    language = "gu";
+    gujaratiStyle = "mixed";
+  } else if (languagePref === "gu") {
+    language = "gu";
+    gujaratiStyle = "natural";
+  } else {
+    language = languagePref;
+    gujaratiStyle = "natural";
+  }
+  $("language-top").value = languagePref;
+  if ($("lang-speech-select")) $("lang-speech-select").value = languagePref;
+  for (const radio of document.querySelectorAll("[name=languages]")) radio.checked = radio.value === languagePref;
 }
 
 function listTopics() {
@@ -1457,18 +1480,72 @@ pose($("room-wobble"), "idle");
 pose($("call-wobble"), "idle");
 choices("lengths", "lengths", LENGTHS, minutes, (value) => (minutes = value));
 function renderLanguageSelectors() {
-  choices("languages", "languages", LANGUAGES, language, pickLanguage);
+  choices("languages", "languages", LANGUAGES, languagePref, pickLanguage);
   const sel = $("language-top");
   sel.replaceChildren();
-  for (const [code, name] of LANGUAGES) add(sel, "option", "", name.split(" (")[0]).value = code;
-  sel.value = language;
+  for (const [code, name] of LANGUAGES) add(sel, "option", "", name).value = code;
+  sel.value = languagePref;
+
+  const uiSel = $("lang-ui-select");
+  if (uiSel && window.WobbleI18n) {
+    uiSel.replaceChildren();
+    for (const [code, name] of WobbleI18n.LANGUAGES) add(uiSel, "option", "", name).value = code;
+    uiSel.value = WobbleI18n.getUiLang();
+  }
+  const speechSel = $("lang-speech-select");
+  if (speechSel) {
+    speechSel.replaceChildren();
+    for (const [code, name] of LANGUAGES) add(speechSel, "option", "", name).value = code;
+    speechSel.value = languagePref;
+  }
+  const dispSel = $("lang-display-select");
+  if (dispSel) {
+    dispSel.replaceChildren();
+    add(dispSel, "option", "", window.WobbleI18n ? WobbleI18n.t("lang.same_as_speech") : "Same as speech").value = "";
+    for (const [code, name] of LANGUAGES) {
+      if (code) add(dispSel, "option", "", name).value = code;
+    }
+    dispSel.value = displayLanguage;
+  }
+  const scriptSel = $("lang-script-select");
+  if (scriptSel) scriptSel.value = captionScript;
+  const coachChk = $("lang-practice-coaching");
+  if (coachChk) coachChk.checked = practiceCoaching;
 }
 
 renderLanguageSelectors();
+window.WobbleI18n?.apply(document);
 $("language-top").onchange = () => pickLanguage($("language-top").value);
+if ($("lang-settings-btn") && $("lang-drawer")) {
+  $("lang-settings-btn").onclick = () => {
+    $("lang-drawer").hidden = !$("lang-drawer").hidden;
+    $("lang-settings-btn").setAttribute("aria-expanded", String(!$("lang-drawer").hidden));
+  };
+  $("lang-drawer-close")?.addEventListener("click", () => {
+    $("lang-drawer").hidden = true;
+    $("lang-settings-btn").setAttribute("aria-expanded", "false");
+  });
+}
+$("lang-ui-select")?.addEventListener("change", () => {
+  window.WobbleI18n?.setUiLang($("lang-ui-select").value);
+  renderLanguageSelectors();
+});
+$("lang-speech-select")?.addEventListener("change", () => {
+  pickLanguage($("lang-speech-select").value);
+});
+$("lang-display-select")?.addEventListener("change", () => {
+  WobbleApp.setDisplayLanguage($("lang-display-select").value);
+});
+$("lang-script-select")?.addEventListener("change", () => {
+  WobbleApp.setCaptionScript($("lang-script-select").value);
+});
+$("lang-practice-coaching")?.addEventListener("change", () => {
+  WobbleApp.setPracticeCoaching($("lang-practice-coaching").checked);
+});
 if ($("caption-script")) {
   $("caption-script").onchange = () => {
     captionScript = $("caption-script").value;
+    if ($("lang-script-select")) $("lang-script-select").value = captionScript;
   };
 }
 pickMode("warmup");
@@ -1669,7 +1746,16 @@ function load() {
       topic = topics[0];
       liveReady = (data.live || []).includes("wobble");
       if (Array.isArray(data.languages) && data.languages.length) {
-        LANGUAGES = [["", "Any mix"], ...data.languages.map((l) => [l.id, l.native && l.native !== l.name ? `${l.name} · ${l.native}` : l.name])];
+        const list = [["", "Any mix"]];
+        for (const l of data.languages) {
+          if (l.id === "gu") {
+            list.push(["gu", "Gujarati · ગુજરાતી (Natural)"]);
+            list.push(["gu-mix", "Gujarati + English (Mixed)"]);
+          } else {
+            list.push([l.id, l.native && l.native !== l.name ? `${l.name} · ${l.native}` : l.name]);
+          }
+        }
+        LANGUAGES = list;
         LIVE_LANGUAGES = data.languages.filter((l) => l.live_supported).map((l) => [l.id, l.name]);
         LANGUAGE_CODES = Object.fromEntries(data.languages.map((l) => [l.id, l.code]));
         renderLanguageSelectors();
@@ -1701,9 +1787,29 @@ window.WobbleApp = {
   syncAccessUi,
   getTopics: () => topics,
   getLanguage: () => language,
+  getLanguagePref: () => languagePref,
+  getGujaratiStyle: () => gujaratiStyle,
+  getDisplayLanguage: () => displayLanguage,
+  setDisplayLanguage: (code) => {
+    displayLanguage = code === "same" ? "" : (code || "");
+    try { localStorage.setItem("wobble_display_lang_v1", displayLanguage); } catch {}
+    if ($("lang-display-select")) $("lang-display-select").value = displayLanguage;
+    if ($("learn-pref-display-lang")) $("learn-pref-display-lang").value = displayLanguage;
+  },
+  getPracticeCoaching: () => practiceCoaching,
+  setPracticeCoaching: (val) => {
+    practiceCoaching = Boolean(val);
+    try { localStorage.setItem("wobble_practice_coaching_v1", practiceCoaching ? "1" : "0"); } catch {}
+    if ($("lang-practice-coaching")) $("lang-practice-coaching").checked = practiceCoaching;
+  },
+  getCaptionScript: () => captionScript,
+  setCaptionScript: (s) => {
+    captionScript = s === "native" ? "native" : "roman";
+    if ($("caption-script")) $("caption-script").value = captionScript;
+    if ($("lang-script-select")) $("lang-script-select").value = captionScript;
+  },
   setLanguage: (code) => {
     pickLanguage(code || "");
-    if ($("language-top")) $("language-top").value = code || "";
   },
   getLanguages: () => LANGUAGES,
   getSttLabel: () => (sttProvider === "saaras" ? `Sarvam Saaras v4 (${sttMode})` : "Sarvam Dictate"),

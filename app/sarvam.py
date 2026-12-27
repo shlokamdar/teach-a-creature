@@ -41,6 +41,7 @@ def client() -> SarvamAI:
 
 _options = ContextVar("options", default=None)
 _session_id = ContextVar("session_id", default="")
+_gujarati_style = ContextVar("gujarati_style", default="natural")
 
 
 @contextmanager
@@ -51,6 +52,21 @@ def for_session(sid: str):
         yield
     finally:
         _session_id.reset(token)
+
+
+@contextmanager
+def with_gujarati_style(style: str = "natural"):
+    """Select idiomatic everyday Gujarati ('natural') vs Gujarati-English ('mixed')."""
+    chosen = "mixed" if (style or "").strip().lower() == "mixed" else "natural"
+    tok = _gujarati_style.set(chosen)
+    try:
+        yield
+    finally:
+        _gujarati_style.reset(tok)
+
+
+def current_gujarati_style() -> str:
+    return _gujarati_style.get() or "natural"
 
 
 def wrap_untrusted(tag: str, text: str) -> str:
@@ -241,20 +257,41 @@ def to_english_letters(text: str, code: str) -> str:
     return reply.transliterated_text.strip() or text
 
 
-def translate(text: str, code: str, for_voice: bool = False) -> str:
-    """Plain English into everyday Hindi or Gujarati.
+_NATURAL_IDIOM_SIMPLIFY = (
+    (re.compile(r"\bwide awake\b", re.IGNORECASE), "fully alert and awake"),
+    (re.compile(r"\bbuilt-in timer\b", re.IGNORECASE), "natural internal clock"),
+    (re.compile(r"\bready to go\b", re.IGNORECASE), "prepared to begin"),
+    (re.compile(r"\bsluggish\b", re.IGNORECASE), "heavy and sleepy"),
+    (re.compile(r"\bkick in\b", re.IGNORECASE), "start working"),
+    (re.compile(r"\breset button\b", re.IGNORECASE), "fresh start"),
+    (re.compile(r"\btake a breather\b", re.IGNORECASE), "rest for a moment"),
+)
 
-    Captions come in English letters. The voice gets the language's own script, with English words
-    left in English. Only questions and situations the AI wrote go through here. The creatures' own
-    lines are written by hand, because a translation once turned "Quack" into "nonsense".
+
+def simplify_for_natural_translation(text: str) -> str:
+    """Replace English idioms that often leak untranslated into Mayura Gujarati output."""
+    out = str(text or "")
+    for pat, repl in _NATURAL_IDIOM_SIMPLIFY:
+        out = pat.sub(repl, out)
+    return out
+
+
+def translate(text: str, code: str, for_voice: bool = False) -> str:
+    """Plain English into everyday Hindi, Gujarati, or supported Indian languages.
+
+    In natural Gujarati mode ('natural'), simplifies English idioms and uses Mayura modern-colloquial;
+    in 'mixed' mode, preserves English technical terms with code-mixed style.
     """
+    is_natural_gu = code == "gu" and current_gujarati_style() == "natural"
+    src = simplify_for_natural_translation(text) if is_natural_gu else text
+    tx_mode = "modern-colloquial" if is_natural_gu else "code-mixed"
     reply = _with_retry(lambda: client().text.translate(
-        input=text[:1000],
+        input=src[:1000],
         source_language_code="en-IN",
         target_language_code=CODES[code],
         model="mayura:v1",
-        mode="code-mixed",
-        **({} if for_voice else {"output_script": "roman"}),
+        mode=tx_mode,
+        **({"output_script": "fully-native"} if for_voice else {"output_script": "roman"}),
         numerals_format="international",
     ))
     result = reply.translated_text.strip()

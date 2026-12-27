@@ -22,6 +22,7 @@ from pathlib import Path
 from app import language, sarvam
 
 _caption_script = ContextVar("caption_script", default="roman")
+_display_language = ContextVar("display_language", default="")
 
 
 @contextmanager
@@ -32,6 +33,21 @@ def with_caption_script(script: str = "roman"):
         yield
     finally:
         _caption_script.reset(tok)
+
+
+@contextmanager
+def with_display_language(code: str = ""):
+    raw = (code or "").strip().lower()
+    chosen = "" if raw in ("", "same", "auto") else language.normalize(raw)
+    tok = _display_language.set(chosen)
+    try:
+        yield
+    finally:
+        _display_language.reset(tok)
+
+
+def current_display_language() -> str:
+    return _display_language.get()
 
 CONTENT = Path(__file__).resolve().parent.parent / "content"
 QUESTIONS = json.loads((CONTENT / "questions.json").read_text(encoding="utf-8"))
@@ -48,7 +64,7 @@ CREATURES = {
         "greeting": "Hi, I'm Wobble! Tell me what you know, and I'll tell you where it wobbles.",
         "voice": {"en": ("ishita_en_social", 0.2, 1.05),
                   "hi": ("ishita_hi_social", 0.2, 1.05),
-                  "gu": ("ishita_hi_social", 0.0, 1.05)},
+                  "gu": ("pooja_gu_conversational", 0.0, 1.02)},
         "quote": {"en": 'I heard, "{}".', "hi": 'Maine suna, "{}".', "gu": 'Me sambhlyu, "{}".'},
         "done": {"en": "Whoa. Everything just clicked. Nicely explained!",
                  "hi": "Waah. Sab kuch ekdam click ho gaya. Bahut badhiya samjhaya!",
@@ -139,12 +155,24 @@ def _translated(text: str, code: str, for_voice: bool = False) -> str:
     return sarvam.translate(text, code, for_voice)
 
 
+@lru_cache(maxsize=2000)
+def _translated_styled(text: str, code: str, for_voice: bool, gu_style: str) -> str:
+    with sarvam.with_gujarati_style(gu_style):
+        return sarvam.translate(text, code, for_voice)
+
+
 def in_language(text: str, code: str, for_voice: bool = False) -> str:
     """English from the lesson, in the learner's language. English is better than nothing."""
     lang = language.normalize(code)
     use_native = for_voice or _caption_script.get() == "native"
     try:
-        return text if lang == "en" else _translated(text, lang, use_native)
+        if lang == "en":
+            return text
+        if lang == "gu":
+            style = sarvam.current_gujarati_style()
+            if style == "mixed":
+                return _translated_styled(text, lang, use_native, style)
+        return _translated(text, lang, use_native)
     except sarvam.SarvamError:
         return text
 
@@ -166,12 +194,28 @@ def _voice_for(creature_id: str, code: str) -> tuple:
 def _line(creature_id: str, own: str, code: str, english: str = "") -> dict:
     """own: words written by hand. english: a sentence from the lesson that still needs translating."""
     lang = language.normalize(code)
-    shown = own.replace("\x02", "").replace("\x03", "")
-    if shown and lang not in ("en", "hi", "gu"):
-        shown = in_language(shown, lang)
+    speech_shown = own.replace("\x02", "").replace("\x03", "")
+    if speech_shown and lang not in ("en", "hi", "gu"):
+        speech_shown = in_language(speech_shown, lang)
     if english:
-        shown = f"{shown} {in_language(english, lang)}".strip()
-    return {"text": shown, "language": lang, "voice": remember(creature_id, own, lang, english)}
+        speech_shown = f"{speech_shown} {in_language(english, lang)}".strip()
+
+    display_lang = _display_language.get() or lang
+    payload = {"text": speech_shown, "language": lang, "voice": remember(creature_id, own, lang, english)}
+    if display_lang and display_lang != lang:
+        base_en = f"{own.replace(chr(2), '').replace(chr(3), '')} {english}".strip() if (lang == "en" or not english) else english
+        if display_lang == "en" and english:
+            display_shown = english.strip()
+        elif display_lang == "en":
+            display_shown = base_en
+        else:
+            display_shown = in_language(english or base_en, display_lang)
+        payload["text"] = display_shown
+        payload["language"] = display_lang
+        payload["speech_language"] = lang
+        payload["original_text"] = speech_shown
+        payload["translated_display"] = True
+    return payload
 
 
 def line_for(text_en: str, code: str = "en") -> dict:
@@ -284,6 +328,7 @@ def remember(creature_id: str, own: str, code: str, english: str = "") -> str:
         "own": own,
         "english": english,
         "language": code,
+        "gu_style": sarvam.current_gujarati_style(),
         "audio": None,
         "sid": sarvam.current_session_id(),
     }
@@ -331,10 +376,11 @@ def voice(voice_id: str):
     if line["audio"] is None:
         code = language.normalize(line["language"])
         speaker, pitch, pace = _voice_for(line["creature"], code)
-        say = [for_voice(line["own"], code)] if line["own"] else []
-        if line["english"]:
-            say.append(in_language(line["english"], code, for_voice=True))
-        line["audio"] = sarvam.speak(" ".join(say), code, speaker, pitch, pace)
+        with sarvam.with_gujarati_style(line.get("gu_style", "natural")):
+            say = [for_voice(line["own"], code)] if line["own"] else []
+            if line["english"]:
+                say.append(in_language(line["english"], code, for_voice=True))
+            line["audio"] = sarvam.speak(" ".join(say), code, speaker, pitch, pace)
     return line["audio"]
 
 

@@ -13,7 +13,7 @@ SUPPORTED = [
     {"id": "hi", "code": "hi-IN", "name": "Hindi", "native": "हिन्दी",
      "tts_speaker": "ishita_hi_social", "live_supported": True, "script": r"[\u0900-\u097F]"},
     {"id": "gu", "code": "gu-IN", "name": "Gujarati", "native": "ગુજરાતી",
-     "tts_speaker": "ishita_hi_social", "live_supported": True, "script": r"[\u0A80-\u0AFF]"},
+     "tts_speaker": "pooja_gu_conversational", "live_supported": True, "script": r"[\u0A80-\u0AFF]"},
     {"id": "bn", "code": "bn-IN", "name": "Bengali", "native": "বাংলা",
      "tts_speaker": "roopa_bn_conversational", "live_supported": False, "script": r"[\u0980-\u09FF]"},
     {"id": "mr", "code": "mr-IN", "name": "Marathi", "native": "मराठी",
