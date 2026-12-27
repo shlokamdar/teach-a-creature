@@ -61,7 +61,7 @@ function newClip() {
 }
 
 // Returns { text, finish, cancel }. text is a promise with everything that was said.
-function listen({ handsFree, transcribe, onTick, onQuiet = () => {}, onText = () => {} }) {
+function listen({ handsFree, transcribe, onTick, onQuiet = () => {}, onText = () => {}, turnSilenceMs = YOUR_TURN }) {
   const texts = [];
   const soFar = []; // the pieces that are already written down, in order
   const started = performance.now();
@@ -127,7 +127,7 @@ function listen({ handsFree, transcribe, onTick, onQuiet = () => {}, onText = ()
     onTick(Math.floor((now - started) / 1000));
     onQuiet(spoke < 250 && now - started > THINKING);
     if (now - started > LONGEST_TALK * 1000) finish();
-    else if (handsFree && spoke >= 250 && quiet > YOUR_TURN) finish();
+    else if (handsFree && spoke >= 250 && quiet > turnSilenceMs) finish();
     else if (handsFree && spoke < 250 && now - started > NOBODY_THERE) finish();
   }, 50);
 

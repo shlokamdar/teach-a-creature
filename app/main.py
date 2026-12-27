@@ -134,6 +134,13 @@ class UnlockRequest(BaseModel):
     code: str = Field(max_length=120)
 
 
+class LearnSegmentRequest(BaseModel):
+    session_id: str = Field(max_length=40)
+    index: int = Field(0, ge=0, le=12)
+    language: str = Field("", pattern=LANGUAGE)
+    extend: bool = False
+
+
 class QuickPrepPlanRequest(BaseModel):
     minutes: int = Field(15)
     topic_id: str = Field("", max_length=60)
@@ -305,7 +312,14 @@ async def slow_down(request: Request, call_next):
             )
         request.state.access_session = session
         caption_script = request.headers.get("x-caption-script", "roman")
-        with sarvam.for_session(session["sid"] if session else ""), creatures.with_caption_script(caption_script):
+        gu_style = request.headers.get("x-gujarati-style", "natural")
+        display_lang = request.headers.get("x-display-language", "")
+        with (
+            sarvam.for_session(session["sid"] if session else ""),
+            creatures.with_caption_script(caption_script),
+            creatures.with_display_language(display_lang),
+            sarvam.with_gujarati_style(gu_style),
+        ):
             return _with_security_headers(await call_next(request), path)
     return _with_security_headers(await call_next(request), path)
 
@@ -942,6 +956,17 @@ def learn_respond(body: LearnRespond, request: Request = None):
     res = learn.respond(body.session_id, words=words, action=body.action, code=body.language)
     if res is None:
         raise HTTPException(404, "That concept session expired. Shuffle a fresh concept to continue.")
+    return res
+
+
+@app.post("/api/learn/segment")
+def learn_segment(body: LearnSegmentRequest, request: Request = None):
+    sess = learn.find(body.session_id)
+    if sess:
+        _check_owner(request, sess.get("sid"))
+    res = learn.segment(body.session_id, index=body.index, code=body.language, extend=body.extend)
+    if res is None:
+        raise HTTPException(404, "That segment is not available for this learning session.")
     return res
 
 

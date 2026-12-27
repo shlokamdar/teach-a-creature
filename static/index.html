@@ -64,17 +64,50 @@
   <header id="top">
     <button id="logo" class="logo" type="button"><img src="favicon.svg" alt="" width="28" height="28">wobble.</button>
     <nav id="site-nav" aria-label="Main">
-      <button id="nav-practice" type="button">Practice</button>
-      <button id="nav-learn" type="button">Learn</button>
-      <button id="nav-wobbles" type="button"><span class="wide">My Wobbles</span><span class="slim">Wobbles</span></button>
-      <button id="nav-recap" type="button"><span class="wide">Learning recap</span><span class="slim">Recap</span></button>
+      <button id="nav-practice" type="button" data-i18n="nav.practice">Practice</button>
+      <button id="nav-learn" type="button" data-i18n="nav.learn">Learn</button>
+      <button id="nav-wobbles" type="button"><span class="wide" data-i18n="nav.wobbles">My Wobbles</span><span class="slim" data-i18n="nav.wobbles_slim">Wobbles</span></button>
+      <button id="nav-recap" type="button"><span class="wide" data-i18n="nav.recap">Learning recap</span><span class="slim" data-i18n="nav.recap_slim">Recap</span></button>
     </nav>
     <div class="right">
-      <button id="unlock-top" class="pill unlock-pill" type="button"><i data-icon="lock"></i><span>Unlock<span class="wide"> Wobble</span></span></button>
-      <label id="home-language" class="pill"><i data-icon="languages"></i><span class="sr">Spoken language</span><select id="language-top"></select></label>
-      <button id="call-top" class="pill" type="button"><i data-icon="phone"></i><span>Call<span class="wide"> Wobble</span></span></button>
+      <button id="unlock-top" class="pill unlock-pill" type="button"><i data-icon="lock"></i><span><span data-i18n="nav.unlock">Unlock</span><span class="wide"> Wobble</span></span></button>
+      <label id="home-language" class="pill"><i data-icon="languages"></i><span class="sr" data-i18n="lang.speech">Spoken language</span><select id="language-top"></select></label>
+      <button id="lang-settings-btn" class="pill" type="button" aria-expanded="false" aria-controls="lang-drawer" data-i18n-aria="nav.lang_title" title="Language settings"><i data-icon="languages"></i><span class="wide" data-i18n="nav.lang_title">Languages</span></button>
+      <button id="call-top" class="pill" type="button"><i data-icon="phone"></i><span><span data-i18n="nav.call">Call</span><span class="wide"> Wobble</span></span></button>
     </div>
   </header>
+
+  <section id="lang-drawer" class="card lang-drawer" aria-label="Language settings" hidden>
+    <div class="spread">
+      <h2 data-i18n="nav.lang_title">Language settings</h2>
+      <button id="lang-drawer-close" class="text" type="button" data-i18n="common.close">Close</button>
+    </div>
+    <div class="lang-drawer-grid">
+      <label class="learn-field">
+        <span class="small" data-i18n="lang.ui">Interface language</span>
+        <select id="lang-ui-select"></select>
+      </label>
+      <label class="learn-field">
+        <span class="small" data-i18n="lang.speech">Conversation / speech</span>
+        <select id="lang-speech-select"></select>
+      </label>
+      <label class="learn-field">
+        <span class="small" data-i18n="lang.display">Display / transcript</span>
+        <select id="lang-display-select"></select>
+      </label>
+      <label class="learn-field">
+        <span class="small" data-i18n="lang.script">Script readability</span>
+        <select id="lang-script-select">
+          <option value="roman" data-i18n="lang.script_roman">Roman letters (if you don't read script)</option>
+          <option value="native" data-i18n="lang.script_native">Native script (e.g. ગુજરાતી / मराठी / हिन्दी)</option>
+        </select>
+      </label>
+    </div>
+    <label class="lang-check">
+      <input id="lang-practice-coaching" type="checkbox">
+      <span class="small" data-i18n="lang.practice_coaching">Explain feedback in my display language</span>
+    </label>
+  </section>
 
   <header id="session" hidden>
     <button id="back" class="round" type="button" aria-label="Back"><i data-icon="arrow-left"></i></button>
@@ -91,18 +124,18 @@
     <!-- 1. Public Landing & Unlocked Home Hub -->
     <section id="home" aria-labelledby="home-title">
       <div class="home-hero">
-        <p class="tag"><span class="dot"></span>Wobble's midnight study room</p>
-        <h1 id="home-title" tabindex="-1">Get your wobbles out before the interview.</h1>
-        <p class="body home-lead">Learn something new, practise saying it out loud, and walk into your interview a little steadier.</p>
+        <p class="tag"><span class="dot"></span><span data-i18n="home.tag">Wobble's midnight study room</span></p>
+        <h1 id="home-title" tabindex="-1" data-i18n="home.title">Get your wobbles out before the interview.</h1>
+        <p class="body home-lead" data-i18n="home.lead">Learn something new, practise saying it out loud, and walk into your interview a little steadier.</p>
 
         <div id="hero-ctas-locked" class="row hero-ctas">
-          <button id="try-demo-home" class="primary" type="button"><i data-icon="compass"></i>See how Wobble works</button>
-          <button id="have-code-home" class="secondary" type="button"><i data-icon="lock"></i>I have an access code</button>
+          <button id="try-demo-home" class="primary" type="button"><i data-icon="compass"></i><span data-i18n="home.try_demo">See how Wobble works</span></button>
+          <button id="have-code-home" class="secondary" type="button"><i data-icon="lock"></i><span data-i18n="home.have_code">I have an access code</span></button>
         </div>
 
         <div id="hero-ctas-unlocked" class="row hero-ctas" hidden>
-          <button id="enter-wobble-home" class="primary" type="button">Enter Wobble<i data-icon="arrow-right"></i></button>
-          <button id="switch-demo-btn" class="secondary" type="button">See how Wobble works</button>
+          <button id="enter-wobble-home" class="primary" type="button"><span data-i18n="home.enter">Enter Wobble</span><i data-icon="arrow-right"></i></button>
+          <button id="switch-demo-btn" class="secondary" type="button" data-i18n="home.try_demo">See how Wobble works</button>
           <span id="gate-quota" class="mono mint"></span>
           <button id="lock-session-btn" class="text" type="button" hidden>Lock session</button>
         </div>
@@ -112,24 +145,24 @@
       <div class="journeys" role="region" aria-label="Primary journeys">
         <article class="journey-card practice-card">
           <div class="journey-top">
-            <span class="journey-badge mono amber"><i data-icon="mic"></i>Late-night desk · Rehearsal</span>
+            <span class="journey-badge mono amber"><i data-icon="mic"></i><span data-i18n="home.practice_badge">Late-night desk · Rehearsal</span></span>
             <img class="wobble journey-wobble" data-pose="asking" alt="">
           </div>
-          <h2>Practice</h2>
-          <p class="journey-quote">“You've learnt it. Now let's see if you can explain it.”</p>
+          <h2 data-i18n="home.practice_title">Practice</h2>
+          <p class="journey-quote" data-i18n="home.practice_quote">“You've learnt it. Now let's see if you can explain it.”</p>
           <p class="journey-desc">Pick a technical topic, rehearse HR &amp; behavioural stories with STAR, or upload a job-prep PDF. You do the talking; Wobble probes the shaky parts.</p>
-          <button id="start" class="primary journey-cta" type="button">Open Practice<i data-icon="arrow-right"></i></button>
+          <button id="start" class="primary journey-cta" type="button"><span data-i18n="home.practice_cta">Open Practice</span><i data-icon="arrow-right"></i></button>
         </article>
 
         <article class="journey-card learn-card">
           <div class="journey-top">
-            <span class="journey-badge mono lavender"><i data-icon="book-open"></i>Little library · Discovery</span>
+            <span class="journey-badge mono lavender"><i data-icon="book-open"></i><span data-i18n="home.learn_badge">Little library · Discovery</span></span>
             <img class="wobble journey-wobble" data-pose="happy" alt="">
           </div>
-          <h2>Learn</h2>
-          <p class="journey-quote">“No idea what to study? Let's discover something together.”</p>
+          <h2 data-i18n="home.learn_title">Learn</h2>
+          <p class="journey-quote" data-i18n="home.learn_quote">“No idea what to study? Let's discover something together.”</p>
           <p class="journey-desc">Shuffle a fresh concept, hear a short story-like explanation with an everyday analogy, ask or interrupt anytime, and try one puzzle.</p>
-          <button id="start-learn" class="secondary journey-cta" type="button"><i data-icon="shuffle"></i>Open Learn<i data-icon="arrow-right"></i></button>
+          <button id="start-learn" class="secondary journey-cta" type="button"><i data-icon="shuffle"></i><span data-i18n="home.learn_cta">Open Learn</span><i data-icon="arrow-right"></i></button>
         </article>
       </div>
 
@@ -693,34 +726,37 @@
       <div class="learn-top card">
         <div class="learn-controls">
           <div class="learn-field">
-            <label for="learn-category" class="small">Topic area</label>
+            <label for="learn-category" class="small" data-i18n="learn.category">Topic area</label>
             <select id="learn-category"></select>
           </div>
           <div class="learn-field">
-            <span class="small">Depth</span>
+            <span class="small" data-i18n="learn.depth">Depth</span>
             <div class="seg" role="group" aria-label="Difficulty">
-              <button type="button" class="seg-btn" data-diff="beginner" aria-pressed="true">Beginner</button>
-              <button type="button" class="seg-btn" data-diff="intermediate" aria-pressed="false">Intermediate</button>
+              <button type="button" class="seg-btn" data-diff="beginner" aria-pressed="true" data-i18n="learn.depth_beginner">Beginner</button>
+              <button type="button" class="seg-btn" data-diff="intermediate" aria-pressed="false" data-i18n="learn.depth_inter">Intermediate</button>
             </div>
           </div>
           <div class="learn-field">
-            <span class="small">Mode</span>
+            <span class="small" data-i18n="learn.mode">Mode</span>
             <div class="seg" role="group" aria-label="Learning mode">
-              <button type="button" class="seg-btn" data-learn-mode="talk" aria-pressed="true">Conversation</button>
-              <button type="button" class="seg-btn" data-learn-mode="listen" aria-pressed="false">Just listen</button>
+              <button type="button" class="seg-btn" data-learn-mode="talk" aria-pressed="true" data-i18n="learn.mode_talk">Conversation</button>
+              <button type="button" class="seg-btn" data-learn-mode="listen" aria-pressed="false" data-i18n="learn.mode_listen">Just listen</button>
             </div>
           </div>
           <div class="learn-field grow">
-            <label for="learn-custom" class="small">Search or ask any topic</label>
-            <input id="learn-custom" type="text" maxlength="80" placeholder="e.g. Why do we procrastinate?, Compound interest, Black holes">
+            <label for="learn-custom" class="small" data-i18n="learn.custom_label">Or ask about anything</label>
+            <input id="learn-custom" type="text" maxlength="80" data-i18n-placeholder="learn.custom_ph" placeholder="e.g. Why do we procrastinate?, Compound interest, Black holes">
           </div>
-          <button id="learn-shuffle" class="primary" type="button"><i data-icon="shuffle"></i>Random discovery</button>
+          <div class="learn-begin-row">
+            <button id="learn-begin" class="primary" type="button"><i data-icon="arrow-right"></i><span data-i18n="learn.begin">Let's begin</span></button>
+            <button id="learn-shuffle" class="secondary" type="button"><i data-icon="shuffle"></i><span data-i18n="learn.surprise">Surprise me</span></button>
+          </div>
         </div>
         <div class="learn-meta-bar">
           <span id="learn-progress-text" class="mono">0 explored · 0 saved</span>
           <div class="row">
-            <button id="learn-profile-toggle" class="text" type="button"><i data-icon="compass"></i><span>Edit profile</span></button>
-            <button id="learn-saved-toggle" class="text" type="button"><i data-icon="bookmark"></i><span>Your discoveries</span></button>
+            <button id="learn-profile-toggle" class="text" type="button"><i data-icon="compass"></i><span data-i18n="learn.edit_profile">Edit profile</span></button>
+            <button id="learn-saved-toggle" class="text" type="button"><i data-icon="bookmark"></i><span data-i18n="learn.discoveries">Your discoveries</span></button>
           </div>
         </div>
       </div>
@@ -744,7 +780,18 @@
             <select id="learn-pref-lang"></select>
           </div>
           <div class="learn-field">
-            <span class="small">Session length</span>
+            <label for="learn-pref-script" class="small" data-i18n="lang.script">Script readability</label>
+            <select id="learn-pref-script">
+              <option value="roman" data-i18n="lang.script_roman">Roman letters (if you don't read script)</option>
+              <option value="native" data-i18n="lang.script_native">Native script (e.g. ગુજરાતી / हिन्दी)</option>
+            </select>
+          </div>
+          <div class="learn-field">
+            <label for="learn-pref-display-lang" class="small" data-i18n="lang.display">Display / transcript</label>
+            <select id="learn-pref-display-lang"></select>
+          </div>
+          <div class="learn-field">
+            <span class="small" data-i18n="learn.session_len">Session length</span>
             <div class="seg" role="group" aria-label="Preferred session length">
               <button type="button" class="seg-btn" data-learn-dur="5" aria-pressed="false">5 min</button>
               <button type="button" class="seg-btn" data-learn-dur="10" aria-pressed="true">10 min</button>
@@ -753,16 +800,19 @@
           </div>
         </div>
         <div class="learn-field">
-          <span class="small">Pick interests</span>
-          <div id="learn-interest-chips" class="chips"></div>
+          <div class="spread">
+            <span class="small" data-i18n="learn.pick_interests">Pick interests</span>
+            <span id="learn-interest-count" class="mono lavender">0 selected</span>
+          </div>
+          <div id="learn-interest-chips" class="chips interest-chips"></div>
         </div>
         <div class="learn-custom-int-row">
-          <input id="learn-custom-interest" type="text" maxlength="40" placeholder="Add your own interest (e.g. Origami, Jazz, Architecture)">
-          <button id="learn-add-interest" class="secondary" type="button">Add interest</button>
+          <input id="learn-custom-interest" type="text" maxlength="40" data-i18n-placeholder="learn.add_interest_ph" placeholder="Add your own interest (e.g. Origami, Jazz, Architecture)">
+          <button id="learn-add-interest" class="secondary" type="button" data-i18n="learn.add_interest">Add interest</button>
         </div>
-        <div id="learn-custom-tags" class="chips"></div>
+        <div id="learn-custom-tags" class="chips interest-chips"></div>
         <div class="row">
-          <button id="learn-profile-save" class="primary" type="button">Save preferences</button>
+          <button id="learn-profile-save" class="primary" type="button" data-i18n="learn.save_prefs">Save preferences</button>
         </div>
       </div>
 
@@ -795,14 +845,52 @@
       </div>
 
       <div id="learn-stage" hidden>
+        <!-- On-brand Wobble loading indicator -->
+        <div id="learn-loader" class="card wobble-loader" role="status" aria-live="polite" hidden>
+          <svg class="loader-mascot" viewBox="0 0 32 32" aria-hidden="true">
+            <path class="lm-hp" d="M6 15a10 10 0 0 1 20 0" fill="none" stroke="#a78bdf" stroke-width="2.5" stroke-linecap="round"/>
+            <rect class="lm-ear" x="4" y="13" width="4" height="7" rx="2" fill="#f5b864"/>
+            <rect class="lm-ear" x="24" y="13" width="4" height="7" rx="2" fill="#f5b864"/>
+            <rect class="lm-body" x="8" y="9" width="16" height="15" rx="6" fill="#f58e88"/>
+            <rect x="11" y="14" width="2.5" height="2.5" rx="1" fill="#11142c"/>
+            <rect x="18.5" y="14" width="2.5" height="2.5" rx="1" fill="#11142c"/>
+            <path d="M13 19q3 2 6 0" fill="none" stroke="#11142c" stroke-width="1.6" stroke-linecap="round"/>
+            <rect class="lm-foot-l" x="11" y="24" width="3.5" height="3" rx="1" fill="#f5b864"/>
+            <rect class="lm-foot-r" x="17.5" y="24" width="3.5" height="3" rx="1" fill="#f5b864"/>
+          </svg>
+          <div class="loader-copy">
+            <p id="learn-loader-text" class="loader-msg" data-i18n="learn.loading_start">Untangling my neurons…</p>
+            <span class="loader-dots" aria-hidden="true"><b></b><b></b><b></b></span>
+          </div>
+          <div class="row loader-actions">
+            <button id="learn-loader-retry" class="secondary" type="button" hidden data-i18n="learn.loading_retry">Try again</button>
+            <button id="learn-loader-cancel" class="text" type="button" hidden data-i18n="learn.loading_cancel">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Multi-segment 5/10/15-min Journey Progress -->
+        <div id="learn-journey-bar" class="card journey-bar" hidden>
+          <div class="spread">
+            <span id="learn-seg-label" class="mono lavender">Part 1 of 4</span>
+            <span id="learn-timer-label" class="mono amber">0:00 elapsed</span>
+          </div>
+          <div class="journey-track" aria-hidden="true"><span id="learn-journey-fill" class="journey-fill"></span></div>
+          <div id="learn-seg-pills" class="seg-pills"></div>
+          <div class="row">
+            <button id="learn-seg-skip" class="text" type="button" data-i18n="learn.skip_seg">Skip</button>
+            <button id="learn-seg-extend" class="text" type="button" data-i18n="learn.extend">Extend +5 min</button>
+          </div>
+        </div>
+
         <div class="learn-voice-header">
           <img id="learn-wobble" class="wobble" alt="">
           <div class="learn-voice-copy">
             <div class="spread">
               <span id="learn-badge" class="mono lavender"></span>
               <div class="row">
-                <button id="learn-save" class="pill" type="button" aria-pressed="false"><i data-icon="bookmark"></i><span>Save</span></button>
-                <button id="learn-hear" class="pill" type="button"><i data-icon="volume"></i><span>Speak</span></button>
+                <button id="learn-converse-btn" class="pill" type="button"><i data-icon="mic"></i><span data-i18n="learn.start_conv">Start conversation</span></button>
+                <button id="learn-save" class="pill" type="button" aria-pressed="false"><i data-icon="bookmark"></i><span data-i18n="learn.save">Save</span></button>
+                <button id="learn-hear" class="pill" type="button"><i data-icon="volume"></i><span data-i18n="learn.speak">Speak</span></button>
                 <button id="learn-interrupt" class="pill interrupt-btn" type="button" hidden><i data-icon="hand"></i><span>Interrupt &amp; ask</span></button>
               </div>
             </div>
@@ -811,15 +899,33 @@
               <span id="learn-speak-bars" class="bars" aria-hidden="true"></span>
               <p id="learn-wobble-line" class="learn-spoken" aria-live="polite"></p>
             </div>
+            <details id="learn-original-wrap" class="original-transcript" hidden>
+              <summary class="mono" data-i18n="learn.original_label">Original transcript</summary>
+              <p id="learn-original-text" class="small"></p>
+            </details>
             <p id="learn-epistemic" class="small epistemic-note" hidden></p>
           </div>
+        </div>
+
+        <div id="learn-handsfree-bar" class="card handsfree-bar" hidden>
+          <div class="spread">
+            <div class="row">
+              <span id="learn-hf-state" class="mono amber">Idle</span>
+              <span id="learn-hf-turns" class="mono"></span>
+            </div>
+            <div class="row">
+              <button id="learn-hf-pause" class="secondary" type="button">Pause</button>
+              <button id="learn-hf-stop" class="primary" type="button"><i data-icon="square"></i><span>Stop</span></button>
+            </div>
+          </div>
+          <p id="learn-hf-status" class="small" role="status">Say 'Got it', 'Simpler', 'Repeat', 'Next', 'Pause', or 'Stop' after Wobble finishes speaking.</p>
         </div>
 
         <div id="learn-listen-bar" class="card listen-bar" hidden>
           <div class="spread">
             <div>
-              <p class="mono amber">Just listen · hands-free mode</p>
-              <p class="small">Voice-first listening while walking safely or riding as a passenger—never interact while driving.</p>
+              <p class="mono amber">Just listen · passive audio</p>
+              <p class="small">Pre-load audio before departure for walking safely or riding as a passenger—do not interact with the screen while driving.</p>
             </div>
           </div>
           <div class="row listen-controls">
@@ -827,7 +933,9 @@
             <button id="learn-listen-repeat" class="secondary" type="button"><i data-icon="rotate-ccw"></i><span>Repeat</span></button>
             <button id="learn-listen-stop" class="secondary" type="button">Stop</button>
             <button id="learn-listen-next" class="secondary" type="button"><i data-icon="shuffle"></i><span>Next topic</span></button>
+            <button id="learn-preload-btn" class="pill" type="button"><i data-icon="upload"></i><span>Pre-load 2 lessons</span></button>
           </div>
+          <p id="learn-preload-status" class="small" role="status"></p>
         </div>
 
         <article id="learn-book" class="card book-card">
@@ -1099,60 +1207,78 @@
         </svg>
       </div>
 
-      <div class="wobbles-toolbar">
-        <div id="wobbles-filters" class="chips" role="group" aria-label="Filter wobbles by status">
-          <label><input type="radio" name="wobble-filter" value="all" checked><span>All (<b id="wf-all">0</b>)</span></label>
-          <label><input type="radio" name="wobble-filter" value="Shaky"><span>Shaky (<b id="wf-shaky">0</b>)</span></label>
-          <label><input type="radio" name="wobble-filter" value="Getting there"><span>Getting there (<b id="wf-getting">0</b>)</span></label>
-          <label><input type="radio" name="wobble-filter" value="Steady"><span>Steady (<b id="wf-steady">0</b>)</span></label>
-        </div>
-        <button id="wobbles-clear" class="text" type="button" hidden><i data-icon="trash"></i>Clear history</button>
+      <div class="wobbles-tabs seg" role="tablist" aria-label="My Wobbles sections">
+        <button id="wobbles-tab-practice" type="button" role="tab" class="seg-btn" aria-selected="true" aria-pressed="true" data-i18n="wobbles.tab_practice">Practice</button>
+        <button id="wobbles-tab-discoveries" type="button" role="tab" class="seg-btn" aria-selected="false" aria-pressed="false" data-i18n="wobbles.tab_discoveries">Discoveries</button>
       </div>
 
-      <!-- Inline independent revisit studio -->
-      <div id="wobble-revisit" class="card notebook-revisit" hidden>
-        <div class="spread">
-          <div>
-            <p class="mono lavender" id="revisit-topic"></p>
-            <h2 id="revisit-concept"></h2>
+      <p class="small wobbles-local-note" data-i18n="wobbles.local_note">Stored locally in this browser. Cloud account sync (SSO) is not connected in this build.</p>
+
+      <div id="wobbles-practice-pane" role="tabpanel" aria-labelledby="wobbles-tab-practice">
+        <div class="wobbles-toolbar">
+          <div id="wobbles-filters" class="chips" role="group" aria-label="Filter wobbles by status">
+            <label><input type="radio" name="wobble-filter" value="all" checked><span><span data-i18n="wobbles.all">All</span> (<b id="wf-all">0</b>)</span></label>
+            <label><input type="radio" name="wobble-filter" value="Shaky"><span><span data-i18n="wobbles.shaky">Shaky</span> (<b id="wf-shaky">0</b>)</span></label>
+            <label><input type="radio" name="wobble-filter" value="Getting there"><span><span data-i18n="wobbles.getting">Getting there</span> (<b id="wf-getting">0</b>)</span></label>
+            <label><input type="radio" name="wobble-filter" value="Steady"><span><span data-i18n="wobbles.steady">Steady</span> (<b id="wf-steady">0</b>)</span></label>
           </div>
-          <button id="revisit-close" class="text" type="button">Close</button>
+          <button id="wobbles-clear" class="text" type="button" hidden><i data-icon="trash"></i><span data-i18n="wobbles.clear">Clear history</span></button>
         </div>
-        <div class="star-ask">
-          <img id="revisit-wobble" class="wobble" alt="">
-          <div>
-            <p class="mono amber">Fresh check · apply it independently</p>
-            <p id="revisit-question" class="question"></p>
-            <button id="revisit-hear" class="text" type="button"><i data-icon="volume"></i><span>Hear question</span></button>
-          </div>
-        </div>
-        <form id="revisit-talk" class="revisit-form">
+
+        <!-- Inline independent revisit studio -->
+        <div id="wobble-revisit" class="card notebook-revisit" hidden>
           <div class="spread">
-            <label for="revisit-words">Your explanation</label>
-            <span id="revisit-voice-state" class="mono" role="status">Ready</span>
+            <div>
+              <p class="mono lavender" id="revisit-topic"></p>
+              <h2 id="revisit-concept"></h2>
+            </div>
+            <button id="revisit-close" class="text" type="button" data-i18n="common.close">Close</button>
           </div>
-          <textarea id="revisit-words" rows="3" maxlength="3000" placeholder="Answer this fresh question out loud or in text without peeking at your old note."></textarea>
-          <div class="controls-bar">
-            <button id="revisit-mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="revisit-mic-label">Answer out loud</span></button>
-            <span id="revisit-bars" class="bars" aria-hidden="true"></span>
-            <p id="revisit-status" class="small"></p>
-            <button id="revisit-send" class="primary" type="submit" disabled>Check my answer</button>
+          <div class="star-ask">
+            <img id="revisit-wobble" class="wobble" alt="">
+            <div>
+              <p class="mono amber">Fresh check · apply it independently</p>
+              <p id="revisit-question" class="question"></p>
+              <button id="revisit-hear" class="text" type="button"><i data-icon="volume"></i><span>Hear question</span></button>
+            </div>
           </div>
-        </form>
-        <div id="revisit-result" class="box" hidden>
-          <p id="revisit-res-status" class="mono"></p>
-          <p id="revisit-res-feedback"></p>
-          <p id="revisit-res-note" class="small"></p>
+          <form id="revisit-talk" class="revisit-form">
+            <div class="spread">
+              <label for="revisit-words">Your explanation</label>
+              <span id="revisit-voice-state" class="mono" role="status">Ready</span>
+            </div>
+            <textarea id="revisit-words" rows="3" maxlength="3000" placeholder="Answer this fresh question out loud or in text without peeking at your old note."></textarea>
+            <div class="controls-bar">
+              <button id="revisit-mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="revisit-mic-label">Answer out loud</span></button>
+              <span id="revisit-bars" class="bars" aria-hidden="true"></span>
+              <p id="revisit-status" class="small"></p>
+              <button id="revisit-send" class="primary" type="submit" disabled>Check my answer</button>
+            </div>
+          </form>
+          <div id="revisit-result" class="box" hidden>
+            <p id="revisit-res-status" class="mono"></p>
+            <p id="revisit-res-feedback"></p>
+            <p id="revisit-res-note" class="small"></p>
+          </div>
         </div>
+
+        <div id="wobbles-empty" class="card empty">
+          <img class="wobble" data-pose="listening" alt="">
+          <h2>Your notebook is empty right now</h2>
+          <p class="small">Finish a Practice session, Quick Prep, or Learn puzzle—any shaky or skipped concepts will appear here automatically for spaced revision.</p>
+        </div>
+
+        <ul id="wobbles-list" class="wobbles-list"></ul>
       </div>
 
-      <div id="wobbles-empty" class="card empty">
-        <img class="wobble" data-pose="listening" alt="">
-        <h2>Your notebook is empty right now</h2>
-        <p class="small">Finish a Practice session, Quick Prep, or Learn puzzle—any shaky or skipped concepts will appear here automatically for spaced revision.</p>
+      <div id="wobbles-discoveries-pane" role="tabpanel" aria-labelledby="wobbles-tab-discoveries" hidden>
+        <div id="wobbles-disc-empty" class="card empty">
+          <img class="wobble" data-pose="happy" alt="">
+          <h2 data-i18n="wobbles.empty_disc_title">No discoveries saved yet</h2>
+          <p class="small" data-i18n="wobbles.empty_disc_body">Explore a concept or complete a guided lesson in Learn and it will appear here to revisit or resume.</p>
+        </div>
+        <ul id="wobbles-disc-list" class="saved-list"></ul>
       </div>
-
-      <ul id="wobbles-list" class="wobbles-list"></ul>
     </section>
 
     <!-- 6. Call Wobble -->
@@ -1264,6 +1390,7 @@
   </dialog>
 
   <script src="icons.js"></script>
+  <script src="i18n.js"></script>
   <script src="wobble.js"></script>
   <script src="voice.js"></script>
   <script src="vendor/voice-agents.js"></script>
