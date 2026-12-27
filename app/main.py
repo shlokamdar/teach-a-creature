@@ -117,12 +117,17 @@ class LearnShuffle(BaseModel):
     custom_topic: str = Field("", max_length=80)
     language: str = Field("", pattern=LANGUAGE)
     seen: list[str] = Field(default_factory=list, max_length=80)
+    interests: list[str] = Field(default_factory=list, max_length=20)
+    learner_name: str = Field("", max_length=40)
+    session_minutes: int = Field(10, ge=5, le=15)
+    listen_only: bool = False
 
 
 class LearnRespond(BaseModel):
     session_id: str = Field(max_length=40)
     words: str = Field("", max_length=2500)
-    action: str = Field("", pattern="^(|got_it|simpler|ask_question)$")
+    action: str = Field("", pattern="^(|got_it|simpler|different|tell_more|ask_question|skip_to_recap)$")
+    language: str = Field("", pattern=LANGUAGE)
 
 
 class UnlockRequest(BaseModel):
@@ -919,6 +924,10 @@ def learn_shuffle(body: LearnShuffle):
         custom_topic=body.custom_topic,
         code=body.language,
         seen=body.seen,
+        interests=body.interests,
+        learner_name=body.learner_name,
+        session_minutes=body.session_minutes,
+        listen_only=body.listen_only,
     )
 
 
@@ -930,7 +939,7 @@ def learn_respond(body: LearnRespond, request: Request = None):
     words = body.words.strip()
     if not body.action:
         words = _clean(words, 1)
-    res = learn.respond(body.session_id, words=words, action=body.action)
+    res = learn.respond(body.session_id, words=words, action=body.action, code=body.language)
     if res is None:
         raise HTTPException(404, "That concept session expired. Shuffle a fresh concept to continue.")
     return res

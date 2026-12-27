@@ -2,7 +2,7 @@
   {
     "id": "idempotency",
     "category": "tech",
-    "category_label": "Tech & Systems",
+    "category_label": "Technology",
     "difficulty": "beginner",
     "title": "Idempotency",
     "seed": "Why clicking Pay twice should still charge you only once, using an idempotency key."
@@ -10,7 +10,7 @@
   {
     "id": "rate-limiting",
     "category": "tech",
-    "category_label": "Tech & Systems",
+    "category_label": "Technology",
     "difficulty": "beginner",
     "title": "Rate Limiting & Token Buckets",
     "seed": "How servers stop one noisy user from overwhelming everyone else, like a bouncer or token jar."
@@ -18,7 +18,7 @@
   {
     "id": "database-indexing",
     "category": "tech",
-    "category_label": "Tech & Systems",
+    "category_label": "Technology",
     "difficulty": "beginner",
     "title": "Database Indexing",
     "seed": "Why finding a page via a book's index beats flipping through all 800 pages, and why writes get slightly slower."
@@ -26,26 +26,186 @@
   {
     "id": "consistent-hashing",
     "category": "tech",
-    "category_label": "Tech & Systems",
+    "category_label": "Technology",
     "difficulty": "intermediate",
     "title": "Consistent Hashing",
     "seed": "How distributed caches add or remove a server without reshuffling almost every key."
   },
   {
-    "id": "eventual-consistency",
-    "category": "tech",
-    "category_label": "Tech & Systems",
-    "difficulty": "intermediate",
-    "title": "Eventual Consistency",
-    "seed": "Why two replicas can briefly disagree after a write and still converge without locking the whole world."
+    "id": "transformer-attention",
+    "category": "ai",
+    "category_label": "AI",
+    "difficulty": "beginner",
+    "title": "How AI Pays Attention to Words",
+    "seed": "How attention lets a language model link 'it' back to the right noun across a long sentence."
   },
   {
-    "id": "backpressure",
-    "category": "tech",
-    "category_label": "Tech & Systems",
+    "id": "ai-hallucinations",
+    "category": "ai",
+    "category_label": "AI",
     "difficulty": "intermediate",
-    "title": "Backpressure in Streams",
-    "seed": "How a slow consumer tells a fast producer to slow down before memory overflows."
+    "title": "Why AI Can Sound Confident Yet Be Wrong",
+    "seed": "Predicting probable next words is not the same as checking facts against a database."
+  },
+  {
+    "id": "https-encryption",
+    "category": "cybersecurity",
+    "category_label": "Cybersecurity",
+    "difficulty": "beginner",
+    "title": "Why the Browser Padlock Matters (HTTPS)",
+    "seed": "How public-key handshakes scramble traffic on café Wi-Fi so eavesdroppers cannot read passwords."
+  },
+  {
+    "id": "phishing-defense",
+    "category": "cybersecurity",
+    "category_label": "Cybersecurity",
+    "difficulty": "intermediate",
+    "title": "Why Two-Factor Prompts Stop Stolen Passwords",
+    "seed": "Even if attackers leak one password, phishing-resistant second factors block silent logins."
+  },
+  {
+    "id": "compound-interest",
+    "category": "finance",
+    "category_label": "Finance",
+    "difficulty": "beginner",
+    "title": "What Is Compound Interest?",
+    "seed": "How returns earn returns over time like a rolling snowball—and why starting early beats tiny rate tweaks."
+  },
+  {
+    "id": "inflation-purchasing-power",
+    "category": "finance",
+    "category_label": "Finance",
+    "difficulty": "intermediate",
+    "title": "Inflation vs Purchasing Power",
+    "seed": "Why the same 1000 note buys fewer groceries over decades, and the difference between nominal and real value."
+  },
+  {
+    "id": "why-we-procrastinate",
+    "category": "psychology",
+    "category_label": "Psychology",
+    "difficulty": "beginner",
+    "title": "Why Do We Procrastinate?",
+    "seed": "Procrastination is rarely laziness—it is short-term mood repair avoiding discomfort or vague tasks."
+  },
+  {
+    "id": "cognitive-dissonance",
+    "category": "psychology",
+    "category_label": "Psychology",
+    "difficulty": "intermediate",
+    "title": "Cognitive Dissonance",
+    "seed": "Why holding two conflicting beliefs feels uncomfortable, nudging us to justify choices afterward."
+  },
+  {
+    "id": "how-black-holes-form",
+    "category": "astronomy",
+    "category_label": "Astronomy",
+    "difficulty": "beginner",
+    "title": "How Do Black Holes Form?",
+    "seed": "When a massive star runs out of fusion fuel, gravity wins and crushes its core past the event horizon."
+  },
+  {
+    "id": "redshift-expanding-universe",
+    "category": "astronomy",
+    "category_label": "Astronomy",
+    "difficulty": "intermediate",
+    "title": "Cosmic Redshift & Expanding Space",
+    "seed": "Why distant galaxies stretch light wavelengths toward red, just like a passing siren lowers its pitch."
+  },
+  {
+    "id": "printing-press-shift",
+    "category": "history",
+    "category_label": "History",
+    "difficulty": "beginner",
+    "title": "The Printing Press Effect",
+    "seed": "How movable type slashed copying costs and let everyday readers challenge gatekeepers of knowledge."
+  },
+  {
+    "id": "silk-road-exchange",
+    "category": "history",
+    "category_label": "History",
+    "difficulty": "intermediate",
+    "title": "How the Silk Road Moved Ideas",
+    "seed": "More than silk—paper, spices, astronomy, and languages travelled along interconnected relay towns."
+  },
+  {
+    "id": "chiaroscuro-light",
+    "category": "art",
+    "category_label": "Art",
+    "difficulty": "beginner",
+    "title": "Chiaroscuro: Drama With Light and Shadow",
+    "seed": "How Renaissance painters used stark contrast to turn flat canvas into glowing 3D depth."
+  },
+  {
+    "id": "negative-space-design",
+    "category": "art",
+    "category_label": "Art",
+    "difficulty": "intermediate",
+    "title": "Negative Space in Visual Art",
+    "seed": "Why what an artist leaves empty shapes the mood and focus as much as the subject itself."
+  },
+  {
+    "id": "trickster-archetype",
+    "category": "mythology",
+    "category_label": "Mythology",
+    "difficulty": "beginner",
+    "title": "The Trickster in World Mythology",
+    "seed": "Figures like Narada, Loki, and Anansi bend rules to expose human pride and spark change."
+  },
+  {
+    "id": "flood-myths-cultures",
+    "category": "mythology",
+    "category_label": "Mythology",
+    "difficulty": "intermediate",
+    "title": "Why Flood Myths Echo Across Cultures",
+    "seed": "From Manu to Gilgamesh, ancient river civilizations wove seasonal floods and memory into renewal stories."
+  },
+  {
+    "id": "zodiac-cultural-traditions",
+    "category": "astrology",
+    "category_label": "Astrology",
+    "difficulty": "beginner",
+    "title": "How Zodiac Traditions Began",
+    "seed": "Ancient Babylonian, Indian Jyotisha, and Greek sky-watchers mapped constellations as symbolic calendars and cultural storytelling."
+  },
+  {
+    "id": "sun-vs-moon-astrology",
+    "category": "astrology",
+    "category_label": "Astrology",
+    "difficulty": "intermediate",
+    "title": "Solar vs Lunar Calendars in Astrology",
+    "seed": "How Western tropical signs and Jyotisha nakshatras reflect two distinct cultural ways of reading sky cycles."
+  },
+  {
+    "id": "circadian-rhythm",
+    "category": "science",
+    "category_label": "Science",
+    "difficulty": "beginner",
+    "title": "Circadian Rhythm & Morning Light",
+    "seed": "How sunlight hitting your eyes sets a 24-hour biological clock for focus and sleep."
+  },
+  {
+    "id": "dopamine-prediction",
+    "category": "science",
+    "category_label": "Science",
+    "difficulty": "intermediate",
+    "title": "Dopamine & Reward Prediction Error",
+    "seed": "Why dopamine spikes for unexpected surprises rather than predictable rewards."
+  },
+  {
+    "id": "why-sky-is-blue",
+    "category": "general-knowledge",
+    "category_label": "General Knowledge",
+    "difficulty": "beginner",
+    "title": "Why Is the Sky Blue (and Sunsets Red)?",
+    "seed": "Rayleigh scattering bounces shorter blue light across the sky overhead, leaving reds for low sunset angles."
+  },
+  {
+    "id": "how-time-zones-began",
+    "category": "general-knowledge",
+    "category_label": "General Knowledge",
+    "difficulty": "intermediate",
+    "title": "Why Railway Timetables Invented Time Zones",
+    "seed": "Every town once kept its own solar noon until fast trains made a patchwork of clocks dangerous."
   },
   {
     "id": "second-order-thinking",
@@ -56,62 +216,6 @@
     "seed": "Asking 'and then what?' after the obvious first effect of a decision."
   },
   {
-    "id": "goodharts-law",
-    "category": "mental-models",
-    "category_label": "Mental Models",
-    "difficulty": "beginner",
-    "title": "Goodhart's Law",
-    "seed": "When a measure becomes a target, it stops being a good measure—like measuring developers by lines of code."
-  },
-  {
-    "id": "survivorship-bias",
-    "category": "mental-models",
-    "category_label": "Mental Models",
-    "difficulty": "beginner",
-    "title": "Survivorship Bias",
-    "seed": "Only studying the winners who made it back, while ignoring the silent failures."
-  },
-  {
-    "id": "inversion",
-    "category": "mental-models",
-    "category_label": "Mental Models",
-    "difficulty": "intermediate",
-    "title": "Inversion",
-    "seed": "Solving a hard goal by first listing everything guaranteed to make you fail, then avoiding those."
-  },
-  {
-    "id": "circadian-rhythm",
-    "category": "science",
-    "category_label": "Everyday Science",
-    "difficulty": "beginner",
-    "title": "Circadian Rhythm & Morning Light",
-    "seed": "How sunlight hitting your eyes sets a 24-hour biological clock for focus and sleep."
-  },
-  {
-    "id": "placebo-and-expectation",
-    "category": "science",
-    "category_label": "Everyday Science",
-    "difficulty": "beginner",
-    "title": "The Placebo Effect",
-    "seed": "Why belief and context trigger real physical changes in pain and mood."
-  },
-  {
-    "id": "entropy-and-disorder",
-    "category": "science",
-    "category_label": "Everyday Science",
-    "difficulty": "intermediate",
-    "title": "Entropy in Everyday Life",
-    "seed": "Why a messy desk happens effortlessly while keeping it tidy always costs energy."
-  },
-  {
-    "id": "dopamine-prediction",
-    "category": "science",
-    "category_label": "Everyday Science",
-    "difficulty": "intermediate",
-    "title": "Dopamine & Reward Prediction Error",
-    "seed": "Why dopamine spikes for unexpected surprises rather than predictable rewards."
-  },
-  {
     "id": "jobs-to-be-done",
     "category": "product",
     "category_label": "Product & Craft",
@@ -120,43 +224,11 @@
     "seed": "People don't buy a quarter-inch drill; they hire it to make a quarter-inch hole on a shelf."
   },
   {
-    "id": "progressive-disclosure",
-    "category": "product",
-    "category_label": "Product & Craft",
-    "difficulty": "beginner",
-    "title": "Progressive Disclosure",
-    "seed": "Showing only the essential choices first so complex tools stay calm and approachable."
-  },
-  {
-    "id": "hicks-law",
-    "category": "product",
-    "category_label": "Product & Craft",
-    "difficulty": "intermediate",
-    "title": "Hick's Law",
-    "seed": "How adding too many equal choices slows down decisions and causes hesitation."
-  },
-  {
     "id": "active-listening",
     "category": "communication",
     "category_label": "Communication & Career",
     "difficulty": "beginner",
     "title": "Reflective Listening",
     "seed": "Summarizing what someone meant in your own words before jumping to your reply."
-  },
-  {
-    "id": "blameless-postmortem",
-    "category": "communication",
-    "category_label": "Communication & Career",
-    "difficulty": "intermediate",
-    "title": "Blameless Postmortems",
-    "seed": "Fixing the system that let a human mistake reach production instead of blaming one person."
-  },
-  {
-    "id": "curse-of-knowledge",
-    "category": "communication",
-    "category_label": "Communication & Career",
-    "difficulty": "beginner",
-    "title": "The Curse of Knowledge",
-    "seed": "Why experts forget what it felt like not to know a concept, and skip the first bridge."
   }
 ]
