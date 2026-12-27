@@ -95,7 +95,7 @@ Write for an interview candidate, in plain English:
 
 def write(topic: str) -> dict:
     """One call that drafts the whole lesson."""
-    draft = sarvam.chat_json(WRITE, f"<topic>{topic}</topic>", LESSON, "lesson")
+    draft = sarvam.chat_json(WRITE, sarvam.wrap_untrusted("topic", topic[:120]), LESSON, "lesson")
     if draft.get("suitable") is not True:
         raise sarvam.SarvamError("I can't build a lesson on that one. Try another topic.")
     return draft
@@ -103,7 +103,10 @@ def write(topic: str) -> dict:
 
 def write_from_source(topic: str, source_text: str) -> dict:
     """Draft a lesson grounded in untrusted study material from an uploaded PDF."""
-    user = f"<topic>{topic}</topic>\n<source>\n{source_text[:8000]}\n</source>"
+    user = (
+        f"{sarvam.wrap_untrusted('topic', topic[:120])}\n"
+        f"{sarvam.wrap_untrusted('source', chr(10) + source_text[:8000] + chr(10))}"
+    )
     draft = sarvam.chat_json(WRITE_FROM_SOURCE, user, LESSON, "lesson")
     if draft.get("suitable") is not True:
         raise sarvam.SarvamError("I could not build a grounded practice session from that section.")

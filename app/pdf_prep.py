@@ -190,6 +190,11 @@ def _excerpt_grounded(excerpt: str, doc_text: str) -> bool:
     return hits >= max(1, min(2, len(tokens)))
 
 
+def _valid_page_ref(src_page: str, max_pages: int) -> bool:
+    nums = [int(n) for n in re.findall(r"\d+", src_page or "")]
+    return bool(nums) and all(1 <= n <= max_pages for n in nums)
+
+
 def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=None) -> dict:
     """Parse PDF bytes via Sarvam Document AI (with local fallback), extract grounded topics & questions."""
     clean_name = safe_filename(filename)
@@ -202,7 +207,7 @@ def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=
 
     raw = sarvam.chat_json(
         EXTRACT_TOPICS,
-        f"<document>\n{text[:24000]}\n</document>",
+        sarvam.wrap_untrusted("document", f"\n{text[:24000]}\n"),
         _EXTRACT_SCHEMA,
         "pdf_topics",
         temperature=0.1,
@@ -219,14 +224,20 @@ def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=
         if not title:
             continue
         excerpt = str(item.get("excerpt") or "").strip()[:1400]
+        src_page = " ".join(str(item.get("source_page") or "").split())[:40]
+        page_ok = _valid_page_ref(src_page, pages) if src_page else True
+        if not page_ok:
+            src_page = ""
+        excerpt_ok = _excerpt_grounded(excerpt, text) if excerpt else True
         topics.append({
             "id": key,
             "title": title,
             "kind": item.get("kind") if item.get("kind") in ("technical", "behavioural") else "technical",
             "priority": item.get("priority") if item.get("priority") in ("high", "medium") else "medium",
             "summary": " ".join(str(item.get("summary") or "").split())[:220],
-            "source_page": " ".join(str(item.get("source_page") or "").split())[:40],
+            "source_page": src_page,
             "source_heading": " ".join(str(item.get("source_heading") or "").split())[:100],
+            "source_grounded": bool(page_ok and excerpt_ok),
             "question_prompt": " ".join(str(item.get("question_prompt") or "").split())[:300],
             "excerpt": excerpt,
         })
@@ -236,6 +247,8 @@ def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=
 
     valid_topic_ids = {t["id"] for t in topics}
     questions = []
+    warnings = list(doc_data["warnings"] or [])
+    flagged_ungrounded = False
     q_limit = max(0, min(MAX_QUESTIONS, int(raw.get("q_count") or 0)))
     for key in _QUESTION_KEYS[:q_limit]:
         q = raw.get(key)
@@ -248,11 +261,16 @@ def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=
         src_type = q.get("source_type") if q.get("source_type") in ("document", "beyond_document") else "beyond_document"
         src_page = " ".join(str(q.get("source_page") or "").split())[:40]
         src_excerpt = " ".join(str(q.get("source_excerpt") or "").split())[:240]
+        grounded = False
         if src_type == "document":
-            has_page = bool(src_page and re.search(r"\d+", src_page))
-            if not (has_page or _excerpt_grounded(src_excerpt, text)):
+            page_ok = _valid_page_ref(src_page, pages)
+            excerpt_ok = _excerpt_grounded(src_excerpt or prompt, text)
+            if page_ok and excerpt_ok:
+                grounded = True
+            else:
                 src_type = "beyond_document"
                 src_page = ""
+                flagged_ungrounded = True
         if src_type == "beyond_document":
             src_page = ""
             if not src_excerpt:
@@ -266,7 +284,10 @@ def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=
             "source_type": src_type,
             "source_page": src_page,
             "source_excerpt": src_excerpt,
+            "source_grounded": grounded,
         })
+    if flagged_ungrounded:
+        warnings.append("Some question citations could not be verified against the uploaded pages and were marked beyond_document.")
 
     doc_id = secrets.token_urlsafe(12)
     _DOCS[doc_id] = {
@@ -276,7 +297,7 @@ def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=
         "pages": pages,
         "parser": doc_data["parser"],
         "partial": doc_data["partial"],
-        "warnings": doc_data["warnings"],
+        "warnings": warnings,
         "role_summary": " ".join(str(raw.get("role_summary") or "").split())[:220],
         "full_text": text[:16000],
         "topics": {t["id"]: t for t in topics},
@@ -291,10 +312,10 @@ def ingest_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", on_progress=
         "pages": pages,
         "parser": doc_data["parser"],
         "partial": doc_data["partial"],
-        "warnings": doc_data["warnings"],
+        "warnings": warnings,
         "role_summary": _DOCS[doc_id]["role_summary"],
         "topics": [
-            {k: t[k] for k in ("id", "title", "kind", "priority", "summary", "source_page", "source_heading")}
+            {k: t[k] for k in ("id", "title", "kind", "priority", "summary", "source_page", "source_heading", "source_grounded")}
             for t in topics
         ],
         "questions": questions,
@@ -379,3 +400,16 @@ def start_topic(doc_id: str, topic_id: str, language: str = "", question_id: str
 
     topic = lessons.make_from_source(item["title"], source)
     return {"kind": "technical", "topic": topic}
+
+
+def purge_session(sid: str) -> int:
+    """Immediately delete uploaded document state and background tasks for a session id from RAM."""
+    if not sid:
+        return 0
+    removed = 0
+    for store in (_DOCS, _TASKS):
+        doomed = [k for k, v in store.items() if v.get("sid") == sid]
+        for k in doomed:
+            store.pop(k, None)
+            removed += 1
+    return removed

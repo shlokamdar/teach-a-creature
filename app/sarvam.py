@@ -53,6 +53,14 @@ def for_session(sid: str):
         _session_id.reset(token)
 
 
+def wrap_untrusted(tag: str, text: str) -> str:
+    """Wrap untrusted user/document text inside an XML boundary after neutralizing tag breakouts."""
+    raw = str(text or "")
+    cleaned = "".join(c for c in raw if c.isprintable() or c.isspace())
+    escaped = cleaned.replace("<", "\u2039").replace(">", "\u203a")
+    return f"<{tag}>{escaped}</{tag}>"
+
+
 def current_session_id() -> str:
     return _session_id.get() or ""
 
@@ -448,9 +456,9 @@ def prism_verify(answer_text: str, concepts: list[dict], context_note: str = "")
     if not questions:
         return None
 
-    state = answer_text.strip()
+    state = wrap_untrusted("answer", answer_text.strip())
     if context_note:
-        state = f"Context:\n{context_note.strip()}\n\nLearner answer:\n{state}"
+        state = f"{wrap_untrusted('context', context_note.strip())}\n\n{state}"
 
     try:
         resp = _with_retry(lambda: client().decisions.create(
@@ -460,7 +468,7 @@ def prism_verify(answer_text: str, concepts: list[dict], context_note: str = "")
             request_options={"timeout_in_seconds": 15, "max_retries": 0},
         ))
     except Exception as err:
-        print(f"Sarvam Prism skipped/unavailable: {type(err).__name__}: {err}")
+        print(f"Sarvam Prism skipped/unavailable: {type(err).__name__}")
         return None
 
     answers = getattr(resp, "answers", None) or {}
@@ -470,9 +478,9 @@ def prism_verify(answer_text: str, concepts: list[dict], context_note: str = "")
         if not ans:
             continue
         choice = str(getattr(ans, "choice", "") or "").strip()
-        conf = float(getattr(ans, "confidence", 0.0) or 0.0)
+        conf = max(0.0, min(1.0, float(getattr(ans, "confidence", 0.0) or 0.0)))
         raw_probs = getattr(ans, "probabilities", None) or {}
-        probs = {str(k): round(float(v), 3) for k, v in raw_probs.items()}
+        probs = {str(k): round(max(0.0, min(1.0, float(v))), 3) for k, v in raw_probs.items()}
         if choice in ("correct", "incomplete", "contradicted", "not_addressed"):
             out[cid] = {"decision": choice, "confidence": round(conf, 3), "probabilities": probs}
     return out or None

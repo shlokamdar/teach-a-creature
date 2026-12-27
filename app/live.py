@@ -80,7 +80,7 @@ def connect() -> dict:
         print(f"Sarvam live call: {type(err).__name__}")
         raise sarvam.SarvamError("The live call could not connect. Please try again.") from err
     if reply.status_code != 200:
-        print(f"Sarvam live call: {reply.status_code} {reply.text[:300]}")
+        print(f"Sarvam live call failed: HTTP {reply.status_code}")
         raise sarvam.SarvamError({
             401: "Sarvam did not accept VOICE_API_KEY. It has to be the key from the Voice Agents dashboard.",
             403: "This key does not belong to this organisation or workspace. Check the VOICE_ values in .env.",

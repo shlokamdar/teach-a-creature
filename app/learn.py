@@ -135,14 +135,15 @@ def shuffle_concept(category: str = "any", difficulty: str = "beginner",
     if custom_topic.strip():
         prompt = (
             f"Difficulty: {diff}\n"
-            f"<topic>{custom_topic.strip()[:80]}</topic>\n"
-            f"Avoid repeating these concepts: <avoid>{avoid_text}</avoid>"
+            f"{sarvam.wrap_untrusted('topic', custom_topic.strip()[:80])}\n"
+            f"Avoid repeating these concepts: {sarvam.wrap_untrusted('avoid', avoid_text)}"
         )
     elif seed:
+        seed_text = f"{seed['title']}: {seed['seed']}"
         prompt = (
             f"Difficulty: {diff}\n"
             f"Category: {seed['category_label']}\n"
-            f"<seed>{seed['title']}: {seed['seed']}</seed>\n"
+            f"{sarvam.wrap_untrusted('seed', seed_text)}\n"
             f"Teach this exact concept cleanly at the requested difficulty."
         )
     else:
@@ -150,7 +151,7 @@ def shuffle_concept(category: str = "any", difficulty: str = "beginner",
             f"Difficulty: {diff}\n"
             f"Category: {cat_label}\n"
             f"Pick a fascinating, practical concept in this category that is NOT in <avoid>.\n"
-            f"<avoid>{avoid_text}</avoid>"
+            f"{sarvam.wrap_untrusted('avoid', avoid_text)}"
         )
 
     concept = sarvam.chat_json(TEACH_CONCEPT, prompt, _CONCEPT_SCHEMA, "learn_concept", temperature=0.4)
@@ -237,8 +238,8 @@ def respond(session_id: str, words: str = "", action: str = "") -> dict:
             f"Concept: {concept['title']} ({session['difficulty']})\n"
             f"Core takeaway: {concept['key_takeaway']}\n"
             f"Application question waiting next: {concept['application_question']}\n\n"
-            f"Conversation so far:\n{history_text}\n\n"
-            f"<learner>{learner_msg}</learner>"
+            f"Conversation so far:\n{sarvam.wrap_untrusted('history', chr(10) + history_text + chr(10))}\n\n"
+            f"{sarvam.wrap_untrusted('learner', learner_msg)}"
         )
         res = sarvam.chat_json(RESPOND_LESSON, prompt, _RESPOND_SCHEMA, "learn_respond", temperature=0.2)
         reply_en = res["reply"].strip()
@@ -288,8 +289,8 @@ def respond(session_id: str, words: str = "", action: str = "") -> dict:
         f"Concept: {concept['title']}\n"
         f"Core takeaway: {concept['key_takeaway']}\n"
         f"Application question: {concept['application_question']}\n"
-        f"Conversation so far:\n{history_text}\n\n"
-        f"<answer>{cleaned}</answer>"
+        f"Conversation so far:\n{sarvam.wrap_untrusted('history', chr(10) + history_text + chr(10))}\n\n"
+        f"{sarvam.wrap_untrusted('answer', cleaned)}"
     )
     res = sarvam.chat_json(CHECK_APPLICATION, prompt, _CHECK_SCHEMA, "learn_check", temperature=0.1)
     outcome = res["outcome"]
@@ -319,3 +320,13 @@ def respond(session_id: str, words: str = "", action: str = "") -> dict:
         "line": creatures.line_for(reply_en, lang),
         "language": lang,
     }
+
+
+def purge_session(sid: str) -> int:
+    """Delete all Learn sessions belonging to a session id from RAM."""
+    if not sid:
+        return 0
+    doomed = [k for k, v in _sessions.items() if v.get("sid") == sid]
+    for k in doomed:
+        _sessions.pop(k, None)
+    return len(doomed)
