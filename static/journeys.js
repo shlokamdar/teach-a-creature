@@ -1617,6 +1617,11 @@
     li.append(text);
   }
 
+  function setLearnView(view) {
+    const el = $("learn");
+    if (el) el.dataset.learnView = view;
+  }
+
   function showLearnRecap(takeawayText) {
     $("learn-recap-takeaway").textContent = takeawayText || learnSession?.cards?.takeaway || "";
     const nextRow = $("learn-next-chips");
@@ -1626,11 +1631,36 @@
       btn.type = "button";
       btn.onclick = () => {
         $("learn-custom").value = sug.title;
-        shuffleConcept();
+        shuffleConcept({ surprise: false });
       };
     }
     $("learn-recap-card").hidden = false;
+    setLearnView("recap");
   }
+
+  $("learn-back-setup")?.addEventListener("click", () => {
+    stopJourneyAudio();
+    stopHandsFree?.();
+    stopJourneyTimer?.();
+    $("learn-stage").hidden = true;
+    $("learn-empty").hidden = false;
+    setLearnView("setup");
+  });
+
+  $("learn-end-recap")?.addEventListener("click", () => {
+    if (!learnSession) return;
+    stopJourneyAudio();
+    stopHandsFree?.();
+    stopJourneyTimer?.();
+    saveDiscoveryEntry({
+      title: learnSession.title,
+      category_label: learnSession.category_label,
+      difficulty: learnSession.difficulty,
+      takeaway: learnSession.cards?.takeaway || "",
+    }, true);
+    updateLearnMeta();
+    showLearnRecap(learnSession.cards?.takeaway || "");
+  });
 
   function renderLearnQuickChips(stage) {
     const row = $("learn-quick-chips");
@@ -1691,6 +1721,7 @@
     $("learn-empty").hidden = true;
     $("learn-onboarding").hidden = true;
     $("learn-stage").hidden = false;
+    setLearnView(learnListenMode ? "listen" : "session");
     $("learn-concept-title").textContent = window.WobbleI18n ? WobbleI18n.t("common.thinking") : "Wobble is thinking…";
     $("learn-wobble-line").textContent = "";
     showOriginalTranscript(null);

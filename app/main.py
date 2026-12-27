@@ -285,6 +285,8 @@ def _with_security_headers(response: Response, path: str) -> Response:
     response.headers.setdefault("Content-Security-Policy", _CSP_HEADER)
     if path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
+    elif path in ("/", "/index.html") or path.endswith((".js", ".css")):
+        response.headers.setdefault("Cache-Control", "no-cache")
     return response
 
 

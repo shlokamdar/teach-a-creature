@@ -159,7 +159,7 @@ function show(screen, focus = true) {
   const prev = document.body.dataset.screen;
   document.body.dataset.screen = screen;
   document.body.dataset.mode = mode;
-  for (const name of ["home", "walkthrough", "setup", "room", "star-room", "learn", "quickprep-room", "rehearsal-room", "wobbles", "phone", "briefing"]) {
+  for (const name of ["home", "hub", "walkthrough", "setup", "room", "star-room", "learn", "quickprep-room", "rehearsal-room", "wobbles", "phone", "briefing"]) {
     const el = $(name);
     if (el) el.hidden = name !== screen;
   }
@@ -170,6 +170,7 @@ function show(screen, focus = true) {
   document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).getPropertyValue("--page").trim();
   document.title = {
     home: "Wobble",
+    hub: "What are we doing today?. Wobble",
     walkthrough: "Guided demo. Wobble",
     setup: "Practice. Wobble",
     room: `${MODES[mode].name}. Wobble`,
@@ -1440,7 +1441,59 @@ $("home-quickprep-btn").onclick = () => {
   show("setup");
   window.WobbleJourneys?.selectPracticeTab("tab-quickprep");
 };
-$("enter-wobble-home").onclick = () => show("setup");
+$("enter-wobble-home").onclick = () => show("hub");
+$("nav-enter-wobble")?.addEventListener("click", () => show("hub"));
+$("hub-practice-btn")?.addEventListener("click", () => {
+  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("practice");
+  show("setup");
+});
+$("hub-learn-btn")?.addEventListener("click", () => {
+  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("learn");
+  show("learn");
+});
+$("hub-wobbles-btn")?.addEventListener("click", () => {
+  window.WobbleNotebook?.render();
+  show("wobbles");
+});
+$("hub-quickprep-btn")?.addEventListener("click", () => {
+  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("practice");
+  show("setup");
+  window.WobbleJourneys?.selectPracticeTab("tab-quickprep");
+});
+$("hub-lang-btn")?.addEventListener("click", () => {
+  if ($("lang-drawer")) {
+    $("lang-drawer").hidden = false;
+    $("lang-settings-btn")?.setAttribute("aria-expanded", "true");
+    $("lang-ui-select")?.focus();
+  }
+});
+$("hub-home-btn")?.addEventListener("click", () => show("home"));
+
+// Hero guided preview (zero paid API calls)
+(() => {
+  const steps = [
+    { pose: "confused", badge: "Shaky", cls: "hp-state shaky", label: "Morning sunlight prompt", text: "“Wait—do I have to open the curtains after I wake up?”", note: "Zero paid API calls", btn: "See Wobble reply →" },
+    { pose: "thinking", badge: "Thinking", cls: "hp-state thinking", label: "You answered", text: "“I leave them open at night so morning light comes in automatically.”", note: "Checking meaning, not exact words", btn: "See it click →" },
+    { pose: "happy", badge: "Steady", cls: "hp-state steady", label: "Wobble replies", text: "“That works brilliantly! Morning light still resets your body clock.”", note: "Concept clicked · zero paid calls", btn: "Replay preview ↺" },
+  ];
+  let idx = 0;
+  function renderStep() {
+    const s = steps[idx];
+    if (!$("hp-wobble")) return;
+    pose($("hp-wobble"), s.pose);
+    $("hp-badge").textContent = s.badge;
+    $("hp-badge").className = s.cls;
+    $("hp-label").textContent = s.label;
+    $("hp-text").textContent = s.text;
+    $("hp-step-note").textContent = s.note;
+    $("hp-next-btn").textContent = s.btn;
+  }
+  $("hp-next-btn")?.addEventListener("click", () => {
+    idx = (idx + 1) % steps.length;
+    renderStep();
+  });
+  renderStep();
+})();
 $("call-top").onclick = $("to-call").onclick = () => openPhone();
 $("ring-me").onclick = () => openPhone(true);
 
