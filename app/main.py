@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import access, behavioral, creatures, engine, language, learn, lessons, limits, live, pdf_prep, quickprep, rounds, sarvam
+from app import access, behavioral, creatures, engine, language, learn, lessons, limits, live, pdf_prep, quickprep, rehearsal, rounds, sarvam
 from app.sarvam import SarvamError
 
 # Some Windows PCs serve .js files as plain text without this.
@@ -147,6 +147,26 @@ class WobbleRevisitRequest(BaseModel):
     previous_question: str = Field("", max_length=400)
     words: str = Field("", max_length=3000)
     language: str = Field("", pattern=LANGUAGE)
+
+
+class RehearsalStartRequest(BaseModel):
+    source_kind: str = Field("topic", pattern="^(topic|hr|pdf)$")
+    topic_id: str = Field("", max_length=60)
+    custom_topic: str = Field("", max_length=80)
+    hr_category: str = Field("", max_length=40)
+    question_id: str = Field("", max_length=60)
+    doc_id: str = Field("", max_length=40)
+    language: str = Field("", pattern=LANGUAGE)
+
+
+class RehearsalAnswerRequest(BaseModel):
+    session_id: str = Field(max_length=40)
+    item_id: str = Field(max_length=20)
+    words: str = Field("", max_length=3500)
+
+
+class RehearsalFinishRequest(BaseModel):
+    session_id: str = Field(max_length=40)
 
 
 def _client_ip(request: Request) -> str:
@@ -801,6 +821,43 @@ def wobbles_revisit(body: WobbleRevisitRequest):
         words=words,
         code=body.language,
     )
+
+
+# ---- 5-Minute Interview Rehearsal ----
+
+@app.post("/api/rehearsal/start")
+def rehearsal_start(body: RehearsalStartRequest):
+    try:
+        return rehearsal.start_rehearsal(
+            source_kind=body.source_kind,
+            topic_id=body.topic_id,
+            custom_topic=body.custom_topic,
+            hr_category=body.hr_category,
+            question_id=body.question_id,
+            doc_id=body.doc_id,
+            code=body.language,
+        )
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from None
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from None
+
+
+@app.post("/api/rehearsal/answer")
+def rehearsal_answer(body: RehearsalAnswerRequest):
+    words = _clean(body.words, 2)
+    res = rehearsal.answer_step(body.session_id, body.item_id, words)
+    if res is None:
+        raise HTTPException(404, "That rehearsal session expired. Start a fresh 5-minute rehearsal.")
+    return res
+
+
+@app.post("/api/rehearsal/finish")
+def rehearsal_finish(body: RehearsalFinishRequest):
+    res = rehearsal.finish_rehearsal(body.session_id)
+    if res is None:
+        raise HTTPException(404, "That rehearsal session expired. Start a fresh 5-minute rehearsal.")
+    return res
 
 
 # Keep this last, so it does not swallow the /api routes.

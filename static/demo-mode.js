@@ -250,6 +250,7 @@
   const starSessions = {};
   const learnSessions = {};
   const qpSessions = {};
+  const rehearsalSessions = {};
   let seq = 0;
 
   let activeDemo = false;
@@ -538,6 +539,85 @@
     };
   }
 
+  function handleRehearsalStart(body) {
+    const id = `demo-rh-${++seq}`;
+    const isHr = body.source_kind === "hr";
+    const t = DEMO_TOPICS[body.topic_id] || DEMO_TOPICS["sg-vs-nacl"];
+    const items = isHr
+      ? [
+          { id: "q1", step: 1, is_scenario: false, concept: "Situation & Context", question: "Demo HR: Briefly set the scene for a technical disagreement on your team.", misconception_watch: "Skipping why the disagreement mattered", source_note: "HR bank · Demo", line: { text: "Demo HR: Briefly set the scene for a technical disagreement on your team.", language: "en", voice: nextDemoVoiceId() }, status: "pending", followed_up: false },
+          { id: "q2", step: 2, is_scenario: false, concept: "Personal Action", question: "What concrete step did YOU take to evaluate both approaches?", misconception_watch: "Saying 'we decided' instead of what you did", source_note: "HR bank · Demo", line: { text: "What concrete step did YOU take to evaluate both approaches?", language: "en", voice: nextDemoVoiceId() }, status: "pending", followed_up: false },
+          { id: "q3", step: 3, is_scenario: false, concept: "Measurable Outcome", question: "How did the decision impact latency, reliability, or team velocity?", misconception_watch: "Ending without an outcome or lesson", source_note: "HR bank · Demo", line: { text: "How did the decision impact latency, reliability, or team velocity?", language: "en", voice: nextDemoVoiceId() }, status: "pending", followed_up: false },
+          { id: "scenario", step: 4, is_scenario: true, concept: "Trade-off Pushback", question: "Demo scenario: Suppose a senior stakeholder still disagrees 24h before launch. How do you handle that?", misconception_watch: "Escalating blindly without data", source_note: "Scenario · Demo", line: { text: "Demo scenario: Suppose a senior stakeholder still disagrees 24h before launch. How do you handle that?", language: "en", voice: nextDemoVoiceId() }, status: "pending", followed_up: false },
+        ]
+      : [
+          ...t.points.slice(0, 3).map((p, idx) => ({
+            id: `q${idx + 1}`, step: idx + 1, is_scenario: false, concept: p.label,
+            question: `Demo question: ${t.questions[p.id] || p.label}`, misconception_watch: "Demo guide check",
+            source_note: "Demo sample", line: { text: `Demo question: ${t.questions[p.id] || p.label}`, language: "en", voice: nextDemoVoiceId() },
+            status: "pending", followed_up: false, pointId: p.id,
+          })),
+          { id: "scenario", step: 4, is_scenario: true, concept: "Real-world scenario",
+            question: `Demo scenario: ${t.scenario.text}`, misconception_watch: "Applying concepts under constraints",
+            source_note: "Demo sample", line: { text: `Demo scenario: ${t.scenario.text}`, language: "en", voice: nextDemoVoiceId() },
+            status: "pending", followed_up: false },
+        ];
+    const s = { id, title: isHr ? "Demo · HR Rehearsal" : `Demo · ${t.title}`, summary: "Offline demo 5-min rehearsal (zero Sarvam calls).", minutes: 5, topicId: t.id, topic: t, items, answers: {} };
+    rehearsalSessions[id] = s;
+    return { session_id: id, title: s.title, summary: s.summary, minutes: 5, items };
+  }
+
+  function handleRehearsalAnswer(body) {
+    const s = rehearsalSessions[body.session_id];
+    const item = s?.items.find((x) => x.id === body.item_id);
+    if (!item) throw new Error("Demo rehearsal session expired.");
+    const words = String(body.words || "").trim();
+    let verdict = "getting";
+    let evidence = words.slice(0, 60) || null;
+    if (item.pointId) {
+      const pt = s.topic.points.find((p) => p.id === item.pointId);
+      const r = judge(s.topicId, [pt], words)[0];
+      verdict = r.verdict === "correct" ? "steady" : r.verdict === "misconception" ? "shaky" : "getting";
+      evidence = r.evidence;
+    } else if (words.split(/\s+/).length >= 10) {
+      verdict = "steady";
+    }
+    item.status = verdict;
+    s.answers[item.id] = { verdict, evidence, words };
+    const followUp = verdict === "steady" || item.followed_up ? "" : `Say a little more on: ${item.misconception_watch}.`;
+    if (followUp) item.followed_up = true;
+    const feedback = verdict === "steady" ? "Demo check: Solid explanation grounded in your words." : "Demo check: Try tightening the missing condition and retrying.";
+    return {
+      session_id: s.id, item_id: item.id, verdict,
+      mood: verdict === "steady" ? "celebrating" : verdict === "shaky" ? "confused" : "encouraging",
+      evidence, evidence_checked: false, feedback, follow_up: followUp,
+      revision_note: item.misconception_watch, can_retry: true,
+      line: { text: feedback, language: "en", voice: nextDemoVoiceId() }, language: "en",
+    };
+  }
+
+  function handleRehearsalFinish(body) {
+    const s = rehearsalSessions[body.session_id];
+    if (!s) throw new Error("Demo rehearsal session expired.");
+    const strengths = s.items.filter((i) => i.status === "steady").map((i) => ({ concept: i.concept, evidence: s.answers[i.id]?.evidence || "", note: "Covered clearly in demo." }));
+    const gaps = s.items.filter((i) => i.status !== "steady").map((i) => ({
+      concept: i.concept, status: i.status === "shaky" ? "Shaky" : "Getting there",
+      issue: "Needs clearer detail (Demo)", original_answer: s.answers[i.id]?.words || "",
+      feedback: i.misconception_watch, revision_note: i.misconception_watch, question: i.question,
+    }));
+    const target = gaps[0] || s.items[0];
+    return {
+      session_id: s.id, title: s.title, strengths, gaps,
+      improved_answer: {
+        concept: target.concept, question: target.question,
+        what_you_said: target.original_answer || "Sample draft in demo.",
+        better_version: "Demo example: State the core rule first, explain why return traffic or trade-offs behave that way, and connect it to the incident.",
+        why_better: "Direct, structured, and names the underlying mechanism.",
+      },
+      revisit_questions: s.items.slice(0, 2).map((i) => i.question),
+    };
+  }
+
   function sampleTranscriptFor(context, topicId, stage, asked) {
     if (context === "learn") return "Okay, got it!";
     if (context === "star") return "During our Q3 release, the API was failing under load and I needed to stabilize it before Monday. I profiled the slow endpoints and added caching, which cut p95 latency in half.";
@@ -615,6 +695,9 @@
     if (path === "/api/quickprep/plan") return handleQuickPrepPlan(body);
     if (path === "/api/quickprep/assess") return handleQuickPrepAssess(body);
     if (path === "/api/wobbles/revisit") return handleWobbleRevisit(body);
+    if (path === "/api/rehearsal/start") return handleRehearsalStart(body);
+    if (path === "/api/rehearsal/answer") return handleRehearsalAnswer(body);
+    if (path === "/api/rehearsal/finish") return handleRehearsalFinish(body);
     if (path === "/api/pdf/start") {
       if (body.topic_id === "beh-incident") {
         return { kind: "behavioural", session: handleDemoApi("/api/behavioral/start", { custom_question: "Tell me about a time you handled a critical production incident and communicated with stakeholders." }) };

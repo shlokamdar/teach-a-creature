@@ -298,6 +298,10 @@
           <i data-icon="clock"></i>
           <span><b>Interview in 15 min?</b><small>Prioritised rapid sprint</small></span>
         </button>
+        <button id="tab-rehearsal" class="path-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-rehearsal">
+          <i data-icon="mic"></i>
+          <span><b>5-min rehearsal</b><small>Adaptive loop + recap</small></span>
+        </button>
       </div>
 
       <!-- Path A: Choose a topic -->
@@ -476,6 +480,52 @@
           </div>
           <p id="qp-plan-summary" class="small"></p>
           <ol id="qp-plan-list" class="qp-plan-list"></ol>
+        </div>
+      </div>
+
+      <!-- Path E: 5-Minute Interview Rehearsal -->
+      <div id="panel-rehearsal" role="tabpanel" aria-labelledby="tab-rehearsal" hidden>
+        <div class="card qp-setup-card">
+          <div class="spread">
+            <div>
+              <p class="mono amber">Signature experience</p>
+              <h2>5-minute Interview Rehearsal</h2>
+              <p class="small">3–4 adaptive questions plus one real-world application scenario. Wobble listens, adapts follow-ups to what you actually say, lets you pause or retry without penalty, and builds an evidence-backed recap.</p>
+            </div>
+            <img class="wobble" data-pose="asking" alt="">
+          </div>
+
+          <div class="row" role="group" aria-label="Rehearsal source">
+            <button id="rh-pick-topic" class="pill" type="button" aria-pressed="true">Topic</button>
+            <button id="rh-pick-hr" class="pill" type="button" aria-pressed="false">HR &amp; behavioural bank</button>
+            <button id="rh-pick-pdf" class="pill" type="button" aria-pressed="false">Uploaded study-guide PDF</button>
+          </div>
+
+          <fieldset id="rh-src-topic">
+            <legend>Pick or enter a topic</legend>
+            <select id="rh-topic"></select>
+            <label for="rh-custom" class="small">Or enter any technical topic</label>
+            <input id="rh-custom" type="text" maxlength="80" placeholder="e.g. Redis caching, Idempotent APIs, System design">
+          </fieldset>
+
+          <fieldset id="rh-src-hr" hidden>
+            <legend>Pick an HR theme or question</legend>
+            <select id="rh-hr-cat"></select>
+            <label for="rh-hr-q" class="small">Or pick one specific question</label>
+            <select id="rh-hr-q"></select>
+          </fieldset>
+
+          <fieldset id="rh-src-pdf" hidden>
+            <legend>Use your uploaded job-role study guide</legend>
+            <select id="rh-pdf-select"><option value="">None uploaded yet</option></select>
+            <label class="pill qp-upload-pill" for="rh-pdf-file"><i data-icon="upload"></i><span>Upload PDF here</span><input id="rh-pdf-file" type="file" accept="application/pdf,.pdf" class="sr"></label>
+          </fieldset>
+
+          <div class="row">
+            <button id="rh-start" class="primary" type="button"><i data-icon="mic"></i>Start 5-minute rehearsal</button>
+            <span id="rh-status" class="small" role="status"></span>
+          </div>
+          <p id="rh-error" class="error" role="alert"></p>
         </div>
       </div>
 
@@ -843,6 +893,112 @@
       </div>
     </section>
 
+    <!-- 5D-2. 5-Minute Interview Rehearsal Room -->
+    <section id="rehearsal-room" aria-labelledby="rh-q-text" hidden>
+      <div class="qp-hud card">
+        <div class="qp-clock-wrap">
+          <svg class="desk-clock" viewBox="0 0 44 44" aria-hidden="true">
+            <circle cx="22" cy="22" r="18" fill="#11142c" stroke="#f5b864" stroke-width="2"/>
+            <circle cx="22" cy="22" r="2" fill="#f5b864"/>
+            <line x1="22" y1="22" x2="22" y2="12" stroke="#f4f0e8" stroke-width="2" stroke-linecap="round"/>
+            <line class="clock-hand" x1="22" y1="22" x2="31" y2="22" stroke="#f5b864" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <b id="rh-timer" class="mono amber" role="timer">05:00</b>
+            <span id="rh-timer-note" class="small">5-min focused rehearsal · no penalty</span>
+          </div>
+        </div>
+        <div class="row">
+          <button id="rh-pause" class="pill" type="button" aria-pressed="false"><i data-icon="pause"></i><span>Pause timer</span></button>
+          <button id="rh-finish-btn" class="secondary" type="button">Finish &amp; recap</button>
+        </div>
+      </div>
+
+      <nav id="rh-steps" class="qp-steps" aria-label="Rehearsal questions"></nav>
+
+      <div id="rh-active">
+        <div class="star-ask">
+          <img id="rh-wobble" class="wobble" alt="">
+          <div>
+            <p id="rh-step-meta" class="mono amber"></p>
+            <h1 id="rh-q-text" tabindex="-1" aria-live="polite"></h1>
+            <p id="rh-trap" class="small"></p>
+            <button id="rh-hear" class="text" type="button"><i data-icon="volume"></i><span>Hear question</span></button>
+          </div>
+        </div>
+
+        <form id="rh-talk" class="card">
+          <div class="spread">
+            <label for="rh-words">Your spoken answer</label>
+            <span id="rh-voice-state" class="mono" role="status">Ready</span>
+          </div>
+          <textarea id="rh-words" rows="4" maxlength="3500" placeholder="Tap the mic and answer out loud, or type here. Edit your transcript anytime before sending."></textarea>
+          <div class="controls-bar">
+            <button id="rh-mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="rh-mic-label">Answer out loud</span></button>
+            <span id="rh-bars" class="bars" aria-hidden="true"></span>
+            <p id="rh-status-bar" class="small"></p>
+            <button id="rh-skip" class="text" type="button"><i data-icon="skip-forward"></i>Skip for now</button>
+            <button id="rh-send" class="primary" type="submit" disabled>Check answer</button>
+          </div>
+        </form>
+
+        <div id="rh-feedback" class="card star-feedback" hidden aria-live="polite">
+          <div class="spread">
+            <h2 id="rh-fb-verdict"></h2>
+            <div class="row">
+              <span id="rh-fb-ev" class="evidence-badge" hidden>Evidence checked</span>
+              <span id="rh-fb-badge" class="mono"></span>
+            </div>
+          </div>
+          <p id="rh-fb-text"></p>
+          <p id="rh-fb-followup" class="rh-followup" hidden></p>
+          <p id="rh-fb-quote" class="said" hidden></p>
+          <p id="rh-fb-note" class="small"></p>
+          <div class="row">
+            <button id="rh-next" class="primary" type="button">Next question<i data-icon="arrow-right"></i></button>
+            <button id="rh-retry" class="secondary" type="button">Retry / refine answer</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rh-recap" class="card qp-recap" hidden>
+        <div class="spread">
+          <div>
+            <p class="mono amber">Interview Rehearsal Recap</p>
+            <h2 id="rh-recap-title">How that rehearsal went</h2>
+          </div>
+          <img id="rh-recap-wobble" class="wobble" alt="">
+        </div>
+        <div class="boxes">
+          <div class="box">
+            <p class="mono mint">Evidence-backed strengths</p>
+            <ul id="rh-recap-strengths"></ul>
+          </div>
+          <div class="box sharpen">
+            <p class="mono amber">Real gaps (saved to My Wobbles)</p>
+            <ul id="rh-recap-gaps"></ul>
+          </div>
+        </div>
+        <div class="rh-improved">
+          <p class="mono lavender">One improved answer example</p>
+          <p id="rh-improved-q" class="small"></p>
+          <div class="rh-box-compare">
+            <div><span class="mono">What you said</span><p id="rh-improved-draft" class="small"></p></div>
+            <div><span class="mono mint">Stronger phrasing</span><p id="rh-improved-better"></p></div>
+          </div>
+          <p id="rh-improved-why" class="small"></p>
+        </div>
+        <div class="qp-remember">
+          <p class="mono lavender">Questions worth revisiting</p>
+          <ol id="rh-recap-revisit"></ol>
+        </div>
+        <div class="row">
+          <button id="rh-open-wobbles" class="primary" type="button"><i data-icon="notebook"></i>Open My Wobbles</button>
+          <button id="rh-another" class="secondary" type="button">Another 5-min rehearsal</button>
+        </div>
+      </div>
+    </section>
+
     <!-- 5E. My Wobbles Notebook -->
     <section id="wobbles" aria-labelledby="wobbles-title" hidden>
       <div class="intro">
@@ -1034,5 +1190,6 @@
   <script src="app.js"></script>
   <script src="journeys.js"></script>
   <script src="quickprep.js"></script>
+  <script src="rehearsal.js"></script>
 </body>
 </html>

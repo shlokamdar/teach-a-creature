@@ -49,7 +49,7 @@
 
   window.onScreenChange = (screen) => {
     if (screen !== "walkthrough") window.WobbleWalkthrough?.stop();
-    if (!["star-room", "learn", "quickprep-room", "wobbles"].includes(screen)) {
+    if (!["star-room", "learn", "quickprep-room", "rehearsal-room", "wobbles"].includes(screen)) {
       stopJourneyAudio();
       if (activeRecorder) {
         activeRecorder.cancel();
@@ -220,6 +220,7 @@
     ["tab-behavioral", "panel-behavioral"],
     ["tab-pdf", "panel-pdf"],
     ["tab-quickprep", "panel-quickprep"],
+    ["tab-rehearsal", "panel-rehearsal"],
   ];
 
   function selectPracticeTab(activeTabId) {

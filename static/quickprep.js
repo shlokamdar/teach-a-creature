@@ -134,6 +134,21 @@
         last_question: session.application_question || "",
       });
     },
+    collectFromRehearsal(recap) {
+      for (const gap of recap?.gaps || []) {
+        upsertWobble({
+          key: `Rehearsal::${recap.title}::${gap.concept}`,
+          topic: recap.title,
+          concept: gap.concept,
+          issue: gap.issue || "Gap spotted in 5-minute rehearsal",
+          original_answer: gap.original_answer || "",
+          feedback: gap.feedback || "",
+          revision_note: gap.revision_note || "",
+          status: gap.status || "Getting there",
+          last_question: gap.question || "",
+        });
+      }
+    },
     render: renderWobbles,
   };
   window.WobbleNotebook = Notebook;

@@ -140,14 +140,14 @@ const callWobble = wobbleWith($("call-wobble"), $("call-ideas"));
 
 // ---- Screens ----
 
-const inSession = () => ["room", "phone", "star-room", "quickprep-room"].includes(document.body.dataset.screen);
+const inSession = () => ["room", "phone", "star-room", "quickprep-room", "rehearsal-room"].includes(document.body.dataset.screen);
 
 function show(screen, focus = true) {
   if (!["home", "setup", "learn", "wobbles", "walkthrough"].includes(screen)) $("toast").textContent = "";
   const prev = document.body.dataset.screen;
   document.body.dataset.screen = screen;
   document.body.dataset.mode = mode;
-  for (const name of ["home", "walkthrough", "setup", "room", "star-room", "learn", "quickprep-room", "wobbles", "phone", "briefing"]) {
+  for (const name of ["home", "walkthrough", "setup", "room", "star-room", "learn", "quickprep-room", "rehearsal-room", "wobbles", "phone", "briefing"]) {
     const el = $(name);
     if (el) el.hidden = name !== screen;
   }
@@ -164,6 +164,7 @@ function show(screen, focus = true) {
     "star-room": "Behavioural STAR. Wobble",
     learn: "Learn something new. Wobble",
     "quickprep-room": "Quick Prep. Wobble",
+    "rehearsal-room": "5-min Rehearsal. Wobble",
     wobbles: "My Wobbles. Wobble",
     phone: "Call. Wobble",
     briefing: "Learning recap. Wobble",
