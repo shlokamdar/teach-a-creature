@@ -309,7 +309,7 @@
 
   function handleTeach(body) {
     const t = DEMO_TOPICS[body.topic];
-    if (!t) throw new Error("In the free demo, choose one of the 3 curated AWS topics, or enter an access code to create custom topics.");
+    if (!t) throw new Error("In the free demo, choose one of the 3 curated AWS topics, or go live to create custom topics.");
     const results = judge(body.topic, t.points, body.words);
     const l = { id: `demo-l-${++seq}`, topicId: body.topic, topic: t, first: results, now: results, asked: [], helped: [], hints: {}, mode: body.mode || "warmup" };
     lessons[l.id] = l;
@@ -708,7 +708,7 @@
         topic: { id: body.topic_id, title: `${t.title} (Demo PDF)`, prompt: `Demo PDF topic: Explain ${t.title} out loud.`, sides: t.sides, made_by_ai: false, points: t.points.map((p) => ({ id: p.id, label: p.label, short: p.label, side: "both" })) },
       };
     }
-    throw new Error("This feature requires full access. Enter an access code to use live features.");
+    throw new Error("This is a live feature, so it is not part of the preview.");
   }
 
   // The one script behind both the homepage card and the practice walkthrough.
@@ -1001,7 +1001,7 @@
   };
   $("wt-unlock-btn").onclick = () => {
     wtAudio.pause();
-    WobbleApp.openUnlockModal("Ready to practise yourself? Enter an access code to unlock live recording, custom topics, PDF coaching, and personalised feedback.");
+    WobbleApp.openUnlockModal("Ready to practise yourself? Go live for your own voice, custom topics, PDF coaching and personalised feedback.");
   };
 
   window.WobbleWalkthrough = {

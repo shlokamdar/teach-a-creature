@@ -82,13 +82,13 @@ class Day4BackendAndStaticTests(unittest.TestCase):
 
         index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
         self.assertIn("style.css?v=20261228r9", index_html)
-        self.assertIn("i18n.js?v=20261228r8", index_html)
-        self.assertIn("demo-mode.js?v=20261228r8", index_html)
+        self.assertIn("i18n.js?v=20261228r9", index_html)
+        self.assertIn("demo-mode.js?v=20261228r9", index_html)
         self.assertIn("app.js?v=20261228r9", index_html)
-        self.assertIn("journeys.js?v=20261228r8", index_html)
-        self.assertIn("quickprep.js?v=20261228r8", index_html)
+        self.assertIn("journeys.js?v=20261228r9", index_html)
+        self.assertIn("quickprep.js?v=20261228r9", index_html)
         self.assertIn("rehearsal.js?v=20261228r4", index_html)
-        self.assertIn("jd-prep.js?v=20261228r8", index_html)
+        self.assertIn("jd-prep.js?v=20261228r9", index_html)
         self.assertIn("🔒 Wobble needs a key!", index_html)
         self.assertIn("Enter access code", index_html)
         self.assertIn("See guided preview", index_html)
@@ -133,7 +133,9 @@ class Day4BackendAndStaticTests(unittest.TestCase):
     def test_hero_has_two_actions_and_model_names_stay_in_the_footer(self):
         index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
         hero = index_html.split('id="hero-ctas-locked"')[1].split("</div>")[0]
-        self.assertEqual(re.findall(r">([^<>]+)</button>", hero), ["Try the free preview", "Get access code"])
+        self.assertEqual(hero.count("<button"), 2)
+        for text in ("Try the free preview", "Sign in", "Get access code"):  # the last one only shows in access-code mode
+            self.assertIn(f">{text}<", hero)
         self.assertNotIn("Welcome back", index_html)
         footer = index_html.split('<footer id="home-sarvam"')[1].split("</footer>")[0]
         self.assertIn("Powered by Sarvam AI", footer)

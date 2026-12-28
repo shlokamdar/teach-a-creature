@@ -699,6 +699,7 @@
       localStorage.setItem(key, JSON.stringify(val));
     } catch {}
     window.WobbleApp?.syncNotebookNav();
+    window.WobbleAccount?.changed(key);
   };
 
   function defaultProfile() {

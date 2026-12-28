@@ -1,4 +1,5 @@
 """Routes only. The thinking happens in engine.py, the API calls in sarvam.py."""
+import hashlib
 import ipaddress
 import mimetypes
 import threading
@@ -11,11 +12,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import access, behavioral, creatures, embeddings, engine, jd_prep, language, learn, lessons, limits, live, pdf_prep, quickprep, rehearsal, rounds, sarvam
+from app import access, accounts, behavioral, creatures, embeddings, engine, jd_prep, language, learn, lessons, limits, live, pdf_prep, quickprep, rehearsal, rounds, sarvam
 from app.sarvam import SarvamError
 
 # Some Windows PCs serve .js files as plain text without this.
@@ -40,10 +41,17 @@ DEMO_CLIPS = {
     "preview-auth-follow-up.mp3",
     "preview-auth-steady.mp3",
 }
-PUBLIC_API_PATHS = {"/api/content", "/api/access/status", "/api/access/unlock", "/api/access/lock"}
+PUBLIC_API_PATHS = {
+    "/api/content", "/api/access/status", "/api/access/unlock", "/api/access/lock",
+    "/api/auth/google", "/api/auth/email", "/api/auth/logout",
+}
+JOB_PATHS = {"/api/pdf/extract", "/api/jd-prep/generate"}  # these answer at once and go on working behind the scenes
+JOB_REPEAT_SECONDS = 10
+USER_POSTS = 60  # per ten minutes
 MAX_AUDIO_BYTES = 5_000_000  # 30 seconds from a browser is well under 1 MB
 MAX_JSON_BYTES = 65_536
 MAX_UPLOAD_BYTES = 5_242_880
+MAX_SAVE_BYTES = 900_000
 AUDIO_TYPES = {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/mpeg"}
 app = FastAPI(title="Wobble")
 app.add_middleware(GZipMiddleware, minimum_size=512)
@@ -139,6 +147,15 @@ class LearnRespond(BaseModel):
 
 class UnlockRequest(BaseModel):
     code: str = Field(max_length=120)
+
+
+class EmailRequest(BaseModel):
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class SaveRequest(BaseModel):
+    value: str = Field(max_length=accounts.MAX_VALUE_BYTES)
+    base: int = Field(0, ge=0, le=2_000_000_000)
 
 
 class LearnRelatedRequest(BaseModel):
@@ -247,19 +264,27 @@ def _client_ip(request: Request) -> str:
     return peer
 
 
+def _login_required() -> bool:
+    return accounts.enabled() or access.is_required()
+
+
 def _session_sid(request: Request) -> str:
     session = getattr(request.state, "access_session", None)
     return session["sid"] if session else ""
 
 
 def _check_owner(request: Request | None, owner_sid: str | None) -> None:
-    if request is None or not access.is_required():
+    if request is None or not _login_required():
         return
-    if (owner_sid or "") != _session_sid(request):
+    if not _session_sid(request) or (owner_sid or "") != _session_sid(request):
+        if accounts.enabled():
+            raise HTTPException(403, "That was started by someone else. Please start a new one.")
         raise HTTPException(403, "Please start a fresh session with your current access code.")
 
 
 def _access_payload(request: Request = None) -> dict:
+    if accounts.enabled():
+        return _account_payload(request)
     required = access.is_required()
     session = access.session_from_request(request) if request else None
     unlocked = (session is not None) if required else True
@@ -269,6 +294,45 @@ def _access_payload(request: Request = None) -> dict:
         "expires_at": session["exp"] if session else None,
         "session": limits.session_usage(session["sid"]) if session else None,
     }
+
+
+def _account_payload(request: Request = None) -> dict:
+    session = getattr(request.state, "access_session", None) if request else None
+    down = bool(getattr(request.state, "store_down", False)) if request else False
+    usage = None
+    if session:
+        try:
+            usage = accounts.usage(session["sid"])
+        except accounts.StoreDown:
+            pass
+    return {
+        "mode": "accounts",
+        "access_required": True,
+        "unlocked": session is not None,
+        "expires_at": session["exp"] if session else None,
+        "session": usage,
+        "user": {"id": session["sid"], "email": session["email"]} if session else None,
+        "store_down": down or not accounts.ready(),
+    }
+
+
+_running = {}  # what each person is waiting for right now, so a double tap is not paid for twice
+
+
+def _claim(key: str, now: float) -> bool:
+    for old in [k for k, until in _running.items() if until < now]:
+        del _running[old]
+    if key in _running:
+        return False
+    _running[key] = now + 300
+    return True
+
+
+def _release(key: str, path: str, worked: bool) -> None:
+    if path in JOB_PATHS and worked:
+        _running[key] = time.time() + JOB_REPEAT_SECONDS
+    else:
+        _running.pop(key, None)
 
 
 _CSP_HEADER = (
@@ -316,6 +380,56 @@ def _with_security_headers(response: Response, path: str) -> Response:
     return response
 
 
+async def _run_as(request: Request, call_next, session: dict | None) -> Response:
+    request.state.access_session = session
+    with (
+        sarvam.for_session(session["sid"] if session else ""),
+        creatures.with_caption_script(request.headers.get("x-caption-script", "roman")),
+        creatures.with_display_language(request.headers.get("x-display-language", "")),
+        sarvam.with_gujarati_style(request.headers.get("x-gujarati-style", "natural")),
+    ):
+        return await call_next(request)
+
+
+async def _for_account(request: Request, call_next, path: str, is_public: bool, is_poll: bool) -> Response:
+    """Everything but the preview needs a signed-in person, and every doubt means no."""
+    if request.method != "GET":
+        cap = MAX_SAVE_BYTES if path.startswith("/api/me/") else MAX_JSON_BYTES if is_public else MAX_UPLOAD_BYTES
+        body = bytearray()
+        async for chunk in request.stream():  # counted here too, because a chunked request has no Content-Length
+            body += chunk
+            if len(body) > cap:
+                return JSONResponse(status_code=413, content={"error": "Request payload is too large."})
+        request._body = bytes(body)  # the same place request.body() keeps it, so the route reads it from there
+    session = None
+    try:
+        token = request.cookies.get(accounts.COOKIE, "")
+        session = await run_in_threadpool(accounts.find_session, token) if token else None
+    except accounts.StoreDown:
+        request.state.store_down = True
+        if not is_public:
+            return JSONResponse(status_code=503, content={"error": "Wobble can't check your account right now, so live features are paused. Please try again in a few minutes."})
+    if is_public:
+        return await _run_as(request, call_next, session)
+    if session is None:
+        return JSONResponse(status_code=401, content={"error": "Please sign in to use live features. The guided preview is open to everyone."})
+    if request.method != "POST" or is_poll:
+        return await _run_as(request, call_next, session)
+
+    if not limits.recently("posts", session["sid"], USER_POSTS):
+        return JSONResponse(status_code=429, content={"error": "That was a lot of practice. Take a short break and try again."})
+    key = f"{session['sid']} {path} {hashlib.sha256(request._body).hexdigest()}"
+    if not _claim(key, time.time()):
+        return JSONResponse(status_code=409, content={"error": "Wobble is already working on that. Give it a moment."})
+    worked = False
+    try:
+        response = await _run_as(request, call_next, session)
+        worked = response.status_code < 400
+        return response
+    finally:
+        _release(key, path, worked)
+
+
 @app.middleware("http")
 async def slow_down(request: Request, call_next):
     """Enforce CSRF origin checks, visitor rate limits, access-code sessions, quotas, and security headers."""
@@ -327,7 +441,7 @@ async def slow_down(request: Request, call_next):
                 content_len = int(raw_len)
             except ValueError:
                 return _with_security_headers(JSONResponse(status_code=400, content={"error": "Invalid Content-Length."}), path)
-            cap = MAX_UPLOAD_BYTES if path in ("/api/pdf/extract", "/api/jd-prep/parse-pdf", "/api/transcribe", "/api/transcribe/compare") else MAX_JSON_BYTES
+            cap = MAX_SAVE_BYTES if path.startswith("/api/me/") else MAX_UPLOAD_BYTES if path in ("/api/pdf/extract", "/api/jd-prep/parse-pdf", "/api/transcribe", "/api/transcribe/compare") else MAX_JSON_BYTES
             if content_len > cap:
                 return _with_security_headers(JSONResponse(status_code=413, content={"error": "Request payload is too large."}), path)
         if request.method in ("POST", "PUT", "PATCH", "DELETE") and not _same_origin(request):
@@ -342,6 +456,8 @@ async def slow_down(request: Request, call_next):
                 JSONResponse(status_code=429, content={"error": "That was a lot of practice. Take a short break and try again."}),
                 path,
             )
+        if accounts.enabled():
+            return _with_security_headers(await _for_account(request, call_next, path, is_public, is_poll), path)
         session = access.session_from_request(request)
         if not is_public and access.is_required() and session is None:
             return _with_security_headers(
@@ -351,17 +467,7 @@ async def slow_down(request: Request, call_next):
                 ),
                 path,
             )
-        request.state.access_session = session
-        caption_script = request.headers.get("x-caption-script", "roman")
-        gu_style = request.headers.get("x-gujarati-style", "natural")
-        display_lang = request.headers.get("x-display-language", "")
-        with (
-            sarvam.for_session(session["sid"] if session else ""),
-            creatures.with_caption_script(caption_script),
-            creatures.with_display_language(display_lang),
-            sarvam.with_gujarati_style(gu_style),
-        ):
-            return _with_security_headers(await call_next(request), path)
+        return _with_security_headers(await _run_as(request, call_next, session), path)
     return _with_security_headers(await call_next(request), path)
 
 
@@ -414,8 +520,123 @@ def access_status(request: Request):
     return _access_payload(request)
 
 
+# ---- Accounts ----
+
+def _set_cookie(resp: Response, request: Request, name: str, value: str, seconds: int) -> None:
+    resp.set_cookie(name, value, max_age=seconds, httponly=True, samesite="lax", path="/",
+                    secure=access.is_https(request) or accounts.public_url().startswith("https://"))
+
+
+def _accounts_only() -> None:
+    if not accounts.enabled():
+        raise HTTPException(404, "Accounts are not switched on.")
+
+
+def _back_home(result: str) -> RedirectResponse:
+    resp = RedirectResponse(f"/?signin={result}", status_code=303)
+    resp.headers["Cache-Control"] = "no-store"
+    resp.delete_cookie(accounts.VERIFIER_COOKIE, path="/", httponly=True, samesite="lax")
+    return resp
+
+
+@app.get("/api/auth/google")
+def auth_google(request: Request):
+    _accounts_only()
+    if not limits.recently("signin", _client_ip(request), 20):
+        return _back_home("busy")
+    verifier, challenge = accounts.new_verifier()
+    try:
+        resp = RedirectResponse(accounts.google_url(challenge), status_code=303)
+    except accounts.StoreDown:
+        return _back_home("down")
+    _set_cookie(resp, request, accounts.VERIFIER_COOKIE, verifier, accounts.VERIFIER_SECONDS)
+    return resp
+
+
+@app.post("/api/auth/email")
+def auth_email(body: EmailRequest, request: Request):
+    _accounts_only()
+    email = body.email.strip().lower()
+    if not limits.recently("email-from", _client_ip(request), 8) or not limits.recently("email-to", email, 3):
+        raise HTTPException(429, "Too many links were asked for. Check your inbox, or try again in ten minutes.")
+    verifier, challenge = accounts.new_verifier()
+    try:
+        accounts.email_link(email, challenge)
+    except accounts.SignInFailed as err:
+        raise HTTPException(400, str(err)) from None
+    except accounts.StoreDown:
+        raise HTTPException(503, "Sign-in is not available right now. Please try again in a few minutes.") from None
+    resp = JSONResponse({"sent": True})
+    _set_cookie(resp, request, accounts.VERIFIER_COOKIE, verifier, accounts.VERIFIER_SECONDS)
+    return resp
+
+
+@app.get("/auth/callback")
+def auth_callback(request: Request, code: str = "", error: str = "", error_code: str = ""):
+    _accounts_only()
+    if not limits.recently("signin", _client_ip(request), 20):
+        return _back_home("busy")
+    if error or not code or len(code) > 200:
+        return _back_home("expired" if error_code == "otp_expired" else "cancelled")
+    verifier = request.cookies.get(accounts.VERIFIER_COOKIE, "")
+    if not verifier:
+        return _back_home("browser")
+    try:
+        token = accounts.finish_sign_in(code, verifier)
+    except accounts.SignInFailed:
+        return _back_home("expired")
+    except accounts.StoreDown:
+        return _back_home("down")
+    resp = _back_home("ok")
+    _set_cookie(resp, request, accounts.COOKIE, token, accounts.SESSION_SECONDS)
+    return resp
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request):
+    _accounts_only()
+    try:
+        accounts.close_session(request.cookies.get(accounts.COOKIE, ""))
+    except accounts.StoreDown:  # keep the cookie: saying "signed out" would not be true yet
+        raise HTTPException(503, "Couldn't sign you out just now. Please try again.") from None
+    _purge_server_session(_session_sid(request))
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(accounts.COOKIE, path="/", httponly=True, samesite="lax")
+    return resp
+
+
+@app.get("/api/me/data")
+def my_data(request: Request):
+    _accounts_only()
+    return {"data": accounts.load(_session_sid(request))}
+
+
+@app.put("/api/me/data/{kind}")
+def save_my_data(kind: str, body: SaveRequest, request: Request):
+    _accounts_only()
+    if kind not in accounts.KINDS:
+        raise HTTPException(404, "Wobble does not save that.")
+    if len(body.value.encode("utf-8")) > accounts.MAX_VALUE_BYTES:
+        raise HTTPException(413, "That is too much to save in your account.")
+    if not limits.recently("saves", _session_sid(request), 200):
+        raise HTTPException(429, "Too many changes at once. They are still in this browser.")
+    version = accounts.save(_session_sid(request), kind, body.value, body.base)
+    if not version:  # another device saved first, so hand back what it saved
+        return JSONResponse(status_code=409, content={"error": "Changed on another device.", "current": accounts.load(_session_sid(request)).get(kind)})
+    return {"version": version}
+
+
+@app.exception_handler(accounts.StoreDown)
+def store_down(_: Request, __: accounts.StoreDown):
+    return JSONResponse(status_code=503, content={"error": "Wobble can't reach your account right now. Please try again in a few minutes."})
+
+
+# ---- Access codes: the way back while accounts are being checked ----
+
 @app.post("/api/access/unlock")
 def access_unlock(body: UnlockRequest, request: Request):
+    if accounts.enabled():
+        raise HTTPException(404, "Access codes are switched off. Please sign in.")
     ip = _client_ip(request)
     if not access.attempt_allowed(ip):
         raise HTTPException(429, "Too many code attempts. Take a short breather and try again in a few minutes.")
@@ -463,6 +684,8 @@ def _purge_server_session(sid: str) -> int:
 
 @app.post("/api/access/lock")
 def access_lock(request: Request):
+    if accounts.enabled():
+        raise HTTPException(404, "Access codes are switched off. Please sign out instead.")
     session = access.session_from_request(request)
     cleared = _purge_server_session(session["sid"] if session else "")
     resp = JSONResponse({"unlocked": False, "access_required": access.is_required(), "cleared": cleared})
@@ -694,6 +917,18 @@ def skip(body: Answer, request: Request = None):
 
 # ---- Live calls ----
 
+def _spend_live_call(sid: str) -> None:
+    answer = limits.spend(sid, "live")
+    if answer == "ok" and accounts.enabled():  # a live call goes to Sarvam too, so it also counts as one of today's calls
+        answer = limits.spend(sid)
+    if answer == "down":
+        raise HTTPException(503, sarvam.LIMIT_MESSAGES["down"])
+    if answer == "user":
+        raise HTTPException(429, "You have reached your live-call limit for now. Talk in turns or type instead.")
+    if answer == "day":
+        raise HTTPException(429, "Wobble has had enough calls for one day. You can still talk in turns or type.")
+
+
 @app.post("/api/live/start")
 def live_start(body: LiveStart, request: Request):
     topic = engine.find_topic(body.topic)
@@ -701,12 +936,8 @@ def live_start(body: LiveStart, request: Request):
         raise HTTPException(404, "That lesson is gone. Please build it again.")
     if not live.ready() or body.creature not in live.CREATURES:
         raise HTTPException(409, "Live calls are not set up yet. You can talk in turns instead.")
-    session = getattr(request.state, "access_session", None)
-    sid = session["sid"] if session else ""
-    if sid and not limits.session_live_allowed(sid):
-        raise HTTPException(429, "You have reached the live-call limit for this session. Talk in turns or type instead.")
-    if not limits.live_call_allowed():
-        raise HTTPException(429, "Wobble has had enough calls for one day. You can still talk in turns or type.")
+    sid = _session_sid(request)
+    _spend_live_call(sid)
     lesson = rounds.start(body.topic, body.creature, _nothing(topic), body.language)
     lesson.update(live="ready", calls=1, sid=sid)
     return {**_progress(lesson, None), "seconds": live.SECONDS, "brief": live.brief(topic, body.language)}
@@ -720,6 +951,8 @@ def live_again(body: LessonId, request: Request = None):
         raise HTTPException(409, "This call is over. Please start a new one.")
     if lesson["calls"] >= live.MOST_CALLS:
         raise HTTPException(429, "That was a long call. Try the real case now, or start a new call.")
+    if accounts.enabled():
+        _spend_live_call(_session_sid(request))
     lesson.update(live="ready", calls=lesson["calls"] + 1)
     clicked = {r["id"] for r in lesson["now"] if r["verdict"] == "correct"}
     return {**_progress(lesson, None), "brief": live.brief(topic, _spoken_most(lesson), clicked)}
@@ -737,8 +970,8 @@ def live_connect(path: str, request: Request):
     session = getattr(request.state, "access_session", None)
     if not lesson or lesson.get("live") != "ready":
         raise HTTPException(403, "Please start the call again.")
-    if access.is_required() and lesson.get("sid") != (session["sid"] if session else None):
-        raise HTTPException(403, "Please start a fresh call with your current access session.")
+    if _login_required() and lesson.get("sid") != (session["sid"] if session else None):
+        raise HTTPException(403, "Please start a fresh call.")
     lesson["live"] = "used"
     return live.connect()
 

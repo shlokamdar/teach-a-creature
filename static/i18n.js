@@ -133,6 +133,14 @@
       "home.get_code": "Get access code",
       "hub.prompt": "Pick a topic to practise or learn",
       "access.no_code": "No code yet? Ask the person who shared Wobble with you.",
+      "nav.signin": "Sign in",
+      "nav.signout": "Sign out",
+      "access.needs_signin": "Live. Sign in to use it.",
+      "wobbles.account_note": "Saved to your account when you are signed in. Recordings are never saved.",
+      "signin.title": "Sign in to go live",
+      "signin.google": "Sign in with Google",
+      "signin.email": "Or get a sign-in link by email. No password needed.",
+      "signin.send": "Email me a link",
       "common.close": "Close",
       "common.cancel": "Cancel",
       "common.thinking": "Wobble is thinking…",
@@ -261,6 +269,14 @@
       "home.get_code": "એક્સેસ કોડ મેળવો",
       "hub.prompt": "અભ્યાસ કરવા કે શીખવા માટે વિષય પસંદ કરો",
       "access.no_code": "હજી કોડ નથી? જેમણે તમને વોબલ મોકલ્યું તેમને પૂછો.",
+      "nav.signin": "સાઇન ઇન",
+      "nav.signout": "સાઇન આઉટ",
+      "access.needs_signin": "લાઇવ સુવિધા. વાપરવા સાઇન ઇન કરો.",
+      "wobbles.account_note": "સાઇન ઇન હોય ત્યારે તમારા એકાઉન્ટમાં સચવાય છે. રેકોર્ડિંગ ક્યારેય સચવાતું નથી.",
+      "signin.title": "લાઇવ વાપરવા સાઇન ઇન કરો",
+      "signin.google": "Google થી સાઇન ઇન કરો",
+      "signin.email": "અથવા ઇમેઇલથી સાઇન-ઇન લિંક મેળવો. પાસવર્ડની જરૂર નથી.",
+      "signin.send": "મને લિંક મોકલો",
       "common.close": "બંધ કરો",
       "common.cancel": "રદ કરો",
       "common.thinking": "વોબલ વિચારી રહ્યો છે…",
@@ -389,6 +405,14 @@
       "home.get_code": "अ‍ॅक्सेस कोड मिळवा",
       "hub.prompt": "सराव किंवा शिकण्यासाठी विषय निवडा",
       "access.no_code": "अजून कोड नाही? ज्यांनी तुम्हाला वॉबल पाठवले त्यांना विचारा.",
+      "nav.signin": "साइन इन",
+      "nav.signout": "साइन आउट",
+      "access.needs_signin": "लाइव्ह सुविधा. वापरण्यासाठी साइन इन करा.",
+      "wobbles.account_note": "साइन इन असताना तुमच्या खात्यात जतन होते. रेकॉर्डिंग कधीही जतन होत नाही.",
+      "signin.title": "लाइव्ह वापरण्यासाठी साइन इन करा",
+      "signin.google": "Google ने साइन इन करा",
+      "signin.email": "किंवा ईमेलने साइन-इन लिंक मिळवा. पासवर्डची गरज नाही.",
+      "signin.send": "मला लिंक पाठवा",
       "common.close": "बंद करा",
       "common.cancel": "रद्द करा",
       "common.thinking": "वॉबल विचार करत आहे…",
@@ -428,6 +452,7 @@
     try {
       localStorage.setItem(STORE_UI, current);
     } catch {}
+    window.WobbleAccount?.changed(STORE_UI);
     apply(document);
     window.dispatchEvent(new CustomEvent("wobble:uilang", { detail: { lang: current } }));
     return current;

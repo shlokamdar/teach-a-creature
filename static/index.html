@@ -70,8 +70,8 @@
       <button id="nav-recap" type="button" hidden><span class="wide" data-i18n="nav.recap">Learning recap</span><span class="slim" data-i18n="nav.recap_slim">Recap</span></button>
     </nav>
     <div class="right in-app-right">
-      <button id="unlock-top" class="pill unlock-pill" type="button" hidden><i data-icon="lock"></i><span data-i18n="nav.unlock">Unlock full experience</span></button>
-      <button id="lock-session-btn" class="pill" type="button" hidden><i data-icon="unlock"></i><span data-i18n="nav.lock">Lock session</span></button>
+      <button id="unlock-top" class="pill unlock-pill" type="button" hidden><i data-icon="lock"></i><span class="with-account" data-i18n="nav.signin">Sign in</span><span class="with-code" data-i18n="nav.unlock">Unlock full experience</span></button>
+      <button id="lock-session-btn" class="pill" type="button" hidden><i data-icon="unlock"></i><span class="with-account" data-i18n="nav.signout">Sign out</span><span class="with-code" data-i18n="nav.lock">Lock session</span></button>
       <label id="home-language" class="pill" hidden><i data-icon="languages"></i><span class="sr" data-i18n="lang.speech">Spoken language</span><select id="language-top"></select></label>
       <button id="lang-settings-btn" class="pill" type="button" aria-expanded="false" aria-controls="lang-drawer" data-i18n-aria="nav.lang_title" title="Language settings"><i data-icon="languages"></i><span class="wide" data-i18n="nav.lang_title">Languages</span></button>
       <button id="call-top" class="pill" type="button" hidden><i data-icon="phone"></i><span><span data-i18n="nav.call">Call</span><span class="wide"> Wobble</span></span></button>
@@ -132,7 +132,7 @@
           <p class="body home-lead" data-i18n="home.lead">Explain ideas out loud, find the shaky parts, and try again. In English and 10 Indian languages.</p>
           <div id="hero-ctas-locked" class="row hero-ctas">
             <button id="try-demo-home" class="primary" type="button" data-i18n="home.try_demo">Try the free preview</button>
-            <button id="get-code-home" class="secondary" type="button" data-i18n="home.get_code">Get access code</button>
+            <button id="get-code-home" class="secondary" type="button"><span class="with-account" data-i18n="nav.signin">Sign in</span><span class="with-code" data-i18n="home.get_code">Get access code</span></button>
           </div>
           <div id="hero-ctas-unlocked" class="row hero-ctas" hidden>
             <button id="enter-wobble-home" class="primary" type="button"><span data-i18n="home.enter">Enter Wobble</span><i data-icon="arrow-right"></i></button>
@@ -177,7 +177,7 @@
             <button id="start" class="secondary" type="button" data-i18n="home.practice_cta">Open Practice</button>
             <button id="home-quickprep-btn" class="text" type="button"><i data-icon="clock"></i>Open Quick Prep</button>
           </div>
-          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
+          <p class="small needs-code"><i data-icon="lock"></i><span class="with-account" data-i18n="access.needs_signin">Live. Sign in to use it.</span><span class="with-code" data-i18n="access.needs_code">Live. Needs an access code.</span></p>
         </details>
         <details class="fold fold-journey">
           <summary><span class="fold-title" data-i18n="home.learn_title">Learn</span><span class="small" data-i18n="home.learn_desc">Explore a new idea through short stories, questions and audio.</span></summary>
@@ -187,7 +187,7 @@
             <li>Save a lesson and find it later in My Wobbles</li>
           </ul>
           <div class="row"><button id="start-learn" class="secondary" type="button" data-i18n="home.learn_cta">Open Learn</button></div>
-          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
+          <p class="small needs-code"><i data-icon="lock"></i><span class="with-account" data-i18n="access.needs_signin">Live. Sign in to use it.</span><span class="with-code" data-i18n="access.needs_code">Live. Needs an access code.</span></p>
         </details>
         <details id="home-loop" class="fold">
           <summary>How it works</summary>
@@ -207,12 +207,18 @@
           <dl>
             <dt>Guided preview</dt>
             <dd>Everything is scripted. Nothing you say or type is recorded or sent to Sarvam AI.</dd>
-            <dt>Saved in this browser</dt>
-            <dd>My Wobbles notes (including quotes from your answers), saved lessons, prep guides, your Learn name and interests, and language settings. You can delete notes, lessons and guides in My Wobbles.</dd>
+            <div class="with-account">
+              <dt>Saved to your account</dt>
+              <dd>Your email address, My Wobbles notes (including quotes from your answers), saved and seen lessons, prep guides, your Learn name and interests, and language settings. They are stored with Supabase, our sign-in and storage provider. Wobble never saves your recordings. Signing out removes your work from this browser.</dd>
+            </div>
+            <div class="with-code">
+              <dt>Saved in this browser</dt>
+              <dd>My Wobbles notes (including quotes from your answers), saved lessons, prep guides, your Learn name and interests, and language settings. You can delete notes, lessons and guides in My Wobbles.</dd>
+            </div>
             <dt>Sent when you use live features</dt>
             <dd>Your recordings, typed answers, topics, Learn name and interests, job descriptions and PDFs go to Wobble's server, which sends them to Sarvam AI for processing. Live calls connect your browser to Sarvam AI directly.</dd>
             <dt>Kept for a short time</dt>
-            <dd>Wobble's server holds your session and PDF text in memory, and clears them when you lock the session or the server restarts. Wobble can't control how long Sarvam AI keeps what it receives.</dd>
+            <dd>Wobble's server holds your session and PDF text in memory, and clears them when you <span class="with-account">sign out</span><span class="with-code">lock the session</span> or the server restarts. Wobble can't control how long Sarvam AI keeps what it receives.</dd>
           </dl>
         </details>
       </section>
@@ -315,10 +321,10 @@
             <div>
               <p class="mono amber">Guided preview complete</p>
               <h3>Ready to practise yourself?</h3>
-              <p class="small">With an access code you can answer in your own voice, upload PDFs and get feedback on your own words.</p>
+              <p class="small">Go live and you can answer in your own voice, upload PDFs and get feedback on your own words.</p>
             </div>
             <div class="row">
-              <button id="wt-unlock-btn" class="primary" type="button"><i data-icon="lock"></i>Unlock full experience</button>
+              <button id="wt-unlock-btn" class="primary" type="button"><i data-icon="lock"></i><span class="with-account" data-i18n="nav.signin">Sign in</span><span class="with-code" data-i18n="nav.unlock">Unlock full experience</span></button>
               <button id="wt-replay-btn" class="secondary" type="button"><i data-icon="rotate-ccw"></i>Replay walkthrough</button>
             </div>
           </div>
@@ -941,7 +947,7 @@
           </div>
           <button id="learn-profile-skip" class="text" type="button">Skip for now</button>
         </div>
-        <p class="small">Saved in this browser, and sent with live lesson requests so Wobble can personalise them. No account needed.</p>
+        <p class="small"><span class="with-account">Saved to your account, and sent</span><span class="with-code">Saved in this browser, and sent</span> with live lesson requests so Wobble can personalise them.</p>
         <div class="learn-profile-grid">
           <div class="learn-field">
             <label for="learn-pref-name" class="small">Preferred name (optional)</label>
@@ -1377,7 +1383,7 @@
       <div class="intro">
         <div>
           <h1 id="wobbles-title" tabindex="-1">My Wobbles</h1>
-          <p class="small" data-i18n="wobbles.local_note">Saved in this browser only. There is no account or cloud sync.</p>
+          <p class="small"><span class="with-account" data-i18n="wobbles.account_note">Saved to your account when you are signed in. Recordings are never saved.</span><span class="with-code" data-i18n="wobbles.local_note">Saved in this browser only. There is no account or cloud sync.</span></p>
         </div>
         <svg class="desk-notebook large" viewBox="0 0 64 64" aria-hidden="true">
           <rect x="12" y="6" width="42" height="52" rx="6" fill="#161a33" stroke="#a78bdf" stroke-width="2.2"/>
@@ -1451,7 +1457,7 @@
             <button class="primary go-practice" type="button" data-i18n="wobbles.go_practice">Start Practice</button>
             <button class="secondary go-learn" type="button" data-i18n="wobbles.go_learn">Start Learn</button>
           </div>
-          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
+          <p class="small needs-code"><i data-icon="lock"></i><span class="with-account" data-i18n="access.needs_signin">Live. Sign in to use it.</span><span class="with-code" data-i18n="access.needs_code">Live. Needs an access code.</span></p>
         </div>
 
         <div id="wobbles-filter-empty" class="card empty" hidden>
@@ -1476,7 +1482,7 @@
             <button class="primary go-learn" type="button" data-i18n="wobbles.go_learn">Start Learn</button>
             <button class="secondary go-practice" type="button" data-i18n="wobbles.go_practice">Start Practice</button>
           </div>
-          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
+          <p class="small needs-code"><i data-icon="lock"></i><span class="with-account" data-i18n="access.needs_signin">Live. Sign in to use it.</span><span class="with-code" data-i18n="access.needs_code">Live. Needs an access code.</span></p>
         </div>
         <ul id="wobbles-disc-list" class="saved-list"></ul>
       </div>
@@ -1487,7 +1493,7 @@
           <h2>No saved interview prep guides yet</h2>
           <p class="small">Turn a job description into a study guide in Practice, then save it here.</p>
           <button id="wobbles-guides-go" class="primary" type="button">Build my interview prep</button>
-          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
+          <p class="small needs-code"><i data-icon="lock"></i><span class="with-account" data-i18n="access.needs_signin">Live. Sign in to use it.</span><span class="with-code" data-i18n="access.needs_code">Live. Needs an access code.</span></p>
         </div>
         <ul id="wobbles-guides-list" class="saved-list"></ul>
       </div>
@@ -1584,7 +1590,30 @@
     </form>
   </dialog>
 
-  <dialog id="unlock-dialog" aria-labelledby="unlock-title">
+  <dialog id="unlock-dialog" aria-label="Go live with Wobble">
+    <form id="signin-form" novalidate hidden>
+      <div class="unlock-head">
+        <img class="wobble" data-pose="happy" alt="">
+        <div>
+          <p class="mono amber">Live feature</p>
+          <h2 id="signin-title" tabindex="-1" autofocus data-i18n="signin.title">Sign in to go live</h2>
+        </div>
+      </div>
+      <p id="signin-note" class="small"></p>
+      <button id="signin-google" class="secondary" type="button"><img src="google.svg" alt="" width="20" height="20"><span data-i18n="signin.google">Sign in with Google</span></button>
+      <div class="signin-email">
+        <label for="signin-email" class="small" data-i18n="signin.email">Or get a sign-in link by email. No password needed.</label>
+        <input id="signin-email" type="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        <button id="signin-send" class="primary" type="submit" data-i18n="signin.send">Email me a link</button>
+      </div>
+      <p id="signin-error" class="error" role="alert"></p>
+      <p id="signin-status" class="small" role="status"></p>
+      <div class="row">
+        <button id="signin-preview" class="text" type="button">See guided preview</button>
+        <button id="signin-close" class="text" type="button">Not now</button>
+      </div>
+      <p class="small">Your notes, interests and language settings are saved to your account. Recordings never are. Live features send your voice, text and PDFs to Sarvam AI for processing.</p>
+    </form>
     <form id="unlock-form" method="dialog">
       <div class="unlock-head">
         <img class="wobble" data-pose="happy" alt="">
@@ -1614,19 +1643,29 @@
     </form>
   </dialog>
 
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <h2 id="import-title">Add the notes in this browser?</h2>
+    <p class="small">This browser has Wobble notes or lessons from before you signed in. Add them only if they are yours. Otherwise they are removed from this browser.</p>
+    <div class="row">
+      <button id="import-yes" class="primary" type="button">Add to my account</button>
+      <button id="import-no" class="secondary" type="button">Not mine, remove</button>
+    </div>
+  </dialog>
+
   <script src="icons.js?v=20261227r1" defer></script>
-  <script src="i18n.js?v=20261228r8" defer></script>
+  <script src="i18n.js?v=20261228r9" defer></script>
   <script src="wobble.js?v=20261227r1" defer></script>
   <script src="voice.js?v=20261227r1" defer></script>
   <script src="vendor/voice-agents.js?v=20261227r1" defer></script>
   <script src="live.js?v=20261227r1" defer></script>
   <script src="briefing.js?v=20261228r8" defer></script>
-  <script src="demo-mode.js?v=20261228r8" defer></script>
+  <script src="demo-mode.js?v=20261228r9" defer></script>
+  <script src="account.js?v=20261228r9" defer></script>
   <script src="tour.js?v=20261228r9" defer></script>
   <script src="app.js?v=20261228r9" defer></script>
-  <script src="journeys.js?v=20261228r8" defer></script>
-  <script src="quickprep.js?v=20261228r8" defer></script>
+  <script src="journeys.js?v=20261228r9" defer></script>
+  <script src="quickprep.js?v=20261228r9" defer></script>
   <script src="rehearsal.js?v=20261228r4" defer></script>
-  <script src="jd-prep.js?v=20261228r8" defer></script>
+  <script src="jd-prep.js?v=20261228r9" defer></script>
 </body>
 </html>

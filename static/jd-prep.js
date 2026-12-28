@@ -31,6 +31,7 @@
       localStorage.setItem(GUIDES_KEY, JSON.stringify(list.slice(0, MAX_SAVED_GUIDES)));
     } catch {}
     window.WobbleApp?.syncNotebookNav();
+    window.WobbleAccount?.changed(GUIDES_KEY);
   }
 
   function setDirty(dirty) {
@@ -510,7 +511,7 @@
     writeSavedGuides(list);
     setDirty(false);
     renderSavedGuides();
-    WobbleApp.toast("Study guide saved in My Wobbles (this device only).");
+    WobbleApp.toast("Study guide saved in My Wobbles.");
   }
 
   function renderSavedGuides() {
