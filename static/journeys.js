@@ -931,17 +931,63 @@
     }
   }
 
-  for (const btn of document.querySelectorAll(".seg-btn[data-learn-mode]")) {
-    btn.onclick = () => {
-      const nextListen = btn.dataset.learnMode === "listen";
-      if (learnListenMode && !nextListen) {
-        learnListenStopped = true;
-        learnListenRunId += 1;
+  function switchLearnMode(nextListen) {
+    const wasListen = learnListenMode;
+    if (nextListen === wasListen) return;
+
+    const inActiveSession = Boolean(
+      learnSession && !$("learn-stage").hidden && $("learn").dataset.learnView !== "recap"
+    );
+
+    if (nextListen) {
+      // Switching to Just listen: stop mic/hands-free immediately, keep topic/history/timer/language
+      stopHandsFree?.();
+      if (activeRecorder) {
+        const rec = activeRecorder;
+        activeRecorder = null;
+        rec.cancel();
       }
-      learnListenMode = nextListen;
+      try { if (typeof mic !== "undefined" && mic) mic.close(); } catch {}
+      learnListenStopped = false;
+      learnListenRunId += 1;
+      learnListenMode = true;
       syncLearnListenUi();
-      WobbleApp.toast(learnListenMode ? "Just listen mode: calm audio with no speaking prompts." : "Conversation mode active.");
-    };
+      if (inActiveSession) {
+        setLearnView("listen");
+        renderJourneyProgress();
+        // If audio is not currently playing, continue seamlessly into narrated flow
+        if (journeyAudio.paused && !learnLoading) {
+          const total = learnSession?.plan?.segments?.length || 0;
+          if (total && learnSegIndex + 1 < total) {
+            playSegmentAt(learnSegIndex + 1);
+          } else if (learnVoiceId) {
+            playLearnVoice(learnVoiceId, learnActiveAudioSrc);
+          }
+        }
+        WobbleApp.toast("Switched to Just listen. Continuing from the same topic.");
+      } else {
+        WobbleApp.toast("Just listen mode: calm audio with no speaking prompts.");
+      }
+    } else {
+      // Switching to Conversation: pause playback, prevent auto-advance, resume from same context
+      learnListenStopped = true;
+      learnListenRunId += 1;
+      stopJourneyAudio();
+      learnListenMode = false;
+      syncLearnListenUi();
+      if (inActiveSession) {
+        setLearnView("session");
+        renderJourneyProgress();
+        $("learn-status").textContent = "Playback paused. Respond out loud, tap Start conversation, or type below to continue.";
+        WobbleApp.toast("Switched to Conversation. Your place and history are saved.");
+      } else {
+        WobbleApp.toast("Conversation mode active.");
+      }
+    }
+  }
+
+  for (const btn of document.querySelectorAll(".seg-btn[data-learn-mode]")) {
+    btn.onclick = () => switchLearnMode(btn.dataset.learnMode === "listen");
   }
 
   for (const btn of document.querySelectorAll(".seg-btn[data-learn-dur]")) {

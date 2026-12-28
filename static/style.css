@@ -876,7 +876,12 @@ body[data-screen="home"] #unlock-top { display: none; }
 .hub-secondary { flex-wrap: wrap; gap: 10px; }
 
 /* Dedicated Learn Session Views (no giant stacked scroll) */
-.learn-session-nav { padding: 4px 0 8px; }
+.learn-session-nav { padding: 4px 0 8px; gap: 10px; flex-wrap: wrap; align-items: center; }
+.learn-active-mode-switch { flex-shrink: 0; }
+.learn-active-mode-switch .seg-btn { min-height: 36px; padding: 0 12px; font-size: 13px; }
+@media (max-width: 600px) {
+  .learn-active-mode-switch { order: 3; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+}
 #learn[data-learn-view="setup"] #learn-stage { display: none !important; }
 #learn[data-learn-view="session"] .learn-top,
 #learn[data-learn-view="session"] #learn-onboarding,
