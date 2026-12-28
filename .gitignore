@@ -25,3 +25,7 @@ STEPS.md
 
 # showcase recordings
 showcase/takes/
+
+# always-on demo site: its build output stays out, its synthetic sample clips stay in
+dist-demo/
+!demo-site/audio/*.mp3

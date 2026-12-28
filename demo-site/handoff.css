@@ -1,0 +1,10 @@
+/* The "wake live Wobble" dialog on the always-on demo site. Colours come from tokens.css. */
+.live-dialog[open] { display: grid; gap: 18px; }
+.live-dialog [hidden] { display: none; }
+.live-dialog h2:focus { outline: none; }
+.live-wait { display: grid; gap: 8px; }
+.live-wait progress { width: 100%; height: 10px; accent-color: var(--amber); }
+.live-dialog a { color: var(--amber); }
+.live-dialog a.live-link { border-radius: 999px; color: var(--on-amber); text-decoration: none; }
+/* A note for developers, not for visitors. */
+#wt-studio-note { display: none; }

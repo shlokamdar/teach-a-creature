@@ -1,0 +1,25 @@
+  <dialog id="live-dialog" class="live-dialog" aria-labelledby="live-title" data-view="ask">
+    <div class="unlock-head">
+      <img id="live-wobble" class="wobble" alt="">
+      <h2 id="live-title" tabindex="-1" autofocus>Go live with Wobble</h2>
+    </div>
+    <div role="status">
+      <p id="live-reason" class="small" data-for="ask" hidden></p>
+      <p data-for="ask">Live voice runs on a small server that naps between visitors. Waking it can take one to five minutes, and you need an access code to practise live.</p>
+      <p data-for="waking" hidden>Stay on this page. Live Wobble opens here as soon as it is ready.</p>
+      <p data-for="ready" hidden>Opening live Wobble now.</p>
+      <p data-for="failed" hidden>The live server did not start in time, so this page stopped trying. The guided demo still works right here.</p>
+    </div>
+    <div class="live-wait" data-for="waking" hidden>
+      <progress id="live-progress" value="0" aria-label="Time spent waiting"></progress>
+      <span class="mono"><span id="live-time">0:00</span> of 6:00 at most</span>
+    </div>
+    <div class="row">
+      <button id="live-wake" class="primary" type="button" data-for="ask">Wake live Wobble</button>
+      <button id="live-again" class="primary" type="button" data-for="failed" hidden>Try again</button>
+      <a class="primary live-link" data-live data-for="ready" hidden>Open live Wobble</a>
+      <button id="live-demo" class="secondary" type="button" data-for="ask waking failed">See the guided demo</button>
+      <button id="live-close" class="text" type="button" data-for="ask waking failed">Cancel</button>
+    </div>
+    <p class="small" data-for="failed" hidden>You can also <a data-live>open the live site yourself</a>.</p>
+  </dialog>
