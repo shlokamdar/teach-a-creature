@@ -16,7 +16,7 @@ LIVE = (os.getenv("WOBBLE_LIVE_URL") or "https://learnwithwobble.onrender.com").
 
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; "
-    f"img-src 'self' data: {LIVE}; font-src 'self'; media-src 'self' blob:; connect-src 'self'; "
+    f"img-src 'self' data: {LIVE}; font-src 'self'; media-src 'self' blob:; connect-src 'self' {LIVE}; "
     "object-src 'none'; base-uri 'self'; form-action 'self'"
 )
 

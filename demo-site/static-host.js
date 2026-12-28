@@ -4,8 +4,10 @@
 (() => {
   const LIVE = document.querySelector('meta[name="wobble-live"]').content.replace(/\/$/, "");
   const LIMIT_MS = 6 * 60 * 1000; // give up after six minutes
-  const MAX_TRIES = 30;
-  const GAP_MS = 12 * 1000; // pause after a quick failure
+  const MAX_TRIES = 180;
+  // Render answers a sleeping service with instant 502s until it starts, and widely spaced requests may not
+  // start it. One try of each on 28 Dec 2026: 12 seconds apart failed for 6 minutes, 2 seconds apart took 2.
+  const GAP_MS = 2 * 1000;
   const TRY_MS = 45 * 1000; // a sleeping server can hold a request while it starts
 
   // ---- No server here: serve the saved content list, and refuse every other API call locally. ----
@@ -28,6 +30,7 @@
     let run = 0; // raising this number cancels whatever is waiting
     let clock = 0;
     let probe = null;
+    let nudge = null;
 
     // Short, neutral lines for sample screens outside the walkthrough.
     WobbleDemo.voiceUrl = (id) => `/api/demo/audio/wobble-prompt-${(Number(String(id).replace("demo-", "")) || 0) % 2 + 1}.mp3`;
@@ -35,6 +38,7 @@
     function stop() {
       run += 1;
       clearInterval(clock);
+      nudge?.abort();
       if (probe) {
         probe.onload = probe.onerror = null;
         probe.src = "data:,";
@@ -76,10 +80,13 @@
       img.onload = () => finish(true);
       img.onerror = () => finish(false);
       img.src = `${LIVE}/favicon.svg?wake=${Date.now()}`;
+      // The answer cannot be read from here. It only helps the server start.
+      realFetch(`${LIVE}/healthz`, { mode: "no-cors", cache: "no-store", credentials: "omit", signal: nudge.signal }).catch(() => {});
     });
 
     async function wake() {
       stop();
+      nudge = new AbortController();
       const mine = run;
       const started = Date.now();
       const passed = () => Date.now() - started;
