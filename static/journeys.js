@@ -2041,6 +2041,12 @@
 
     const seen = readStore(STORAGE_SEEN);
     const custom = isSurprise ? "" : $("learn-custom").value.trim();
+    if (custom) {
+      $("learn-concept-title").textContent = `Preparing: ${custom}`;
+      if ($("learn-loader-text")) $("learn-loader-text").textContent = `Preparing your lesson on "${custom}"…`;
+    }
+    setLearnControlsDisabled(true);
+    const apiStartAt = performance.now();
     const combinedInterests = [...learnProfile.interests, ...learnProfile.custom_interests];
     const selectedCategory = isSurprise ? "any" : ($("learn-category").value || "any");
     try {
@@ -2056,6 +2062,8 @@
         listen_only: learnListenMode,
       });
       if (reqId !== learnLoadReqId || runToken !== learnListenRunId) return;
+      window.__wobbleLastLearnApiMs = Math.round(performance.now() - apiStartAt);
+      setLearnControlsDisabled(false);
       if (!isSurprise) $("learn-custom").value = "";
       learnSession = data;
       learnVoiceId = data.line?.voice || null;
@@ -2433,17 +2441,47 @@
   renderProfileEditor();
   updateLearnMeta();
 
+  let learnFromGuide = false;
+
+  function setGuideBackButtons(showBack) {
+    learnFromGuide = Boolean(showBack);
+    const btn = $("learn-back-guide");
+    if (btn) btn.hidden = !learnFromGuide;
+  }
+
+  $("learn-back-guide")?.addEventListener("click", () => {
+    stopActiveLearnWork();
+    setGuideBackButtons(false);
+    window.WobbleJdPrep?.returnToGuide?.();
+  });
+  $("star-back-guide")?.addEventListener("click", () => {
+    stopJourneyAudio();
+    if (activeRecorder) activeRecorder.cancel();
+    $("star-back-guide").hidden = true;
+    window.WobbleJdPrep?.returnToGuide?.();
+  });
+
+  function setLearnControlsDisabled(disabled) {
+    if ($("learn-hear")) $("learn-hear").disabled = disabled;
+    if ($("learn-converse-btn")) $("learn-converse-btn").disabled = disabled;
+    if ($("learn-listen-play")) $("learn-listen-play").disabled = disabled;
+  }
+
   window.WobbleJourneys = {
     selectPracticeTab,
     selectWobblesTab,
     bindVoiceInput,
     playJourneyVoice,
     stopJourneyAudio,
-    openStarSession,
-    openLearnForConcept: (conceptTitle) => {
+    openStarSession: (data, meta = {}) => {
+      if ($("star-back-guide")) $("star-back-guide").hidden = !meta?.fromGuide;
+      openStarSession(data);
+    },
+    openLearnForConcept: (conceptTitle, meta = {}) => {
       const target = String(conceptTitle || "").trim();
       if (!target) return;
       const go = () => {
+        setGuideBackButtons(Boolean(meta?.fromGuide));
         if (WobbleApp.showRaw) WobbleApp.showRaw("learn");
         else WobbleApp.show("learn");
         if ($("learn-custom")) $("learn-custom").value = target.slice(0, 80);

@@ -3,7 +3,85 @@
 
 (() => {
   const GUIDES_KEY = "wobble_jd_guides_v1";
+  const RETURN_CTX_KEY = "wobble_jd_return_ctx_v1";
   const MAX_SAVED_GUIDES = 15;
+  let lastHighlightedItemId = "";
+
+  function saveReturnCtx(item) {
+    if (!currentGuide) return;
+    if (!currentGuide.local_id) currentGuide.local_id = "jd-" + Date.now();
+    const ctx = {
+      localId: currentGuide.local_id,
+      itemId: item?.id || "",
+      scrollY: window.scrollY || 0,
+    };
+    try {
+      localStorage.setItem(RETURN_CTX_KEY, JSON.stringify(ctx));
+    } catch {}
+    saveCurrentGuide();
+  }
+
+  function readReturnCtx() {
+    try {
+      return JSON.parse(localStorage.getItem(RETURN_CTX_KEY) || "null");
+    } catch {
+      return null;
+    }
+  }
+
+  function clearReturnCtx() {
+    try {
+      localStorage.removeItem(RETURN_CTX_KEY);
+    } catch {}
+  }
+
+  function returnToGuide() {
+    const ctx = readReturnCtx();
+    if (!ctx?.localId) {
+      if (WobbleApp.showRaw) WobbleApp.showRaw("setup");
+      else WobbleApp.show("setup");
+      window.WobbleJourneys?.selectPracticeTab?.("tab-pdf");
+      return;
+    }
+    const found = readSavedGuides().find((g) => g.local_id === ctx.localId);
+    if (WobbleApp.showRaw) WobbleApp.showRaw("setup");
+    else WobbleApp.show("setup");
+    window.WobbleJourneys?.selectPracticeTab?.("tab-pdf");
+    if (found) {
+      currentGuide = found;
+      lastHighlightedItemId = ctx.itemId || "";
+      renderGuide();
+      setTimeout(() => {
+        if (ctx.itemId) {
+          const el = document.querySelector(`[data-jd-item-id="${CSS.escape(ctx.itemId)}"]`);
+          if (el) {
+            el.scrollIntoView({ block: "center", behavior: "smooth" });
+            return;
+          }
+        }
+        window.scrollTo({ top: Number(ctx.scrollY) || 0, behavior: "auto" });
+      }, 80);
+    }
+  }
+
+  function allGuideItems(guide) {
+    if (!guide) return [];
+    return [
+      ...(guide.technical_concepts || []),
+      ...(guide.behavioral_questions || []),
+      ...(guide.scenario_questions || []),
+    ];
+  }
+
+  function renderProgressSummary() {
+    const el = $("jd-progress-summary");
+    if (!el || !currentGuide) return;
+    const items = allGuideItems(currentGuide);
+    const explored = items.filter((i) => i.explored).length;
+    const practised = items.filter((i) => i.practised).length;
+    const completed = items.filter((i) => i.completed).length;
+    el.textContent = `${explored} explored · ${practised} practised · ${completed} completed (of ${items.length})`;
+  }
   const MAX_JD_CHARS = 20000;
   const MAX_PDF_BYTES = 5_000_000;
 
@@ -283,6 +361,9 @@
     if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => launchPractice(item, kind), { demoTrack: "practice" })) {
       return;
     }
+    item.practised = true;
+    saveReturnCtx(item);
+    renderProgressSummary();
     if ($("jd-guide-error")) $("jd-guide-error").textContent = "";
     if ($("jd-starting")) $("jd-starting").hidden = false;
     try {
@@ -296,7 +377,7 @@
         language: WobbleApp.getLanguage(),
       });
       if (res.kind === "behavioural") {
-        window.WobbleJourneys?.openStarSession?.(res.session);
+        window.WobbleJourneys?.openStarSession?.(res.session, { fromGuide: true });
       } else if (res.topic) {
         WobbleApp.startTechnicalTopic(res.topic, "warmup");
       }
@@ -310,8 +391,11 @@
 
   function launchLearn(item) {
     if (!item?.title) return;
+    item.explored = true;
+    saveReturnCtx(item);
+    renderProgressSummary();
     if (window.WobbleJourneys?.openLearnForConcept) {
-      window.WobbleJourneys.openLearnForConcept(item.title);
+      window.WobbleJourneys.openLearnForConcept(item.title, { fromGuide: true, guideId: currentGuide?.local_id || "", itemId: item.id || "" });
     }
   }
 
@@ -326,7 +410,8 @@
     items.forEach((item, idx) => {
       const isEditing = editingItemId === item.id;
       const isSuggested = item.source_type !== "jd_requirement";
-      const card = add(containerEl, "article", `jd-item-card${isSuggested ? " suggested" : ""}`, "");
+      const card = add(containerEl, "article", `jd-item-card${isSuggested ? " suggested" : ""}${item.id === lastHighlightedItemId ? " jd-card-returned" : ""}`, "");
+      card.dataset.jdItemId = item.id || "";
 
       const top = add(card, "div", "jd-card-top", "");
       const tags = add(top, "div", "jd-tags", "");
@@ -498,6 +583,7 @@
     renderBucket($("jd-beh-list"), currentGuide.behavioral_questions, "behavioral_questions", "behavioural");
     renderBucket($("jd-scen-list"), currentGuide.scenario_questions, "scenario_questions", "scenario");
     renderPlan(currentGuide);
+    renderProgressSummary();
 
     card.hidden = false;
   }
@@ -615,6 +701,9 @@
   window.WobbleJdPrep = {
     openSavedGuide,
     renderSavedGuides,
+    returnToGuide,
+    clearReturnCtx,
+    hasReturnGuide: () => Boolean(readReturnCtx()?.localId),
     stopActive,
     getCurrentGuide: () => currentGuide,
   };

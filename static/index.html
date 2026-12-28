@@ -541,6 +541,7 @@
           </div>
 
           <div id="jd-guide-badges" class="jd-badges"></div>
+          <p id="jd-progress-summary" class="mono mint jd-progress-summary" role="status"></p>
           <p id="jd-guide-warnings" class="pdf-warning small" hidden></p>
 
           <section class="jd-section" aria-labelledby="jd-tech-heading">
@@ -834,6 +835,9 @@
 
     <!-- 5B. Behavioural STAR Practice Room -->
     <section id="star-room" aria-labelledby="star-question" hidden>
+      <div class="star-guide-back">
+        <button id="star-back-guide" class="secondary back-guide-btn" type="button" hidden>← Back to my study guide</button>
+      </div>
       <div class="star-ask">
         <img id="star-wobble" class="wobble" alt="">
         <div>
@@ -1024,7 +1028,10 @@
 
       <div id="learn-stage" hidden>
         <div class="learn-session-nav spread">
-          <button id="learn-back-setup" class="text" type="button">← Back to topics</button>
+          <div class="row learn-nav-left">
+            <button id="learn-back-guide" class="secondary back-guide-btn" type="button" hidden>← Back to my study guide</button>
+            <button id="learn-back-setup" class="text" type="button">← Back to topics</button>
+          </div>
           <div class="seg learn-active-mode-switch" role="group" aria-label="Switch session mode">
             <button type="button" class="seg-btn" data-learn-mode="talk" aria-pressed="true" data-i18n="learn.mode_talk">Conversation</button>
             <button type="button" class="seg-btn" data-learn-mode="listen" aria-pressed="false" data-i18n="learn.mode_listen">Just listen</button>

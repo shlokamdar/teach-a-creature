@@ -169,27 +169,48 @@ def _evidence_grounded(excerpt: str, title: str, jd_text: str) -> bool:
     return False
 
 
+_GENERIC_MATCH_TOKENS = {
+    "aws", "cloud", "service", "services", "system", "systems", "security", "access",
+    "account", "accounts", "data", "design", "using", "manage", "management", "network",
+    "networking", "monitor", "monitoring", "policy", "policies", "configure",
+    "configuration", "review", "interview", "build", "guide", "role", "roles",
+    "control", "controls", "check", "checks", "create", "handle", "handling", "work",
+    "works", "real", "time", "production", "scale", "scaling", "traffic", "request",
+    "requests", "error", "errors", "deploy", "deployment", "feature", "features",
+    "model", "models", "learning", "log", "logs", "logging", "flow", "basics", "overview",
+}
+
+
 def _best_concept_match(title: str, focus: str, candidates: list[dict]) -> dict | None:
-    """Find the strongest existing Wobble concept match for a single study-guide card."""
-    q_toks = embeddings._tokens(f"{title} {focus}")
-    if not q_toks:
+    """Find a genuinely relevant existing Wobble concept match for a study-guide card.
+
+    Avoids weak single-word overlaps (e.g. 'aws'/'cloud'/'security' linking CloudWatch
+    or VPC Flow Logs to IAM Roles). Returns None when no strong match exists so Learn
+    generates a fresh custom lesson instead.
+    """
+    title_toks = embeddings._tokens(title) - _GENERIC_MATCH_TOKENS
+    q_toks = (embeddings._tokens(f"{title} {focus}") - _GENERIC_MATCH_TOKENS)
+    if not title_toks and not q_toks:
         return None
     best = None
     best_score = 0.0
     for c in candidates:
-        c_blob = f"{c.get('title', '')} {c.get('summary', '')} {' '.join(c.get('tags') or [])}"
-        c_toks = embeddings._tokens(c_blob)
-        overlap = len(q_toks & c_toks)
-        if overlap < 1:
+        c_title_toks = embeddings._tokens(c.get("title", "")) - _GENERIC_MATCH_TOKENS
+        c_blob_toks = embeddings._tokens(
+            f"{c.get('title', '')} {c.get('summary', '')} {' '.join(c.get('tags') or [])}"
+        ) - _GENERIC_MATCH_TOKENS
+        title_overlap = title_toks & c_title_toks
+        total_overlap = q_toks & c_blob_toks
+        # Require either a distinctive title-to-title match OR 3+ distinctive shared terms
+        if not title_overlap and len(total_overlap) < 3:
             continue
-        score = overlap / max(1, min(len(q_toks), 4))
+        score = (len(title_overlap) * 0.65) + (len(total_overlap) / max(1, min(len(q_toks), 4))) * 0.55
         if c.get("source") == "practice_topic":
-            score += 0.1
-        if overlap >= 2 or (overlap == 1 and any(len(tok) >= 5 for tok in (q_toks & c_toks))):
-            if score > best_score:
-                best_score = score
-                best = c
-    if best is None or best_score < 0.3:
+            score += 0.05
+        if score > best_score:
+            best_score = score
+            best = c
+    if best is None or best_score < 0.5:
         return None
     return {
         "id": best["id"],

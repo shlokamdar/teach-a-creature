@@ -930,6 +930,10 @@ body[data-screen="home"] #unlock-top { display: none; }
 #learn[data-learn-view="recap"] .learn-active-mode-switch { display: none !important; }
 .recap-covered-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
 .recap-actions { flex-wrap: wrap; align-items: center; gap: 10px; }
+.back-guide-btn { min-height: 36px; padding: 0 14px; font-size: 13px; border-color: var(--lavender); }
+.star-guide-back { margin-bottom: 10px; }
+.jd-progress-summary { margin: 4px 0 0; font-size: 12.5px; }
+.jd-card-returned { border-color: var(--amber) !important; box-shadow: 0 0 0 2px rgba(245, 184, 100, 0.25); }
 
 @media (max-width: 820px) {
   .home-hero-grid { grid-template-columns: 1fr; gap: 18px; }
