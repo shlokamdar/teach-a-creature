@@ -88,11 +88,10 @@ def embed_texts(inputs: list[str]) -> list[list[float]]:
         raise sarvam.SarvamError("Embeddings API key is not configured.")
 
     sid = sarvam.current_session_id()
-    if not limits.call_allowed() or (sid and not limits.session_call_allowed(sid)):
-        raise sarvam.SarvamError("Embedding quota reached for this session.")
-
     vectors: list[list[float]] = []
     for i in range(0, len(inputs), MAX_BATCH):
+        if limits.spend(sid) != "ok":
+            raise sarvam.SarvamError("Embedding quota reached.")
         batch = [str(item)[:1800] for item in inputs[i : i + MAX_BATCH]]
         payload = json.dumps({"model": EMBED_MODEL, "input": batch}).encode("utf-8")
         req = urllib.request.Request(

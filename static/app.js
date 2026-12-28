@@ -30,7 +30,7 @@ async function api(path, options) {
   if (!response.ok) {
     const isAuthDenied = response.status === 401 || (response.status === 403 && /access code|access session/i.test(data.error || ""));
     if (isAuthDenied && path !== "/api/access/unlock" && window.WobbleDemo) {
-      handleAuthExpired("Live practice and lessons need an access code. The guided preview is free and uses scripted sample responses.");
+      handleAuthExpired(withAccounts() && isUnlocked() ? "Your sign-in has ended. Please sign in again." : liveNote());
       throw Object.assign(new Error(data.error || "Access code required."), { status: response.status, authRequired: true });
     }
     throw Object.assign(new Error(data.error || "Something went wrong. Please try again."), { status: response.status });
@@ -1744,6 +1744,11 @@ let unlockSafeScreen = "home";
 let unlockDemoTrack = "practice";
 const ACCESS_VERIFY_TTL_MS = 4000;
 
+const withAccounts = () => lastAccessInfo.mode === "accounts";
+const isUnlocked = () => Boolean(lastAccessInfo.unlocked);
+const liveNote = () => (withAccounts()
+  ? "Live practice and lessons need you to sign in. The guided preview is open to everyone and uses scripted sample responses."
+  : "Live practice and lessons need an access code. The guided preview is free and uses scripted sample responses.");
 const isAccessLocked = () => Boolean(window.WobbleDemo?.isAccessRequired() && !window.WobbleDemo?.isUnlocked());
 const currentSafeScreen = () => {
   const s = document.body.dataset.screen;
@@ -1810,10 +1815,78 @@ function openUnlockModal(message = "", opts = {}) {
   }
   $("unlock-error").textContent = "";
   $("unlock-title").textContent = "🔒 Wobble needs a key!";
-  $("unlock-note").textContent = message || "Live practice and lessons need an access code. The guided preview is free and uses scripted sample responses.";
+  $("unlock-note").textContent = message || liveNote();
   $("unlock-code").value = "";
+  $("signin-form").hidden = !withAccounts();
+  $("unlock-form").hidden = withAccounts();
+  $("signin-note").textContent = message || liveNote();
+  signInMessage(lastAccessInfo.store_down ? SIGNIN_RESULTS.down : "");
   if (!$("unlock-dialog").open) $("unlock-dialog").showModal();
-  showUnlockStep(showInput);
+  if (withAccounts()) $("signin-title").focus();
+  else showUnlockStep(showInput);
+}
+
+// ---- Signing in with an account ----
+
+const SIGNIN_RESULTS = {
+  cancelled: "Sign-in didn't finish. Please try again.",
+  expired: "That link has expired or was already used. Ask for a new one.",
+  browser: "Open the link in the same browser where you asked for it, or ask for a new one here.",
+  busy: "Too many tries. Please wait ten minutes and try again.",
+  down: "Sign-in is not available right now. Please try again in a few minutes. The guided preview still works.",
+};
+
+function signInMessage(error = "", status = "") {
+  $("signin-error").textContent = error;
+  $("signin-status").textContent = status;
+}
+
+// Leaving for Google or the inbox loses this page, so remember where the learner was going.
+function rememberGoal() {
+  try { pendingAccessAction ? sessionStorage.setItem("wobble_goal", unlockDemoTrack) : sessionStorage.removeItem("wobble_goal"); } catch {}
+}
+
+$("signin-google").onclick = () => {
+  rememberGoal();
+  $("signin-google").disabled = true;
+  signInMessage("", "Taking you to Google...");
+  location.assign("/api/auth/google");
+};
+addEventListener("pageshow", () => ($("signin-google").disabled = false));
+
+$("signin-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const email = $("signin-email").value.trim();
+  if (!email || !$("signin-email").checkValidity()) {
+    signInMessage("Enter a full email address, like you@example.com.");
+    return $("signin-email").focus();
+  }
+  rememberGoal();
+  $("signin-send").disabled = true;
+  signInMessage("", "Sending your link...");
+  try {
+    await api("/api/auth/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+    signInMessage("", `Check ${email} for a sign-in link, and open it in this browser. It can take a minute, so look in spam too.`);
+  } catch (err) {
+    signInMessage(err.message);
+  } finally {
+    $("signin-send").disabled = false;
+  }
+};
+
+// Back from Google or from the emailed link.
+function finishSignIn(info) {
+  const result = new URLSearchParams(location.search).get("signin");
+  if (!result || info.mode !== "accounts") return;
+  history.replaceState(null, "", location.pathname);
+  if (result === "ok" && info.unlocked) {
+    let goal = "";
+    try { goal = sessionStorage.getItem("wobble_goal") || ""; sessionStorage.removeItem("wobble_goal"); } catch {}
+    toast(`Signed in as ${info.user.email}`);
+    return showRaw(goal === "learn" ? "learn" : goal ? "setup" : "hub");
+  }
+  openUnlockModal();
+  signInMessage(SIGNIN_RESULTS[result === "ok" ? "cancelled" : result] || SIGNIN_RESULTS.cancelled);
 }
 
 function handleAuthExpired(message = "", opts = {}) {
@@ -1824,10 +1897,11 @@ function handleAuthExpired(message = "", opts = {}) {
   accessVerifiedAt = 0;
   stopAllActiveUi();
   if (window.WobbleDemo) {
-    WobbleDemo.setAccessState({ access_required: true, unlocked: false }, true);
-    syncAccessUi({ access_required: true, unlocked: false });
+    const lockedInfo = { mode: lastAccessInfo.mode, access_required: true, unlocked: false };
+    WobbleDemo.setAccessState(lockedInfo, true);
+    syncAccessUi(lockedInfo);
   }
-  openUnlockModal(message || "Live practice and lessons need an access code. The guided preview is free and uses scripted sample responses.", {
+  openUnlockModal(message || liveNote(), {
     showInput: false,
     safeScreen: safe,
     demoTrack: track,
@@ -1883,6 +1957,8 @@ function syncAccessUi(info = lastAccessInfo) {
   const unlocked = Boolean(info.unlocked) && !demoOn;
   const required = Boolean(info.access_required);
 
+  document.body.dataset.auth = withAccounts() ? "account" : "code";
+  $("lock-session-btn").title = info.user ? `Signed in as ${info.user.email}` : "";
   document.body.dataset.access = required && !info.unlocked ? "locked" : "open";
   $("unlock-top").hidden = !required || Boolean(info.unlocked);
   $("lock-session-btn").hidden = !required || !info.unlocked;
@@ -1896,13 +1972,14 @@ function syncAccessUi(info = lastAccessInfo) {
   if (unlocked) {
     const rem = info.session?.remaining;
     const lim = info.session?.limit;
-    $("gate-quota").textContent = required && lim ? `Unlocked · ${rem}/${lim} calls left` : "Live features are on";
+    $("gate-quota").textContent = required && lim ? withAccounts() ? `${rem} of ${lim} live calls left today` : `Unlocked · ${rem}/${lim} calls left` : "Live features are on";
   }
 }
 
 $("unlock-top").onclick = $("get-code-home").onclick = () => openUnlockModal("", { showInput: true });
 $("unlock-enter-btn")?.addEventListener("click", () => showUnlockStep(true));
-$("unlock-close").onclick = $("unlock-not-now").onclick = () => dismissUnlockModal({ toDemo: false });
+$("signin-preview").onclick = () => dismissUnlockModal({ toDemo: true });
+$("unlock-close").onclick = $("unlock-not-now").onclick = $("signin-close").onclick = () => dismissUnlockModal({ toDemo: false });
 $("unlock-demo-instead").onclick = () => dismissUnlockModal({ toDemo: true });
 $("unlock-demo-from-form")?.addEventListener("click", () => dismissUnlockModal({ toDemo: true }));
 $("unlock-dialog").addEventListener("cancel", (event) => {
@@ -1916,6 +1993,10 @@ $("try-demo-home").onclick = () => {
 
 $("lock-session-btn").onclick = async () => {
   try {
+    if (withAccounts()) {
+      if (await WobbleAccount.signOut()) location.assign("/");
+      return;
+    }
     stopAllActiveUi();
     pendingAccessAction = null;
     const info = await api("/api/access/lock", { method: "POST" });
@@ -1998,6 +2079,8 @@ function load() {
         const keepDemo = WobbleDemo.isActive() && !data.access.access_required;
         WobbleDemo.setAccessState(data.access, keepDemo ? true : undefined);
         syncAccessUi(data.access);
+        // Bringing in saved work may reload the page, and then the next load finishes the sign-in.
+        WobbleAccount.sync(data.access).then((reloading) => reloading || finishSignIn(data.access));
       }
       listTopics();
       for (const card of document.querySelectorAll(".mode")) card.disabled = false;
@@ -2033,6 +2116,7 @@ window.WobbleApp = {
   setDisplayLanguage: (code) => {
     displayLanguage = code === "same" ? "" : (code || "");
     try { localStorage.setItem("wobble_display_lang_v1", displayLanguage); } catch {}
+    window.WobbleAccount?.changed("wobble_display_lang_v1");
     if ($("lang-display-select")) $("lang-display-select").value = displayLanguage;
     if ($("learn-pref-display-lang")) $("learn-pref-display-lang").value = displayLanguage;
   },
@@ -2040,6 +2124,7 @@ window.WobbleApp = {
   setPracticeCoaching: (val) => {
     practiceCoaching = Boolean(val);
     try { localStorage.setItem("wobble_practice_coaching_v1", practiceCoaching ? "1" : "0"); } catch {}
+    window.WobbleAccount?.changed("wobble_practice_coaching_v1");
     if ($("lang-practice-coaching")) $("lang-practice-coaching").checked = practiceCoaching;
   },
   getCaptionScript: () => captionScript,

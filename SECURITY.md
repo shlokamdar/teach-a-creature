@@ -49,6 +49,19 @@ This document describes **only protections that are implemented and tested in th
 
 ---
 
+## Accounts (`AUTH_MODE=accounts`)
+
+- **Sign-in:** Supabase checks the person, using PKCE. The verifier sits in a short-lived HttpOnly cookie, so a stolen code is useless in another browser. Only verified emails are accepted.
+- **Session:** one random HttpOnly, SameSite=Lax, Secure cookie for 7 days. The database holds only its hash. Signing out deletes it. Supabase's tokens and key never reach the browser.
+- **Isolation:** the server takes the user ID from the session, never from the request. Tables have row-level security with no policies, and only the server's key can use them.
+- **Spending:** each Sarvam request, retries included, takes one unit in a single locked database step. If that step fails, the request is not sent.
+- **Abuse:** limits per IP and per person, capped bodies, and a second copy of a running request is refused.
+- **Saved:** notes, discoveries, guides, interests and language settings. Never recordings.
+
+Code: [accounts.py](app/accounts.py), [accounts.sql](db/accounts.sql). Tests: `tests/test_accounts.py`.
+
+---
+
 ## 2. Threat, Control & Test Matrix
 
 | Threat / Risk | Implemented Control | Code Location | Verification Test |

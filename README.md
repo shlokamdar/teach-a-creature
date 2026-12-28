@@ -40,7 +40,7 @@ Before interviews, I often understood concepts in my head yet stumbled when expl
 
 ## Security and privacy
 
-The **Guided preview** makes zero paid calls. Live routes require a signed `HttpOnly` cookie from server-side SHA-256 hashed access codes, with per-session ownership, daily/session quotas, XML-escaped `<untrusted>` boundaries, schema and verbatim-quote checks, and strict CSP. Audio, transcripts, and PDFs (max 5 MB, 25 pages) stay in RAM and purge on lock/clear; notes live in `localStorage` (no cloud SSO yet). Avoid uploading confidential documents. See [SECURITY.md](SECURITY.md).
+The **Guided preview** makes zero paid calls. Live routes require a signed `HttpOnly` cookie from server-side SHA-256 hashed access codes, with per-session ownership, daily/session quotas, XML-escaped `<untrusted>` boundaries, schema and verbatim-quote checks, and strict CSP. Audio, transcripts, and PDFs (max 5 MB, 25 pages) stay in RAM and purge on lock/clear; notes live in `localStorage`, or in the learner's account when [accounts](docs/SETUP.md#accounts) are switched on. Avoid uploading confidential documents. See [SECURITY.md](SECURITY.md).
 
 ## Testing & what I learned
 

@@ -20,6 +20,11 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 CHAT_MODEL = "sarvam-105b"
 PRISM_MODEL = "sarvam-prism"
 VOICE_MODEL = "bulbul:v4-flash"
+LIMIT_MESSAGES = {
+    "user": "You have used your live practice for now. It comes back tomorrow, and the guided preview is always open.",
+    "day": "Wobble has practised enough for one day. Please come back tomorrow.",
+    "down": "Wobble can't check today's usage right now, so live features are paused. Please try again in a few minutes.",
+}
 RETRY_CODES = {429, 500, 502, 503, 504}
 
 
@@ -110,10 +115,9 @@ def _with_retry(fn):
     """Try once, wait a moment, then try once more if the failure looks temporary."""
     sid = _session_id.get()
     for attempt in (1, 2):
-        if sid and not limits.session_call_allowed(sid):
-            raise SarvamError("Your session credit limit is reached. Re-enter an access code later or try the guided preview.")
-        if not limits.call_allowed():
-            raise SarvamError("Wobble has practised enough for one day. Please come back tomorrow.")
+        answer = limits.spend(sid)
+        if answer != "ok":
+            raise SarvamError(LIMIT_MESSAGES[answer])
         try:
             return fn()
         except ApiError as err:
@@ -378,9 +382,12 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
     # Check client/API key before burning Document AI quota slots.
     api_client = client()
     sid = _session_id.get()
-    if sid and not limits.session_doc_ai_allowed(sid):
-        raise SarvamError("Your session limit for reading PDFs is reached. Try again in a new session or use a text PDF.")
-    if not limits.doc_ai_allowed():
+    answer = limits.spend(sid, "doc_ai")
+    if answer == "down":
+        raise SarvamError(LIMIT_MESSAGES["down"])
+    if answer == "user":
+        raise SarvamError("You have reached your limit for reading scanned PDFs. PDFs with selectable text still work.")
+    if answer == "day":
         raise SarvamError("Wobble reached today's limit for reading scanned PDFs. PDFs with selectable text still work.")
 
     if on_progress:
@@ -463,9 +470,7 @@ def prism_verify(answer_text: str, concepts: list[dict], context_note: str = "")
     if not (os.getenv("SARVAM_API_KEY") or "").strip():
         return None
     sid = _session_id.get()
-    if sid and not limits.session_prism_allowed(sid):
-        return None
-    if not limits.prism_allowed():
+    if limits.spend(sid, "prism") != "ok":
         return None
 
     questions = {}
@@ -536,9 +541,7 @@ def prism_check_jd_relevance(jd_text: str, items: list[dict]) -> dict | None:
     if not key or key == "offline-audit":
         return None
     sid = _session_id.get()
-    if sid and not limits.session_prism_allowed(sid):
-        return None
-    if not limits.prism_allowed():
+    if limits.spend(sid, "prism") != "ok":
         return None
 
     questions = {}

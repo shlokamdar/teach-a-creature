@@ -80,7 +80,8 @@ def configured_hashes() -> list[str]:
 def is_required() -> bool:
     """True when access codes are configured or REQUIRE_ACCESS_CODE is enabled."""
     req = (os.getenv("REQUIRE_ACCESS_CODE") or "").strip().lower() in ("1", "true", "yes", "on")
-    return req or bool(configured_hashes())
+    on_render = bool(os.getenv("RENDER"))  # a public server never runs open, even with the settings removed
+    return req or on_render or bool(configured_hashes())
 
 
 def attempt_allowed(address: str, now: float = None) -> bool:

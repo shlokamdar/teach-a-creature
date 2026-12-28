@@ -24,6 +24,7 @@
       localStorage.setItem(WOBBLES_KEY, JSON.stringify(items.slice(0, 100)));
     } catch {}
     window.WobbleApp?.syncNotebookNav();
+    window.WobbleAccount?.changed(WOBBLES_KEY);
   }
 
   function upsertWobble({ key, topic, concept, issue, original_answer, feedback, revision_note, status, last_question = "" }) {

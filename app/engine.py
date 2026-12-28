@@ -12,6 +12,7 @@ import json
 import re
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -451,7 +452,11 @@ def given_away(topic_id: str, heard_before: dict) -> list:
     if not points:
         return []
     with ThreadPoolExecutor(max_workers=len(points)) as pool:
-        verdicts = pool.map(lambda p: judge_together([p], heard_before[p["id"]])[p["id"]]["verdict"], points)
+        # Threads start without knowing whose request this is, and then nobody's limit would count.
+        verdicts = pool.map(
+            lambda job: job[0].run(judge_together, [job[1]], heard_before[job[1]["id"]])[job[1]["id"]]["verdict"],
+            [(copy_context(), p) for p in points],
+        )
         return [p["id"] for p, verdict in zip(points, verdicts) if verdict == "correct"]
 
 

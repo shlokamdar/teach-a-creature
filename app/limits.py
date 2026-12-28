@@ -9,6 +9,8 @@ import threading
 import time
 from collections import defaultdict, deque
 
+from app import accounts
+
 WINDOW = 600  # seconds
 PER_VISITOR = 150  # a full lesson needs about 25 requests, and a classroom can share one address
 DEFAULT_SESSION_CALLS = 80
@@ -17,6 +19,7 @@ DEFAULT_SESSION_DOC_AI = 6
 DEFAULT_SESSION_PRISM = 40
 
 _visits = defaultdict(deque)
+_recent = defaultdict(deque)
 _calls = {"day": 0, "count": 0}
 _live = {"day": 0, "count": 0}
 _doc_ai = {"day": 0, "count": 0}
@@ -121,6 +124,40 @@ def visitor_allowed(address: str, now: float = None) -> bool:
         if len(_visits) > 2000:
             for old in [a for a, v in _visits.items() if not v or v[-1] < now - WINDOW]:
                 del _visits[old]
+        return True
+
+
+def spend(sid: str, kind: str = "call") -> str:
+    """Take one unit of today's allowance: "ok", "user", "day", or "down" when it cannot be counted."""
+    if accounts.enabled():
+        try:
+            return accounts.spend(sid, kind)
+        except accounts.StoreDown:
+            return "down"
+    mine, everyone = {
+        "call": (session_call_allowed, call_allowed),
+        "live": (session_live_allowed, live_call_allowed),
+        "doc_ai": (session_doc_ai_allowed, doc_ai_allowed),
+        "prism": (session_prism_allowed, prism_allowed),
+    }[kind]
+    if sid and not mine(sid):
+        return "user"
+    return "ok" if everyone() else "day"
+
+
+def recently(bucket: str, key: str, most: int, now: float = None) -> bool:
+    """True while this key has used the bucket fewer than `most` times in the last ten minutes."""
+    now = time.time() if now is None else now
+    with _lock:
+        seen = _recent[(bucket, key)]
+        while seen and seen[0] < now - WINDOW:
+            seen.popleft()
+        if len(seen) >= most:
+            return False
+        seen.append(now)
+        if len(_recent) > 5000:
+            for old in [k for k, v in _recent.items() if not v or v[-1] < now - WINDOW]:
+                del _recent[old]
         return True
 
 
