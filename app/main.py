@@ -33,6 +33,11 @@ DEMO_CLIPS = {
     "voice-duck-D-en.mp3",
     "voice-duck-A-hi.mp3",
     "gujarati-A.mp3",
+    # Guided interview preview. Optional: without these files it shows captions only.
+    "preview-auth-answer.mp3",
+    "preview-auth-feedback.mp3",
+    "preview-auth-follow-up.mp3",
+    "preview-auth-steady.mp3",
 }
 PUBLIC_API_PATHS = {"/api/content", "/api/access/status", "/api/access/unlock", "/api/access/lock"}
 MAX_AUDIO_BYTES = 5_000_000  # 30 seconds from a browser is well under 1 MB
@@ -397,6 +402,7 @@ def content(request: Request = None):
         "behavioral": behavioral.public_bank(),
         "learn": learn.public_options(),
         "languages": language.public_languages(),
+        "demo_audio": sorted(name for name in DEMO_CLIPS if (SAMPLES / name).is_file()),
         "access": info,
     }
 

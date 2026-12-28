@@ -8,6 +8,7 @@ import io
 import os
 from pathlib import Path
 from types import SimpleNamespace
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -406,7 +407,9 @@ class SecurityHardeningTests(unittest.TestCase):
 
             # Guided zero-API walkthrough audio still works cleanly while locked
             c.post("/api/access/lock")
-            demo_clip = c.get("/api/demo/audio/reply.mp3")
+            with tempfile.TemporaryDirectory() as folder, patch.object(main, "SAMPLES", Path(folder)):
+                (Path(folder) / "preview-auth-answer.mp3").write_bytes(b"clip")
+                demo_clip = c.get("/api/demo/audio/preview-auth-answer.mp3")
             self.assertEqual(demo_clip.status_code, 200)
 
 

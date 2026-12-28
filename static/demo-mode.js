@@ -711,6 +711,23 @@
     throw new Error("This feature requires full access. Enter an access code to unlock live Sarvam AI.");
   }
 
+  // The one script behind both the homepage card and the practice walkthrough.
+  const PREVIEW = {
+    question: "What is the difference between authentication and authorization?",
+    answer: "They're both used to check whether someone can access a system.",
+    feedback: "You're on the right track. Authentication verifies who you are; authorization determines what you're allowed to access. Can you explain the difference using an everyday example?",
+    followUp: "Logging into a university portal proves my identity, but my student role determines which pages I can access.",
+    steady: "That's steady! Logging in proves who you are, so that's authentication. Your student role decides which pages you can open, so that's authorization. Your example works because it shows two separate checks, each doing its own job.",
+  };
+  const previewIdeas = (state) => [
+    { id: "authn", name: "Verifies who you are", side: "Authentication", state },
+    { id: "authz", name: "Decides what you can access", side: "Authorization", state },
+  ];
+
+  // Clips are optional. Only the ones the server really has are played, the rest stay as captions.
+  let clips = new Set();
+  const hasClip = (url) => Boolean(url) && clips.has(url.split("/").pop());
+
   window.WobbleDemo = {
     isActive: () => activeDemo,
     isUnlocked: () => unlocked,
@@ -728,6 +745,10 @@
       return String(voiceId || "").startsWith("demo-") ? demoVoiceUrl(voiceId) : `/api/voice/${voiceId}`;
     },
     handle: handleDemoApi,
+    setClips(names) {
+      clips = new Set(names || []);
+    },
+    preview: PREVIEW,
     samplePdf: () => structuredClone(DEMO_PDF_TOPICS),
     sampleTranscript: sampleTranscriptFor,
   };
@@ -739,90 +760,65 @@
 
   const WT_PRACTICE_STEPS = [
     {
-      label: "Step 1 of 6 · Example question",
+      label: "Step 1 of 5 · Interview question",
       heading: "Wobble asks you to explain out loud",
-      caption: "Wobble opens with a real interview prompt: no notes, no multiple choice.",
+      caption: "A common cybersecurity interview question: no notes, no multiple choice.",
       mood: "asking",
-      who: "Wobble asks · Security groups vs network ACLs",
-      prompt: "Explain how security groups and network ACLs protect a server in AWS. What happens when the server replies to a request?",
-      btn: "Play sample answer",
-      btnIcon: "volume",
+      who: "Wobble asks · Cybersecurity interview",
+      prompt: PREVIEW.question,
+      btn: "See the sample answer",
     },
     {
-      label: "Step 2 of 6 · Sample transcription & concept map",
-      heading: "Sample speech transcribed & mapped",
-      caption: "In live mode, Sarvam Dictate transcribes English, Hindi, Gujarati, or mixed speech while Wobble maps steady vs. shaky ideas.",
-      mood: "thinking",
-      who: "Wobble listens · Concept map updates",
-      prompt: "Notice how Wobble caught the misconception on network ACLs without revealing the answer yet.",
-      transcriptLabel: "Sample speaker transcript (prerecorded example)",
-      transcript: "A security group is stateful, so it remembers connections and lets replies out automatically. A network ACL also lets replies out automatically.",
-      audio: "/api/demo/audio/reply.mp3",
-      ideas: [
-        { id: "sg_memory", name: "Remembering connections", side: "Security group", state: "correct" },
-        { id: "sg_reply", name: "Replies going out", side: "Security group", state: "correct" },
-        { id: "nacl_reply", name: "Replies going out", side: "Network ACL", state: "misconception" },
-        { id: "level", name: "What it protects", side: "", state: "missing" },
-        { id: "rule_type", name: "Allow and deny rules", side: "", state: "missing" },
-      ],
-      btn: "See Wobble's follow-up",
-      btnIcon: "arrow-right",
-    },
-    {
-      label: "Step 3 of 6 · Constructive follow-up",
-      heading: "Wobble probes the shaky claim",
-      caption: "Wobble quotes the shaky sentence verbatim and asks one focused follow-up question instead of lecturing.",
+      label: "Step 2 of 5 · Sample answer",
+      heading: "A first answer that wobbles",
+      caption: "The answer is true of both ideas, so it doesn't tell them apart yet.",
       mood: "confused",
-      who: "Wobble asks",
-      prompt: "I heard, \"A network ACL also lets replies out automatically.\" What happens to return traffic if a network ACL has no outbound rule?",
-      audio: "/api/demo/audio/voice-duck-A-en.mp3",
-      btn: "See an example response",
-      btnIcon: "volume",
+      who: "Wobble asked",
+      prompt: PREVIEW.question,
+      transcriptLabel: "Sample answer (prepared example)",
+      transcript: PREVIEW.answer,
+      audio: "/api/demo/audio/preview-auth-answer.mp3",
+      mapTitle: "Concept map after the sample answer",
+      ideas: previewIdeas("misconception"),
+      btn: "See Wobble's feedback",
     },
     {
-      label: "Step 4 of 6 · Trying again",
-      heading: "The gap turns steady",
-      caption: "Once the speaker corrects the idea in their own words, Wobble lights up and updates the concept map.",
-      mood: "clicking",
-      who: "Wobble reacts",
-      prompt: "Oh! That clicked! Now let's test this in a real production scenario.",
-      transcriptLabel: "Sample follow-up response (prepared example)",
-      transcript: "Oh right, network ACLs are stateless, so return traffic needs an explicit outbound allow rule.",
-      audio: "/api/demo/audio/voice-duck-B-en.mp3",
-      ideas: [
-        { id: "sg_memory", name: "Remembering connections", side: "Security group", state: "correct" },
-        { id: "sg_reply", name: "Replies going out", side: "Security group", state: "correct" },
-        { id: "nacl_reply", name: "Replies going out", side: "Network ACL", state: "correct" },
-        { id: "level", name: "What it protects", side: "", state: "missing" },
-        { id: "rule_type", name: "Allow and deny rules", side: "", state: "missing" },
-      ],
-      btn: "See real application case",
-      btnIcon: "arrow-right",
+      label: "Step 3 of 5 · Wobble's feedback",
+      heading: "Wobble clears up the mix-up",
+      caption: "Wobble says what's right, separates the two ideas, and asks one focused follow-up.",
+      mood: "thinking",
+      who: "Wobble replies",
+      prompt: PREVIEW.feedback,
+      audio: "/api/demo/audio/preview-auth-feedback.mp3",
+      btn: "See the follow-up answer",
     },
     {
-      label: "Step 5 of 6 · Real application case",
-      heading: "Apply it under pressure",
-      caption: "Every rehearsal tests whether you can diagnose a real scenario instead of reciting definitions.",
-      mood: "encouraging",
-      who: "Real case · What would you change?",
-      prompt: "Your web server's security group allows HTTPS in. Its subnet has a custom network ACL allowing HTTPS in only. Users say the site times out. Why?",
-      transcriptLabel: "Sample case response (prepared example)",
-      transcript: "The network ACL is stateless, so it blocks the server's outbound replies. I would add an outbound allow rule to the network ACL.",
-      feedbackLabel: "Case evaluation · 2 of 2 Steady",
-      feedback: "Nice! You spotted the outbound NACL block and picked the exact fix without touching the security group.",
-      btn: "See sample recap",
-      btnIcon: "arrow-right",
+      label: "Step 4 of 5 · Trying again",
+      heading: "An everyday example, in your own words",
+      caption: "The second answer gives each idea its own job.",
+      mood: "listening",
+      who: "Wobble asked",
+      prompt: "Can you explain the difference using an everyday example?",
+      transcriptLabel: "Sample follow-up answer (prepared example)",
+      transcript: PREVIEW.followUp,
+      audio: "/api/demo/audio/preview-auth-follow-up.mp3",
+      btn: "See Wobble's verdict",
     },
     {
-      label: "Step 6 of 6 · Morning-After Recap",
-      heading: "Leave with your own quotes & next step",
-      caption: "Unfinished or shaky points automatically flow into My Wobbles for quick revision before your interview.",
-      mood: "celebrating",
-      who: "Morning-After Learning Recap (Sample)",
-      prompt: "Here is how your sample session settles: every steady idea, every caught wobble, and one concrete thing to practise next.",
+      label: "Step 5 of 5 · Steady",
+      heading: "Wobble is steady",
+      caption: "Both ideas moved from Shaky to Steady in this sample.",
+      mood: "steady",
+      who: "Revised sample answer",
+      prompt: PREVIEW.followUp,
+      audio: "/api/demo/audio/preview-auth-steady.mp3",
+      mapTitle: "Concept map after the revised answer",
+      ideas: previewIdeas("correct"),
+      feedbackLabel: "Steady · Why this answer works",
+      feedback: PREVIEW.steady,
       recap: {
-        steady: ["Remembering connections (Security group)", "Replies going out (Security group)", "Real case: Outbound NACL fix"],
-        fixed: ["Replies going out (Network ACL): corrected on follow-up", "Saved to My Wobbles: What it protects · Allow and deny rules"],
+        steady: ["Authentication: verifies who you are", "Authorization: decides what you can access"],
+        fixed: ["\"Both check access\" became two separate checks", "Backed up with a university portal example"],
       },
     },
   ];
@@ -835,8 +831,7 @@
       mood: "happy",
       who: "Wobble teaches · Idempotency Keys (Sample)",
       prompt: "Think of an elevator call button: pressing it five times doesn't summon five elevators. Payment APIs use an idempotency key so retries never charge you twice.",
-      btn: "Play sample lesson",
-      btnIcon: "volume",
+      btn: "See a sample reply",
     },
     {
       label: "Step 2 of 4 · Respond naturally",
@@ -847,7 +842,6 @@
       prompt: "The learner taps or says they are ready to try the application check.",
       transcriptLabel: "Sample learner response (prepared example)",
       transcript: "Okay, got it! Ask me the application question.",
-      audio: "/api/demo/audio/voice-duck-C-en.mp3",
       btn: "See application puzzle",
       btnIcon: "arrow-right",
     },
@@ -859,7 +853,6 @@
       who: "Wobble asks",
       prompt: "If a mobile app retries a failed 'Create Order' request on shaky Wi-Fi without an idempotency key, what could go wrong?",
       btn: "See an example response",
-      btnIcon: "volume",
     },
     {
       label: "Step 4 of 4 · Concept clicked!",
@@ -870,7 +863,6 @@
       prompt: "Spot on! Without that key, the server treats each retry as a brand-new order and creates duplicates.",
       transcriptLabel: "Sample puzzle answer (prepared example)",
       transcript: "The server would treat the retry as a new request and create duplicate orders or double-charge the customer.",
-      audio: "/api/demo/audio/voice-duck-D-en.mp3",
       feedbackLabel: "Understanding check · Clicked!",
       feedback: "Saved to explored concepts. You can save any lesson for later or shuffle to the next concept.",
       recap: {
@@ -882,7 +874,7 @@
 
   function playWtAudio(url) {
     wtAudio.pause();
-    if (!url) return;
+    if (!hasClip(url)) return;
     wtAudio.src = url;
     wtAudio.currentTime = 0;
     wtAudio.onplaying = () => {
@@ -915,6 +907,7 @@
       b.setAttribute("aria-label", item.label);
       if (idx === wtStep) b.setAttribute("aria-current", "step");
       b.onclick = () => {
+        wtAudio.pause();
         wtStep = idx;
         renderWalkthrough();
       };
@@ -931,10 +924,14 @@
     if (s.transcript) {
       $("wt-transcript-label").textContent = s.transcriptLabel || "Sample transcript";
       $("wt-transcript-text").textContent = s.transcript;
+      $("wt-audio-state").textContent = hasClip(s.audio) ? "Prerecorded sample" : "Captions only";
     }
 
     $("wt-map-wrap").hidden = !s.ideas;
-    if (s.ideas) drawIdeas($("wt-ideas"), s.ideas);
+    if (s.ideas) {
+      $("wt-map-title").textContent = s.mapTitle;
+      drawIdeas($("wt-ideas"), s.ideas);
+    }
 
     $("wt-feedback-box").hidden = !s.feedback;
     if (s.feedback) {

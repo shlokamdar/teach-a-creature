@@ -1489,10 +1489,13 @@ $("hub-home-btn")?.addEventListener("click", () => show("home"));
 
 // Hero guided preview (zero paid API calls)
 (() => {
+  const { question, answer, feedback, followUp, steady } = WobbleDemo.preview;
   const steps = [
-    { pose: "confused", badge: "Shaky", cls: "hp-state shaky", label: "Morning sunlight prompt", text: "“Wait, do I have to open the curtains after I wake up?”", note: "Zero paid API calls", btn: "See Wobble reply →" },
-    { pose: "thinking", badge: "Thinking", cls: "hp-state thinking", label: "You answered", text: "“I leave them open at night so morning light comes in automatically.”", note: "Checking meaning, not exact words", btn: "See it click →" },
-    { pose: "happy", badge: "Steady", cls: "hp-state steady", label: "Wobble replies", text: "“That works brilliantly! Morning light still resets your body clock.”", note: "Concept clicked · zero paid calls", btn: "Replay preview ↺" },
+    { pose: "asking", badge: "Question", cls: "hp-state thinking", label: "Wobble asks", text: question, note: "Zero paid API calls", btn: "See sample answer →" },
+    { pose: "confused", badge: "Shaky", cls: "hp-state shaky", label: "Sample answer", text: answer, note: "Mixes the two ideas together", btn: "See Wobble's feedback →" },
+    { pose: "thinking", badge: "Thinking", cls: "hp-state thinking", label: "Wobble replies", text: feedback, note: "One focused follow-up", btn: "See follow-up answer →" },
+    { pose: "listening", badge: "Trying again", cls: "hp-state thinking", label: "Sample follow-up", text: followUp, note: "An everyday example", btn: "See it turn steady →" },
+    { pose: "steady", badge: "Steady", cls: "hp-state steady", label: "Why it works", text: steady, note: "Sample complete", btn: "Replay preview ↺" },
   ];
   let idx = 0;
   function renderStep() {
@@ -1502,7 +1505,7 @@ $("hub-home-btn")?.addEventListener("click", () => show("home"));
     $("hp-badge").textContent = s.badge;
     $("hp-badge").className = s.cls;
     $("hp-label").textContent = s.label;
-    $("hp-text").textContent = s.text;
+    $("hp-text").textContent = `“${s.text}”`;
     $("hp-step-note").textContent = s.note;
     $("hp-next-btn").textContent = s.btn;
   }
@@ -1956,6 +1959,7 @@ function load() {
       topics = data.topics;
       topic = topics[0];
       liveReady = (data.live || []).includes("wobble");
+      window.WobbleDemo?.setClips(data.demo_audio);
       if (Array.isArray(data.languages) && data.languages.length) {
         const list = [["", "Any mix"]];
         for (const l of data.languages) {

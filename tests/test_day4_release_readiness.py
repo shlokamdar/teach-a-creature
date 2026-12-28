@@ -81,10 +81,10 @@ class Day4BackendAndStaticTests(unittest.TestCase):
         self.assertIn('#scenery :is(.window, .glow)', style_css)
 
         index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("style.css?v=20261228r5", index_html)
+        self.assertIn("style.css?v=20261228r6", index_html)
         self.assertIn("i18n.js?v=20261228r4", index_html)
-        self.assertIn("demo-mode.js?v=20261228r4", index_html)
-        self.assertIn("app.js?v=20261228r4", index_html)
+        self.assertIn("demo-mode.js?v=20261228r5", index_html)
+        self.assertIn("app.js?v=20261228r5", index_html)
         self.assertIn("journeys.js?v=20261228r5", index_html)
         self.assertIn("quickprep.js?v=20261228r4", index_html)
         self.assertIn("rehearsal.js?v=20261228r4", index_html)
@@ -98,6 +98,25 @@ class Day4BackendAndStaticTests(unittest.TestCase):
         self.assertNotRegex(demo_js, r"https?://.*sarvam\.ai")
         self.assertNotRegex(demo_js, r"sk_[A-Za-z0-9]{10,}")
         self.assertNotIn("fetch(", demo_js)
+
+    def test_guided_preview_uses_the_security_scenario(self):
+        demo_js = (ROOT / "static" / "demo-mode.js").read_text(encoding="utf-8")
+        app_js = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+        for line in (
+            "What is the difference between authentication and authorization?",
+            "They're both used to check whether someone can access a system.",
+            "You're on the right track. Authentication verifies who you are; authorization determines what "
+            "you're allowed to access. Can you explain the difference using an everyday example?",
+            "Logging into a university portal proves my identity, but my student role determines which pages I can access.",
+        ):
+            self.assertIn(line, demo_js)
+        self.assertIn("“What is the difference between authentication and authorization?”", index_html)
+        self.assertIn("Prerecorded guided preview", index_html)
+        for text in (demo_js, app_js, index_html):
+            self.assertNotRegex(text.lower(), r"sunlight|curtain")
+        for clip in re.findall(r"/api/demo/audio/(preview-[\w-]+\.mp3)", demo_js):
+            self.assertIn(clip, main.DEMO_CLIPS)
 
     def test_no_em_dashes_in_website_files(self):
         hits = []

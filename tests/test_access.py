@@ -44,9 +44,16 @@ class AccessProtectionTests(unittest.TestCase):
             self.assertEqual(content.status_code, 200)
             self.assertEqual(content.json()["live"], [])
 
-            clip = self.web.get("/api/demo/audio/reply.mp3")
-            self.assertEqual(clip.status_code, 200)
-            self.assertTrue(len(clip.content) > 1000)
+            with tempfile.TemporaryDirectory() as folder, patch.object(main, "SAMPLES", Path(folder)):
+                self.assertEqual(self.web.get("/api/content").json()["demo_audio"], [])
+                self.assertEqual(self.web.get("/api/demo/audio/preview-auth-answer.mp3").status_code, 404)
+
+                (Path(folder) / "preview-auth-answer.mp3").write_bytes(b"clip")
+                (Path(folder) / "private.mp3").write_bytes(b"not public")
+                self.assertEqual(self.web.get("/api/content").json()["demo_audio"], ["preview-auth-answer.mp3"])
+                clip = self.web.get("/api/demo/audio/preview-auth-answer.mp3")
+                self.assertEqual((clip.status_code, clip.content), (200, b"clip"))
+                self.assertEqual(self.web.get("/api/demo/audio/private.mp3").status_code, 404)
 
             bad_clip = self.web.get("/api/demo/audio/..%2F.env")
             self.assertEqual(bad_clip.status_code, 404)

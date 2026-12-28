@@ -234,6 +234,7 @@ body:not([data-screen="setup"]) #call-top { display: none; }
 #walkthrough { width: min(860px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 20px; padding-top: 24px; }
 .wt-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .wt-head > div:first-child { display: grid; gap: 6px; max-width: 36em; }
+.wt-head .seg { max-width: 100%; flex-wrap: wrap; }
 .wt-stepper { display: flex; flex-wrap: wrap; gap: 8px; }
 .wt-step-btn { min-height: 36px; padding: 4px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--card); font-size: 13.5px; font-weight: 600; color: var(--muted); }
 .wt-step-btn[aria-current="step"] { border-color: var(--amber); background: var(--raised); color: var(--text); }
