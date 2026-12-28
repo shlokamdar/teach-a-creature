@@ -50,7 +50,7 @@ The **Guided preview** makes zero paid calls. Live routes require a signed `Http
 
 ## Getting started
 
-- **No key needed:** Click **Open full preview** on the [live demo](https://learnwithwobble.onrender.com/) (or open `demo/Wobble-demo.html`).
+- **No key needed:** Click **Try the free preview** on the [live demo](https://learnwithwobble.onrender.com/) (or open `demo/Wobble-demo.html`).
 - **Local:** Install `requirements.txt` in Python 3.13+, set `SARVAM_API_KEY` in `.env`, run `uvicorn app.main:app --reload`.
 
 **Docs:** [Setup & Deploy](docs/SETUP.md) · [Architecture](docs/ARCHITECTURE.md) · [Languages](docs/LANGUAGES.md) · [Testing & Evals](docs/TESTING.md) · [Security](SECURITY.md)

@@ -323,7 +323,7 @@ def _format_doc_ai_pages(results) -> tuple[str, int, list[dict], bool, list[str]
     """Turn Document AI Parse JSON results into page-numbered markdown, preserving headings."""
     docs = getattr(results, "documents", None) or []
     if not docs:
-        return "", 0, [], False, ["Sarvam Document AI returned no parsed pages."]
+        return "", 0, [], False, ["No readable pages were found."]
 
     doc = docs[0]
     raw_pages = getattr(doc, "pages", None) or []
@@ -379,12 +379,12 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
     api_client = client()
     sid = _session_id.get()
     if sid and not limits.session_doc_ai_allowed(sid):
-        raise SarvamError("Your session Document AI limit is reached. Try again in a new session or use a text PDF.")
+        raise SarvamError("Your session limit for reading PDFs is reached. Try again in a new session or use a text PDF.")
     if not limits.doc_ai_allowed():
-        raise SarvamError("Wobble reached today's Document AI budget. Local text fallback remains available for digital PDFs.")
+        raise SarvamError("Wobble reached today's limit for reading scanned PDFs. PDFs with selectable text still work.")
 
     if on_progress:
-        on_progress("doc_ai_submit", "Sending PDF to Sarvam Document AI...")
+        on_progress("doc_ai_submit", "Sending your PDF to Sarvam AI to read it...")
 
     started = _with_retry(lambda: api_client.doc_ai.parse(
         file=[(filename, raw_bytes, "application/pdf")],
@@ -398,7 +398,7 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
     ))
     job_id = getattr(started, "job_id", "") or ""
     if not job_id:
-        raise SarvamError("Sarvam Document AI did not return a job ID.")
+        raise SarvamError("The PDF reader did not start. Please try again.")
 
     deadline = time.monotonic() + max(15, timeout_seconds)
     status = (getattr(started, "status", "") or "pending").lower()
@@ -407,9 +407,9 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
 
     while status not in DOC_AI_TERMINAL:
         if time.monotonic() >= deadline:
-            raise SarvamError("Sarvam Document AI took too long to parse this PDF.")
+            raise SarvamError("Reading this PDF took too long.")
         if on_progress:
-            on_progress("doc_ai_parse", f"Sarvam Document AI is reading pages & layout ({status})...")
+            on_progress("doc_ai_parse", "Reading the pages...")
         time.sleep(interval)
         interval = min(2.5, interval + 0.4)
         try:
@@ -423,11 +423,11 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
             raise SarvamError(_friendly(err.status_code)) from None
         except Exception as err:
             print(f"Sarvam Doc AI status connection error: {type(err).__name__}")
-            raise SarvamError("Lost connection while waiting for Sarvam Document AI.") from None
+            raise SarvamError("Lost connection while reading the PDF.") from None
 
     if status in ("failed", "rejected"):
         detail = getattr(last_err, "message", None) if last_err else None
-        raise SarvamError(detail or "Sarvam Document AI could not read this PDF.")
+        raise SarvamError(detail or "Wobble could not read this PDF.")
 
     if on_progress:
         on_progress("doc_ai_fetch", "Collecting parsed pages and headings...")
@@ -440,7 +440,7 @@ def parse_pdf(raw_bytes: bytes, filename: str = "study-guide.pdf", language: str
     if status == "partially_completed":
         partial = True
     if len(text.split()) < 10:
-        raise SarvamError("Sarvam Document AI found too little readable text in that PDF.")
+        raise SarvamError("There was too little readable text in that PDF.")
 
     return {
         "text": text,

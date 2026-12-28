@@ -72,8 +72,8 @@ const transcribe = async (clip) => {
     body: clip,
   });
   lastSttInfo = res.provider === "saaras"
-    ? `Transcribed with Saaras v4 (${res.mode || "codemix"}${res.language ? ` · ${res.language}` : ""})`
-    : `Transcribed with Dictate${res.language ? ` · ${res.language}` : ""}`;
+    ? `Transcript: mixed languages${res.language ? ` · ${res.language}` : ""}`
+    : `Transcript: English letters${res.language ? ` · ${res.language}` : ""}`;
   if ($("stt-used-label")) $("stt-used-label").textContent = lastSttInfo;
   return res.text;
 };
@@ -184,7 +184,7 @@ function showRaw(screen, focus = true) {
     phone: "Call. Wobble",
     briefing: "Learning recap. Wobble",
   }[screen] || "Wobble";
-  if (screen === "hub") greetHub();
+  syncNotebookNav();
   if (prev !== screen) {
     if ($("lang-drawer") && !$("lang-drawer").hidden) {
       $("lang-drawer").hidden = true;
@@ -197,16 +197,23 @@ function showRaw(screen, focus = true) {
   $(screen).querySelector("h1")?.focus({ preventScroll: true });
 }
 
-// There are no accounts. "Welcome back" only means that this browser has saved something before.
-const HISTORY_KEYS = ["wobble_my_wobbles_v1", "wobble_learn_saved_v1", "wobble_learn_seen_v1", "wobble_jd_guides_v1"];
-function greetHub() {
-  const hasHistory = HISTORY_KEYS.some((key) => {
+// My Wobbles joins the menu once this browser has something saved in it.
+function syncNotebookNav() {
+  const hasItems = ["wobble_my_wobbles_v1", "wobble_learn_saved_v1", "wobble_jd_guides_v1"].some((key) => {
     try { return JSON.parse(localStorage.getItem(key) || "[]").length > 0; } catch { return false; }
   });
-  const key = hasHistory ? "hub.back" : "hub.first";
-  $("hub-eyebrow").dataset.i18n = key;
-  $("hub-eyebrow").textContent = WobbleI18n.t(key);
+  $("nav-wobbles").hidden = !hasItems && document.body.dataset.screen !== "wobbles";
 }
+
+// A thin line under the sticky header: how far down a long page you are.
+function syncPageProgress() {
+  const root = document.documentElement;
+  const room = root.scrollHeight - innerHeight;
+  $("page-progress").hidden = room < innerHeight * 0.25;
+  $("page-progress").style.transform = `scaleX(${room > 0 ? Math.min(1, scrollY / room) : 0})`;
+}
+addEventListener("scroll", syncPageProgress, { passive: true });
+new ResizeObserver(syncPageProgress).observe(document.body);
 
 function show(screen, focus = true) {
   if (LIVE_SCREENS.has(screen)) {
@@ -275,7 +282,7 @@ function explainIdea(point, result) {
   place.replaceChildren();
   const state = result ? result.verdict : "missing";
   const prismTag = result?.prism?.decision
-    ? ` · Prism: ${result.prism.decision.replace("_", " ")} (${Math.round((result.prism.confidence || 0) * 100)}%)`
+    ? ` · AI check: ${result.prism.decision.replace("_", " ")} (${Math.round((result.prism.confidence || 0) * 100)}%)`
     : "";
   if (state === "missing") place.textContent = `Not said yet: ${point.label}${prismTag}`;
   else if (state === "unclear") {
@@ -841,7 +848,7 @@ $("mic").onclick = async () => {
     player.pause();
     mood("listening");
     voiceState("recording");
-    say("Demo mic: preparing a sample spoken answer (zero Sarvam audio calls)...");
+    say("Demo mic: preparing a sample spoken answer (no live AI)...");
     await new Promise((r) => setTimeout(r, 700));
     $("words").value = WobbleDemo.sampleTranscript("topic", topic?.id, stage, lesson?.asked);
     say("Demo voice sample inserted. Edit it or send to Wobble.");
@@ -1601,6 +1608,7 @@ window.WobbleI18n?.apply(document);
 $("language-top").onchange = () => pickLanguage($("language-top").value);
 if ($("lang-settings-btn") && $("lang-drawer")) {
   $("lang-settings-btn").onclick = () => {
+    if ($("lang-drawer").hidden) scrollTo(0, 0); // the header follows you down the page, the settings do not
     $("lang-drawer").hidden = !$("lang-drawer").hidden;
     $("lang-settings-btn").setAttribute("aria-expanded", String(!$("lang-drawer").hidden));
   };
@@ -1681,12 +1689,12 @@ if ($("stt-compare-btn")) {
     } catch {}
     if (mic) mic.close();
     compareRec = null;
-    btn.textContent = "Record & compare (opt-in)";
+    btn.textContent = "Record & compare";
     if (!clipBlob) {
       status.textContent = "Recording was too short. Speak for at least 2 seconds.";
       return;
     }
-    status.textContent = "Running Dictate and Saaras v4 on your clip...";
+    status.textContent = "Writing down your clip in both styles...";
     try {
       const cmp = await api("/api/transcribe/compare", {
         method: "POST",
@@ -1694,7 +1702,7 @@ if ($("stt-compare-btn")) {
         body: clipBlob,
       });
       box.replaceChildren();
-      for (const [key, title] of [["dictate", "Sarvam Dictate"], ["saaras", `Sarvam Saaras v4 (${sttMode})`]]) {
+      for (const [key, title] of [["dictate", "English letters"], ["saaras", "Mixed languages"]]) {
         const entry = cmp[key] || {};
         const card = add(box, "div", "stt-compare-card", "");
         const head = add(card, "div", "spread", "");
@@ -1877,15 +1885,16 @@ function syncAccessUi(info = lastAccessInfo) {
   if ($("stt-compare-box")) $("stt-compare-box").hidden = demoOn;
   if ($("stt-provider")) $("stt-provider").disabled = demoOn;
 
+  $("hero-ctas-locked").hidden = unlocked;
   $("hero-ctas-unlocked").hidden = !unlocked;
   if (unlocked) {
     const rem = info.session?.remaining;
     const lim = info.session?.limit;
-    $("gate-quota").textContent = required && lim ? `Unlocked · ${rem}/${lim} calls left` : "Live Sarvam active";
+    $("gate-quota").textContent = required && lim ? `Unlocked · ${rem}/${lim} calls left` : "Live features are on";
   }
 }
 
-$("unlock-top").onclick = () => openUnlockModal("", { showInput: true });
+$("unlock-top").onclick = $("get-code-home").onclick = () => openUnlockModal("", { showInput: true });
 $("unlock-enter-btn")?.addEventListener("click", () => showUnlockStep(true));
 $("unlock-close").onclick = $("unlock-not-now").onclick = () => dismissUnlockModal({ toDemo: false });
 $("unlock-demo-instead").onclick = () => dismissUnlockModal({ toDemo: true });
@@ -2037,7 +2046,7 @@ window.WobbleApp = {
     pickLanguage(code || "");
   },
   getLanguages: () => LANGUAGES,
-  getSttLabel: () => (sttProvider === "saaras" ? `Sarvam Saaras v4 (${sttMode})` : "Sarvam Dictate"),
+  syncNotebookNav,
   startTechnicalTopic(newTopic, chosenMode = "warmup") {
     if (!requireUnlocked(() => window.WobbleApp.startTechnicalTopic(newTopic, chosenMode), { demoTrack: "practice" })) return;
     topics = [...topics.filter((item) => item.id !== newTopic.id), newTopic];

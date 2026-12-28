@@ -562,7 +562,7 @@
             source_note: "Demo sample", line: { text: `Demo scenario: ${t.scenario.text}`, language: "en", voice: nextDemoVoiceId() },
             status: "pending", followed_up: false },
         ];
-    const s = { id, title: isHr ? "Demo · HR Rehearsal" : `Demo · ${t.title}`, summary: "Offline demo 5-min rehearsal (zero Sarvam calls).", minutes: 5, topicId: t.id, topic: t, items, answers: {} };
+    const s = { id, title: isHr ? "Demo · HR Rehearsal" : `Demo · ${t.title}`, summary: "Offline demo 5-min rehearsal (no live AI).", minutes: 5, topicId: t.id, topic: t, items, answers: {} };
     rehearsalSessions[id] = s;
     return { session_id: id, title: s.title, summary: s.summary, minutes: 5, items };
   }
@@ -708,7 +708,7 @@
         topic: { id: body.topic_id, title: `${t.title} (Demo PDF)`, prompt: `Demo PDF topic: Explain ${t.title} out loud.`, sides: t.sides, made_by_ai: false, points: t.points.map((p) => ({ id: p.id, label: p.label, short: p.label, side: "both" })) },
       };
     }
-    throw new Error("This feature requires full access. Enter an access code to unlock live Sarvam AI.");
+    throw new Error("This feature requires full access. Enter an access code to use live features.");
   }
 
   // The one script behind both the homepage card and the practice walkthrough.

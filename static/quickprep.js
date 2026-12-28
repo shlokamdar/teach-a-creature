@@ -23,6 +23,7 @@
     try {
       localStorage.setItem(WOBBLES_KEY, JSON.stringify(items.slice(0, 100)));
     } catch {}
+    window.WobbleApp?.syncNotebookNav();
   }
 
   function upsertWobble({ key, topic, concept, issue, original_answer, feedback, revision_note, status, last_question = "" }) {
@@ -160,10 +161,10 @@
       "Getting there": items.filter((x) => x.status === "Getting there").length,
       Steady: items.filter((x) => x.status === "Steady").length,
     };
-    $("wf-all").textContent = counts.all;
-    $("wf-shaky").textContent = counts.Shaky;
-    $("wf-getting").textContent = counts["Getting there"];
-    $("wf-steady").textContent = counts.Steady;
+    $("wf-all").textContent = counts.all || "";
+    $("wf-shaky").textContent = counts.Shaky || "";
+    $("wf-getting").textContent = counts["Getting there"] || "";
+    $("wf-steady").textContent = counts.Steady || "";
     $("wobbles-clear").hidden = !items.length;
 
     const shown = currentFilter === "all" ? items : items.filter((x) => x.status === currentFilter);

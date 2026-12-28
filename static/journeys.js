@@ -156,7 +156,7 @@
         WobbleApp.stopVoice();
         setBusy(true, "Demo recording");
         pose(wobbleEl, "listening");
-        statusEl.textContent = "Demo mic: preparing a sample spoken answer (zero Sarvam audio calls)...";
+        statusEl.textContent = "Demo mic: preparing a sample spoken answer (no live AI)...";
         await new Promise((r) => setTimeout(r, 700));
         textarea.value = WobbleDemo.sampleTranscript(demoKind);
         statusEl.textContent = "Demo voice sample inserted. Edit it or send to Wobble.";
@@ -241,7 +241,7 @@
 
       try {
         setBusy(true, "Writing it down");
-        statusEl.textContent = `Transcribing with ${window.WobbleApp?.getSttLabel?.() || "Sarvam Dictate"}...`;
+        statusEl.textContent = "Writing down what you said...";
         pose(wobbleEl, "thinking");
         if (performance.now() - started < 900) {
           throw new Error("That clip was too short. Tap the mic, speak, then tap again.");
@@ -548,8 +548,8 @@
 
   function renderPdfTopics(doc) {
     const parserLabel = doc.parser === "sarvam_doc_ai"
-      ? (doc.partial ? "Sarvam Document AI (partial)" : "Sarvam Document AI")
-      : (doc.parser === "local_pypdf_fallback" ? "Local text fallback" : "Sample guide");
+      ? (doc.partial ? "Some pages could not be read" : "All pages read")
+      : (doc.parser === "local_pypdf_fallback" ? "Text only, no scanned pages" : "Sample guide");
     $("pdf-doc-meta").textContent = `${doc.filename} · ${doc.pages} page${doc.pages === 1 ? "" : "s"} · ${parserLabel} · ${doc.topics.length} topics`;
     $("pdf-role-summary").textContent = doc.role_summary || "Extracted topics from your guide";
     const warnEl = $("pdf-warnings");
@@ -698,6 +698,7 @@
     try {
       localStorage.setItem(key, JSON.stringify(val));
     } catch {}
+    window.WobbleApp?.syncNotebookNav();
   };
 
   function defaultProfile() {
@@ -755,7 +756,7 @@
     const totalSelected = draftProfile.interests.filter((x) => x !== "surprise").length + draftProfile.custom_interests.length;
     const countEl = $("learn-interest-count");
     if (countEl) {
-      countEl.textContent = window.WobbleI18n
+      countEl.textContent = !totalSelected ? "" : window.WobbleI18n
         ? WobbleI18n.t("learn.selected_count", { n: totalSelected })
         : `${totalSelected} selected`;
     }
@@ -2211,10 +2212,10 @@
       }
       if (metaEl) {
         metaEl.textContent = provider === "embeddinggemma-2"
-          ? "Matched semantically via Sarvam EmbeddingGemma 2."
+          ? "Matched by meaning."
           : provider === "demo_local"
-            ? "Sample suggestions (zero API calls in the guided preview)."
-            : "Matched locally by topic overlap.";
+            ? "Sample suggestions."
+            : "Matched by shared words.";
       }
     } catch (err) {
       if (err?.authRequired) return;

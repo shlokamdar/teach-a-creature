@@ -144,7 +144,7 @@ def extract_text(raw_bytes: bytes) -> tuple[str, int]:
     """Local page-numbered PDF text extraction used as fallback when Document AI is unavailable."""
     pages, joined = inspect_pdf(raw_bytes)
     if len(joined.split()) < 10:
-        raise ValueError("This PDF looks empty or scanned as images. Sarvam Document AI is needed to OCR scanned PDFs.")
+        raise ValueError("This PDF looks empty or scanned as images. Try a PDF with selectable text.")
     return joined, pages
 
 
@@ -166,9 +166,9 @@ def _extract_with_doc_ai(raw_bytes: bytes, clean_name: str, on_progress=None) ->
         }
     except Exception as err:
         if len(local_text.split()) >= 10:
-            reason = str(err).strip() or "Document AI unavailable"
+            reason = str(err).strip() or "PDF reader unavailable"
             if on_progress:
-                on_progress("fallback", "Sarvam Document AI unavailable; using local page-text fallback.")
+                on_progress("fallback", "Reading the text only. Scanned pages may be missed.")
             return {
                 "text": local_text[:MAX_PDF_CHARS],
                 "pages": pages,
@@ -329,7 +329,7 @@ def create_task(sid: str = "") -> str:
         "sid": sid or "",
         "status": "running",
         "stage": "validated",
-        "message": "PDF validated in memory. Starting Sarvam Document AI...",
+        "message": "PDF checked. Reading the pages...",
         "result": None,
         "error": "",
     }

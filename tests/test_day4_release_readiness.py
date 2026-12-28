@@ -81,14 +81,14 @@ class Day4BackendAndStaticTests(unittest.TestCase):
         self.assertIn('#scenery :is(.window, .glow)', style_css)
 
         index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("style.css?v=20261228r7", index_html)
-        self.assertIn("i18n.js?v=20261228r7", index_html)
-        self.assertIn("demo-mode.js?v=20261228r7", index_html)
-        self.assertIn("app.js?v=20261228r7", index_html)
-        self.assertIn("journeys.js?v=20261228r7", index_html)
-        self.assertIn("quickprep.js?v=20261228r7", index_html)
+        self.assertIn("style.css?v=20261228r8", index_html)
+        self.assertIn("i18n.js?v=20261228r8", index_html)
+        self.assertIn("demo-mode.js?v=20261228r8", index_html)
+        self.assertIn("app.js?v=20261228r8", index_html)
+        self.assertIn("journeys.js?v=20261228r8", index_html)
+        self.assertIn("quickprep.js?v=20261228r8", index_html)
         self.assertIn("rehearsal.js?v=20261228r4", index_html)
-        self.assertIn("jd-prep.js?v=20261228r7", index_html)
+        self.assertIn("jd-prep.js?v=20261228r8", index_html)
         self.assertIn("🔒 Wobble needs a key!", index_html)
         self.assertIn("Enter access code", index_html)
         self.assertIn("See guided preview", index_html)
@@ -122,13 +122,24 @@ class Day4BackendAndStaticTests(unittest.TestCase):
     def test_locked_state_privacy_and_empty_states_are_clear(self):
         index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
         journeys_js = (ROOT / "static" / "journeys.js").read_text(encoding="utf-8")
-        for text in ("Unlock full experience", "Lock session", "Ready to learn?", "Nothing to revisit yet",
+        for text in ("Unlock full experience", "Lock session", "Pick a topic to practise", "Nothing to revisit yet",
                      "The file is sent to Sarvam AI to read it."):
             self.assertIn(text, index_html)
         self.assertNotRegex(index_html.lower(), r"guided demo|never stored|stay in memory only")
         self.assertNotIn("dub_onboarding", index_html + journeys_js)
         # Each mic and the call button say where the voice goes.
         self.assertEqual(index_html.count('class="small sent-note"'), 7)
+
+    def test_hero_has_two_actions_and_model_names_stay_in_the_footer(self):
+        index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+        hero = index_html.split('id="hero-ctas-locked"')[1].split("</div>")[0]
+        self.assertEqual(re.findall(r">([^<>]+)</button>", hero), ["Try the free preview", "Get access code"])
+        self.assertNotIn("Welcome back", index_html)
+        footer = index_html.split('<footer id="home-sarvam"')[1].split("</footer>")[0]
+        self.assertIn("Powered by Sarvam AI", footer)
+        names = r"105B|Prism|Document AI|Saaras|Dictate|Bulbul|Mayura|EmbeddingGemma|Token Factory"
+        visible = re.sub(r"<!--.*?-->", "", index_html.replace(footer, ""), flags=re.S)
+        self.assertEqual(re.findall(names, visible), [])
 
     def test_no_em_dashes_in_website_files(self):
         hits = []
@@ -278,6 +289,7 @@ function makeHarness({ sendImpl, audioFactory }) {
       WobbleApp: {
         stopVoice() {},
         toast() {},
+        syncNotebookNav() {},
         show(s) { ctx.document.body.dataset.screen = s; },
         getLanguage: () => "en",
         getLanguages: () => [["en", "English"]],

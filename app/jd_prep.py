@@ -481,7 +481,7 @@ def generate_guide(
             on_progress("matching_concepts", "Matching JD against Wobble's concept library...")
         concept_pack = retrieve_existing_concepts(combined_jd)
         if concept_pack["fallback"]:
-            warnings.append("Token Factory embeddings unavailable; matched existing Wobble concepts using keyword overlap.")
+            warnings.append("Matched Wobble concepts by keyword this time.")
 
         if is_cancelled(task_id):
             raise sarvam.SarvamError("Study guide generation cancelled.")
@@ -499,7 +499,7 @@ def generate_guide(
         )
 
         if on_progress:
-            on_progress("generating_guide", "Generating prioritised concepts, questions, and prep plan with Sarvam 105B...")
+            on_progress("generating_guide", "Generating prioritised concepts, questions, and prep plan...")
 
         raw = sarvam.chat_json(
             BUILD_GUIDE_PROMPT,
@@ -572,7 +572,7 @@ def generate_guide(
         # Prism relevance verification against the JD (graceful fallback if unavailable)
         prism_provider = "unavailable"
         if on_progress:
-            on_progress("checking_relevance", "Checking topic relevance against the JD with Sarvam Prism...")
+            on_progress("checking_relevance", "Checking topic relevance against the JD...")
         all_items = [*technical_concepts, *behavioral_questions, *scenario_questions]
         prism_res = sarvam.prism_check_jd_relevance(combined_jd, all_items)
         if prism_res:
@@ -589,11 +589,11 @@ def generate_guide(
                     if item["source_type"] == "jd_requirement":
                         item["source_type"] = "suggested"
                         item["source_page"] = ""
-                        item["source_excerpt"] = "Marked Suggested after Prism found weak direct JD grounding."
+                        item["source_excerpt"] = "Marked Suggested because the link to the JD is weak."
             if weak_count:
-                warnings.append(f"Prism flagged {weak_count} item{'s' if weak_count != 1 else ''} as weakly grounded and marked them Suggested.")
+                warnings.append(f"The relevance check flagged {weak_count} item{'s' if weak_count != 1 else ''} as weakly grounded and marked them Suggested.")
         else:
-            warnings.append("Sarvam Prism relevance check was unavailable for this run; grounding still verified against JD text.")
+            warnings.append("The AI relevance check was unavailable this time. Topics were still checked against the JD text.")
 
         if is_cancelled(task_id):
             raise sarvam.SarvamError("Study guide generation cancelled.")

@@ -188,7 +188,7 @@ class JdPrepUnitTests(unittest.TestCase):
 
         # Honest embeddings fallback + matched curated Practice topics
         self.assertEqual(guide["embeddings_provider"], "keyword_fallback")
-        self.assertTrue(any("keyword overlap" in w for w in guide["warnings"]))
+        self.assertTrue(any("by keyword" in w for w in guide["warnings"]))
         self.assertEqual(guide["technical_concepts"][0]["matched_concept"]["id"], "roles-vs-keys")
         self.assertEqual(guide["technical_concepts"][1]["matched_concept"]["id"], "sg-vs-nacl")
 
@@ -206,7 +206,7 @@ class JdPrepUnitTests(unittest.TestCase):
         ):
             guide = jd_prep.generate_guide(jd_text=SAMPLE_CYBER_CLOUD_JD)
         self.assertEqual(guide["prism_provider"], "unavailable")
-        self.assertTrue(any("Prism relevance check was unavailable" in w for w in guide["warnings"]))
+        self.assertTrue(any("AI relevance check was unavailable" in w for w in guide["warnings"]))
 
     def test_malformed_model_output_raises_clear_error(self):
         for bad in (None, "not json", {"valid": False}, {"valid": True, "tech_count": 0, "beh_count": 0, "scen_count": 0}):

@@ -181,7 +181,7 @@ function showRecap({ topic, data, cases }) {
   $("recap-actions").hidden = false;
   $("copy").hidden = false;
   $("caveat").textContent = `${rounds.some((r) => r.topic.made_by_ai)
-    ? "Sarvam wrote this lesson and checked it once more. No person has checked it, so look up anything that surprises you."
+    ? "AI wrote this lesson and checked it once more. No person has checked it, so look up anything that surprises you."
     : "The facts come from the AWS docs. An AI compared your words with them and it can be wrong, so check the quotes."
   } This is what came across today. It does not prove that you know the whole topic.`;
   write(`\n${$("caveat").textContent}`);

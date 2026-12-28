@@ -30,6 +30,7 @@
     try {
       localStorage.setItem(GUIDES_KEY, JSON.stringify(list.slice(0, MAX_SAVED_GUIDES)));
     } catch {}
+    window.WobbleApp?.syncNotebookNav();
   }
 
   function setDirty(dirty) {
@@ -73,7 +74,7 @@
     const el = $("jd-text");
     const counter = $("jd-char-count");
     if (!el || !counter) return;
-    counter.textContent = `${el.value.length.toLocaleString()} / ${MAX_JD_CHARS.toLocaleString()}`;
+    counter.textContent = !el.value ? "" : `${el.value.length.toLocaleString()} / ${MAX_JD_CHARS.toLocaleString()}`;
   }
 
   function showPdfChip(doc) {
@@ -85,8 +86,8 @@
       return;
     }
     const parser = doc.parser === "sarvam_doc_ai"
-      ? (doc.partial ? "Sarvam Document AI (partial)" : "Sarvam Document AI")
-      : "Local text fallback";
+      ? (doc.partial ? "Some pages could not be read" : "All pages read")
+      : "Text only, no scanned pages";
     if ($("jd-pdf-label")) $("jd-pdf-label").textContent = doc.filename;
     if ($("jd-pdf-chip-text")) {
       $("jd-pdf-chip-text").textContent = `${doc.filename} · ${doc.pages} page${doc.pages === 1 ? "" : "s"} · ${parser}`;
@@ -271,9 +272,9 @@
   }
 
   function relevanceLabel(rel) {
-    if (rel === "direct_jd_match") return "Prism: Direct JD match";
-    if (rel === "relevant_supporting") return "Prism: Relevant support";
-    if (rel === "weak_or_unrelated") return "Prism: Weak JD link";
+    if (rel === "direct_jd_match") return "Direct JD match";
+    if (rel === "relevant_supporting") return "Relevant support";
+    if (rel === "weak_or_unrelated") return "Weak JD link";
     return "";
   }
 
@@ -456,7 +457,7 @@
       badges.replaceChildren();
       const src = currentGuide.source || {};
       const srcText = src.input_kind === "pdf"
-        ? `${src.filename || "JD PDF"} (${src.pages || 1}p · ${src.parser === "sarvam_doc_ai" ? "Document AI" : "Local fallback"})`
+        ? `${src.filename || "JD PDF"} (${src.pages || 1} page${(src.pages || 1) === 1 ? "" : "s"})`
         : "Pasted JD text";
       add(badges, "span", "mono jd-pill subtle", srcText);
       if (currentGuide.experience_level && currentGuide.experience_level !== "Not specified") {
@@ -468,16 +469,16 @@
         "span",
         `mono jd-pill ${currentGuide.embeddings_provider === "embeddinggemma-2" ? "ok" : "subtle"}`,
         currentGuide.embeddings_provider === "embeddinggemma-2"
-          ? "Embeddings: EmbeddingGemma 2"
-          : "Embeddings: Keyword fallback",
+          ? "Concepts matched by meaning"
+          : "Concepts matched by keyword",
       );
       add(
         badges,
         "span",
         `mono jd-pill ${currentGuide.prism_provider === "sarvam-prism" ? "ok" : "subtle"}`,
         currentGuide.prism_provider === "sarvam-prism"
-          ? "Relevance: Sarvam Prism"
-          : "Relevance: Text check fallback",
+          ? "Relevance checked by AI"
+          : "Checked against the JD text",
       );
     }
 

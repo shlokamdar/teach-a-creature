@@ -202,6 +202,10 @@ body[data-screen="briefing"] #scenery .glow { opacity: 1; }
 
 /* ---- 5. Top bars ---- */
 body > header { display: flex; align-items: center; gap: 10px 20px; width: min(1160px, 100% - 48px); min-height: 76px; margin: 0 auto; padding: 14px 0; border-bottom: 1px solid var(--border); }
+/* The menu stays in reach on long pages. The shadow carries its background to the screen edges. */
+body > header#top { --bar: var(--page); position: sticky; top: 0; z-index: 6; background: var(--bar); box-shadow: 0 0 0 100vmax var(--bar); clip-path: inset(0 -100vmax); }
+#page-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--lavender), var(--amber)); transform: scaleX(0); transform-origin: 0 50%; }
+html { scroll-padding-top: 92px; }
 body[data-screen="home"] > header { width: min(1160px, 100% - 48px); border-color: transparent; }
 .logo { display: inline-flex; align-items: center; gap: 10px; margin-left: -8px; padding: 0 8px; font: 600 25px/1 var(--display); letter-spacing: -.02em; white-space: nowrap; flex-shrink: 0; }
 nav { display: flex; gap: 4px; flex-shrink: 0; }
@@ -649,7 +653,8 @@ dialog .key li { grid-template-columns: auto auto; gap: 8px; }
   .columns { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  body > header#top { flex-wrap: wrap; row-gap: 6px; padding: 10px 0; }
+  body > header#top { top: -56px; flex-wrap: wrap; row-gap: 6px; padding: 10px 0 0; border-bottom: 0; } /* only the menu row stays */
+  html { scroll-padding-top: 76px; }
   #site-nav { order: 3; flex: 1 1 100%; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 4px; }
   #site-nav button { flex: 1; text-align: center; justify-content: center; }
   body > header#top .right { margin-left: auto; }
@@ -786,6 +791,7 @@ dialog .key li { grid-template-columns: auto auto; gap: 8px; }
 #wobbles-practice-pane, #wobbles-discoveries-pane, #wobbles-guides-pane { display: grid; gap: 16px; }
 .filter-chips { gap: 8px; }
 .filter-chips label > span { gap: 8px; padding: 6px 14px; background: none; border-color: var(--border); color: var(--muted); }
+.filter-chips b:empty { display: none; }
 .filter-chips b { font: 600 var(--size-mono)/1 var(--mono); }
 .filter-chips input:checked + span { border-color: var(--amber); background: #f5b8641f; color: var(--amber-ink); }
 .empty .wobble { width: 112px; height: 112px; }
@@ -836,11 +842,18 @@ body[data-access="locked"] .needs-code { display: flex; }
 .needs-code svg { width: 16px; height: 16px; }
 .sent-note { margin: 8px 0; }
 
+/* The hero already offers a way in, so the header does not repeat it there */
+body[data-screen="home"] #unlock-top { display: none; }
+
 /* Details that stay closed until someone wants them */
 .folds { display: grid; gap: 10px; }
 .fold { border: 1px solid var(--border); border-radius: var(--round-small); background: color-mix(in srgb, var(--card) 92%, transparent); }
-.fold summary { min-height: 52px; padding: 13px 18px; font-weight: 600; cursor: pointer; }
+.fold summary { display: flex; justify-content: space-between; min-height: 52px; padding: 13px 18px; font-weight: 600; cursor: pointer; }
 .fold summary::marker { color: var(--amber); }
+.fold-journey summary { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding-block: 16px; }
+.fold-journey summary::after { grid-area: 1 / 2 / 3; }
+.fold-title { font: 600 20px/1.2 var(--display); }
+.fold-title + .small { grid-row: 2; font-weight: 400; }
 .fold[open] summary { border-bottom: 1px solid var(--border); }
 .fold > :not(summary) { margin: 14px 18px; }
 .fold ul { padding-left: 18px; list-style: disc; }
@@ -911,6 +924,7 @@ body[data-access="locked"] .needs-code { display: flex; }
 }
 @media (max-width: 600px) {
   .hp-stage { gap: 12px; }
+  .hero-ctas button { flex: 1 1 100%; }
   .wt-head .seg { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wt-head .seg-btn { padding-inline: 6px; white-space: normal; line-height: 1.2; }
   .hp-mascot { width: 64px; height: 64px; }

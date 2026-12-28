@@ -345,7 +345,7 @@ async def slow_down(request: Request, call_next):
             return _with_security_headers(
                 JSONResponse(
                     status_code=401,
-                    content={"error": "Enter an access code to unlock live Sarvam features, or try the guided preview."},
+                    content={"error": "Enter an access code to use live features, or try the guided preview."},
                 ),
                 path,
             )

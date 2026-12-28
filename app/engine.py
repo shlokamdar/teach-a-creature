@@ -293,10 +293,10 @@ def _reconcile_with_prism(points: list, base_results: list, words: str, context:
 
         if v105 == "correct" and vp == "correct" and conf >= PRISM_LOW_CONFIDENCE and ev:
             verdict = "correct"
-            reason = "105B and Prism agree"
+            reason = "Both AI checks agree"
         elif v105 == "misconception" and vp == "contradicted" and conf >= PRISM_LOW_CONFIDENCE and ev:
             verdict = "misconception"
-            reason = "105B and Prism agree on misconception"
+            reason = "Both AI checks agree this is a mix-up"
         elif v105 == "missing" and vp == "not_addressed":
             verdict = "missing"
             ev = None
@@ -313,11 +313,11 @@ def _reconcile_with_prism(points: list, base_results: list, words: str, context:
             verdict = "unclear"
             uncertain = True
             if conf < PRISM_LOW_CONFIDENCE:
-                reason = f"Low Prism confidence ({int(round(conf * 100))}%)"
+                reason = f"The second AI check was not sure ({int(round(conf * 100))}%)"
             elif vp == "incomplete":
                 reason = "Partially stated: needs one clearer detail"
             else:
-                reason = f"105B ({v105}) and Prism ({vp.replace('_', ' ')}) disagreed"
+                reason = f"The two AI checks disagreed: {v105} and {vp.replace('_', ' ')}"
 
         checked.append({
             "id": pid,
