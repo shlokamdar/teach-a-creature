@@ -379,8 +379,11 @@ def unexpected_error(_: Request, __: Exception):
 
 
 @app.get("/healthz")
-def healthz():
-    """Lightweight unauthenticated readiness probe without DB or Sarvam API access."""
+async def healthz():
+    """Lightweight unauthenticated readiness probe without DB or Sarvam API access.
+
+    Async on purpose: sync routes wait for a worker thread, and slow Sarvam calls can hold them all.
+    """
     return {"ok": True}
 
 
@@ -906,7 +909,8 @@ async def pdf_extract(request: Request):
 
     if request.query_params.get("async") in ("1", "true"):
         try:
-            pdf_prep.inspect_pdf(raw_bytes)
+            # Parsing is slow, so on the event loop it would freeze every request, health checks too.
+            await run_in_threadpool(pdf_prep.inspect_pdf, raw_bytes)
         except ValueError as err:
             raise HTTPException(400, str(err)) from None
         session = getattr(request.state, "access_session", None)
