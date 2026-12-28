@@ -111,7 +111,7 @@ def _with_retry(fn):
     sid = _session_id.get()
     for attempt in (1, 2):
         if sid and not limits.session_call_allowed(sid):
-            raise SarvamError("Your session credit limit is reached. Re-enter an access code later or try the free demo.")
+            raise SarvamError("Your session credit limit is reached. Re-enter an access code later or try the guided preview.")
         if not limits.call_allowed():
             raise SarvamError("Wobble has practised enough for one day. Please come back tomorrow.")
         try:

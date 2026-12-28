@@ -81,17 +81,17 @@ class Day4BackendAndStaticTests(unittest.TestCase):
         self.assertIn('#scenery :is(.window, .glow)', style_css)
 
         index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("style.css?v=20261228r6", index_html)
-        self.assertIn("i18n.js?v=20261228r4", index_html)
-        self.assertIn("demo-mode.js?v=20261228r5", index_html)
-        self.assertIn("app.js?v=20261228r5", index_html)
-        self.assertIn("journeys.js?v=20261228r5", index_html)
-        self.assertIn("quickprep.js?v=20261228r4", index_html)
+        self.assertIn("style.css?v=20261228r7", index_html)
+        self.assertIn("i18n.js?v=20261228r7", index_html)
+        self.assertIn("demo-mode.js?v=20261228r7", index_html)
+        self.assertIn("app.js?v=20261228r7", index_html)
+        self.assertIn("journeys.js?v=20261228r7", index_html)
+        self.assertIn("quickprep.js?v=20261228r7", index_html)
         self.assertIn("rehearsal.js?v=20261228r4", index_html)
-        self.assertIn("jd-prep.js?v=20261228r5", index_html)
+        self.assertIn("jd-prep.js?v=20261228r7", index_html)
         self.assertIn("🔒 Wobble needs a key!", index_html)
         self.assertIn("Enter access code", index_html)
-        self.assertIn("Continue guided demo", index_html)
+        self.assertIn("See guided preview", index_html)
 
     def test_no_secrets_or_paid_endpoints_in_demo_mode_js(self):
         demo_js = (ROOT / "static" / "demo-mode.js").read_text(encoding="utf-8")
@@ -112,11 +112,23 @@ class Day4BackendAndStaticTests(unittest.TestCase):
         ):
             self.assertIn(line, demo_js)
         self.assertIn("“What is the difference between authentication and authorization?”", index_html)
-        self.assertIn("Prerecorded guided preview", index_html)
+        self.assertIn("Guided preview", index_html)
+        self.assertIn("Scripted sample responses", index_html)
         for text in (demo_js, app_js, index_html):
             self.assertNotRegex(text.lower(), r"sunlight|curtain")
         for clip in re.findall(r"/api/demo/audio/(preview-[\w-]+\.mp3)", demo_js):
             self.assertIn(clip, main.DEMO_CLIPS)
+
+    def test_locked_state_privacy_and_empty_states_are_clear(self):
+        index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+        journeys_js = (ROOT / "static" / "journeys.js").read_text(encoding="utf-8")
+        for text in ("Unlock full experience", "Lock session", "Ready to learn?", "Nothing to revisit yet",
+                     "The file is sent to Sarvam AI to read it."):
+            self.assertIn(text, index_html)
+        self.assertNotRegex(index_html.lower(), r"guided demo|never stored|stay in memory only")
+        self.assertNotIn("dub_onboarding", index_html + journeys_js)
+        # Each mic and the call button say where the voice goes.
+        self.assertEqual(index_html.count('class="small sent-note"'), 7)
 
     def test_no_em_dashes_in_website_files(self):
         hits = []

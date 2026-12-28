@@ -23,13 +23,6 @@
     try {
       localStorage.setItem(WOBBLES_KEY, JSON.stringify(items.slice(0, 100)));
     } catch {}
-    updateWobbleCount();
-  }
-
-  function updateWobbleCount() {
-    const items = readWobbles();
-    const active = items.filter((w) => w.status !== "Steady").length;
-    if ($("home-wobbles-count")) $("home-wobbles-count").textContent = String(active || items.length);
   }
 
   function upsertWobble({ key, topic, concept, issue, original_answer, feedback, revision_note, status, last_question = "" }) {
@@ -174,7 +167,9 @@
     $("wobbles-clear").hidden = !items.length;
 
     const shown = currentFilter === "all" ? items : items.filter((x) => x.status === currentFilter);
-    $("wobbles-empty").hidden = shown.length > 0;
+    $("wobbles-filters").hidden = !items.length;
+    $("wobbles-empty").hidden = items.length > 0;
+    $("wobbles-filter-empty").hidden = !items.length || shown.length > 0;
     const list = $("wobbles-list");
     list.replaceChildren();
 
@@ -223,6 +218,8 @@
       renderWobbles();
     };
   }
+
+  $("wobbles-show-all").onclick = () => document.querySelector('[name="wobble-filter"][value="all"]').click();
 
   $("wobbles-clear").onclick = () => {
     writeWobbles([]);
@@ -682,5 +679,4 @@
     WobbleJourneys.selectPracticeTab("tab-quickprep");
   };
 
-  updateWobbleCount();
 })();

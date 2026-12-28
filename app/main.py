@@ -345,7 +345,7 @@ async def slow_down(request: Request, call_next):
             return _with_security_headers(
                 JSONResponse(
                     status_code=401,
-                    content={"error": "Enter an access code to unlock live Sarvam features, or try the free demo."},
+                    content={"error": "Enter an access code to unlock live Sarvam features, or try the guided preview."},
                 ),
                 path,
             )
@@ -420,7 +420,7 @@ def access_unlock(body: UnlockRequest, request: Request):
     fp = access.verify_code(body.code)
     if fp is None:
         access.record_failure(ip)
-        raise HTTPException(401, "That code didn't match. Double-check it or try the free demo.")
+        raise HTTPException(401, "That code didn't match. Double-check it or try the guided preview.")
     access.clear_failures(ip)
     token, payload = access.issue_token(fp)
     resp = JSONResponse({

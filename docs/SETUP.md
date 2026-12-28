@@ -34,7 +34,7 @@ Add `SARVAM_API_KEY` to `.env`, then start the server:
 
 ## Try Without an API Key
 
-- Open `http://localhost:8000` and click **See how Wobble works** for the zero-API public guided walkthrough.
+- Open `http://localhost:8000` and click **Open full preview** for the scripted, zero-API guided preview.
   - Its practice story is a prepared cybersecurity question (authentication vs authorization). To add sound, put `preview-auth-answer.mp3`, `preview-auth-feedback.mp3`, `preview-auth-follow-up.mp3` and `preview-auth-steady.mp3` in `samples/`, reading the lines in `PREVIEW` in `static/demo-mode.js`. Missing clips fall back to captions. Audio is git-ignored, so commit clips you want online with `git add -f`.
 - Or open `demo/Wobble-demo.html` directly in a browser (sample answers only; nothing is recorded or sent).
 

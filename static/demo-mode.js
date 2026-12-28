@@ -753,7 +753,7 @@
     sampleTranscript: sampleTranscriptFor,
   };
 
-  // ---- Guided Demo Walkthrough (clearly labeled sample conversation, zero Sarvam API calls) ----
+  // ---- Guided Preview Walkthrough (clearly labeled sample conversation, zero Sarvam API calls) ----
   const wtAudio = new Audio();
   let wtTrack = "practice";
   let wtStep = 0;
@@ -879,12 +879,12 @@
     wtAudio.currentTime = 0;
     wtAudio.onplaying = () => {
       pose($("wt-wobble"), "talking");
-      if ($("wt-audio-state")) $("wt-audio-state").textContent = "Playing prerecorded sample";
+      if ($("wt-audio-state")) $("wt-audio-state").textContent = "Playing in English";
     };
     const done = () => {
       const steps = wtTrack === "practice" ? WT_PRACTICE_STEPS : WT_LEARN_STEPS;
       pose($("wt-wobble"), steps[wtStep]?.mood || "listening");
-      if ($("wt-audio-state")) $("wt-audio-state").textContent = "Prerecorded sample";
+      if ($("wt-audio-state")) $("wt-audio-state").textContent = "English recording";
     };
     wtAudio.onended = done;
     wtAudio.onpause = done;
@@ -924,7 +924,7 @@
     if (s.transcript) {
       $("wt-transcript-label").textContent = s.transcriptLabel || "Sample transcript";
       $("wt-transcript-text").textContent = s.transcript;
-      $("wt-audio-state").textContent = hasClip(s.audio) ? "Prerecorded sample" : "Captions only";
+      $("wt-audio-state").textContent = hasClip(s.audio) ? "English recording" : "No recording, captions only";
     }
 
     $("wt-map-wrap").hidden = !s.ideas;

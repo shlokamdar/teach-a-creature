@@ -490,7 +490,7 @@
   }
 
   async function extractPdfWithProgress(file, onStatus) {
-    onStatus?.("Validating PDF and uploading in memory...");
+    onStatus?.("Uploading your PDF...");
     const start = await api("/api/pdf/extract?async=1", {
       method: "POST",
       headers: { "Content-Type": "application/pdf", "X-Filename": file.name.replace(/[^\x20-\x7E]/g, "") },
@@ -2124,6 +2124,8 @@
     if (!list || !empty) return;
     list.replaceChildren();
     empty.hidden = saved.length > 0;
+    if ($("wobbles-related-bar")) $("wobbles-related-bar").hidden = !saved.length;
+    if (!saved.length) $("wobbles-related-chips")?.replaceChildren();
     for (const item of saved) {
       const li = add(list, "li", "saved-item", "");
       const info = add(li, "div", "", "");
@@ -2211,7 +2213,7 @@
         metaEl.textContent = provider === "embeddinggemma-2"
           ? "Matched semantically via Sarvam EmbeddingGemma 2."
           : provider === "demo_local"
-            ? "Sample suggestions (zero API calls in guided demo)."
+            ? "Sample suggestions (zero API calls in the guided preview)."
             : "Matched locally by topic overlap.";
       }
     } catch (err) {
@@ -2254,22 +2256,30 @@
         if (resp.ok) studioManifest = await resp.json();
       } catch {}
     }
+    if (!studioManifest && langCode === "en") return; // the page already says this in English
     const clips = studioManifest?.clips || {};
-    const chosen = clips[langCode] || clips.en;
-    if (!chosen) return;
-    cap.textContent = chosen.caption || clips.en?.caption || "";
-    if (chosen.src) {
-      vid.src = chosen.src;
-      vid.hidden = false;
-      if (note) note.textContent = `Pre-generated with Sarvam Content Studio (${chosen.label}): zero API calls during playback.`;
-    } else {
+    const chosen = clips[langCode];
+    const name = { en: "English", hi: "Hindi", gu: "Gujarati" }[langCode] || "This language";
+    const caption = chosen?.caption || clips.en?.caption || cap.textContent;
+    const captionsIn = chosen?.caption ? name : "English";
+    const audioIn = chosen?.src ? name : clips.en?.src ? "English" : "";
+    const src = chosen?.src || clips.en?.src || "";
+    cap.textContent = caption;
+    cap.lang = chosen?.caption ? langCode : "en";
+    const captionsOnly = () => {
       vid.hidden = true;
       vid.removeAttribute("src");
-      if (note) {
-        note.textContent = langCode === "en"
-          ? "Preview caption ready. Run scripts/dub_onboarding.py after credit approval to attach dubbed clips."
-          : `${chosen.label} dub clip is pending generation, showing localized caption with English fallback.`;
-      }
+      const what = langCode === "en" ? "No recording yet." : `No ${name} recording yet.`;
+      if (note) note.textContent = `${what} ${captionsIn} captions are shown instead.`;
+    };
+    if (!src) return captionsOnly();
+    vid.onerror = captionsOnly;
+    vid.src = src;
+    vid.hidden = false;
+    if (note) {
+      note.textContent = audioIn === name
+        ? `The audio is in ${name}.`
+        : `No ${name} recording yet. The audio is in English, with ${captionsIn} captions below.`;
     }
   }
   $("wt-studio-lang")?.addEventListener("change", () => updateStudioClip($("wt-studio-lang").value));

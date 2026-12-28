@@ -40,7 +40,7 @@ Before interviews, I often understood concepts in my head yet stumbled when expl
 
 ## Security and privacy
 
-The **Guided demo** makes zero paid calls. Live routes require a signed `HttpOnly` cookie from server-side SHA-256 hashed access codes, with per-session ownership, daily/session quotas, XML-escaped `<untrusted>` boundaries, schema and verbatim-quote checks, and strict CSP. Audio, transcripts, and PDFs (max 5 MB, 25 pages) stay in RAM and purge on lock/clear; notes live in `localStorage` (no cloud SSO yet). Avoid uploading confidential documents. See [SECURITY.md](SECURITY.md).
+The **Guided preview** makes zero paid calls. Live routes require a signed `HttpOnly` cookie from server-side SHA-256 hashed access codes, with per-session ownership, daily/session quotas, XML-escaped `<untrusted>` boundaries, schema and verbatim-quote checks, and strict CSP. Audio, transcripts, and PDFs (max 5 MB, 25 pages) stay in RAM and purge on lock/clear; notes live in `localStorage` (no cloud SSO yet). Avoid uploading confidential documents. See [SECURITY.md](SECURITY.md).
 
 ## Testing & what I learned
 
@@ -50,7 +50,7 @@ The **Guided demo** makes zero paid calls. Live routes require a signed `HttpOnl
 
 ## Getting started
 
-- **No key needed:** Click **See how Wobble works** on the [live demo](https://learnwithwobble.onrender.com/) (or open `demo/Wobble-demo.html`).
+- **No key needed:** Click **Open full preview** on the [live demo](https://learnwithwobble.onrender.com/) (or open `demo/Wobble-demo.html`).
 - **Local:** Install `requirements.txt` in Python 3.13+, set `SARVAM_API_KEY` in `.env`, run `uvicorn app.main:app --reload`.
 
 **Docs:** [Setup & Deploy](docs/SETUP.md) · [Architecture](docs/ARCHITECTURE.md) · [Languages](docs/LANGUAGES.md) · [Testing & Evals](docs/TESTING.md) · [Security](SECURITY.md)

@@ -115,7 +115,7 @@
     if ($("jd-build-btn")) $("jd-build-btn").disabled = true;
     if ($("jd-pdf-file")) $("jd-pdf-file").disabled = true;
     if ($("jd-cancel-btn")) $("jd-cancel-btn").hidden = false;
-    if ($("jd-status")) $("jd-status").textContent = "Reading JD PDF in memory with Sarvam Document AI...";
+    if ($("jd-status")) $("jd-status").textContent = "Sending your PDF to Sarvam AI to read it...";
     if ($("jd-progress")) $("jd-progress").hidden = false;
 
     try {

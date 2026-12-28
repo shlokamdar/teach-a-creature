@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="app-icon.svg">
   <link rel="preload" as="image" href="art/room-night.webp">
   <link rel="stylesheet" href="tokens.css?v=20261227r1">
-  <link rel="stylesheet" href="style.css?v=20261228r6">
+  <link rel="stylesheet" href="style.css?v=20261228r7">
 </head>
 <body data-screen="home">
   <a class="skip" href="#main">Skip to the main part</a>
@@ -62,12 +62,7 @@
   </div>
 
   <header id="top">
-    <button id="logo" class="logo" type="button"><img src="favicon.svg" alt="" width="28" height="28">wobble.</button>
-    <nav id="landing-nav" aria-label="Landing">
-      <a class="nav-link" href="#home-loop">How it works</a>
-      <a class="nav-link" href="#home-sarvam">Powered by Sarvam</a>
-      <button id="nav-enter-wobble" class="primary nav-enter" type="button">Enter Wobble</button>
-    </nav>
+    <button id="logo" class="logo" type="button" aria-label="Wobble home"><img src="favicon.svg" alt="" width="28" height="28">wobble.</button>
     <nav id="site-nav" aria-label="Main">
       <button id="nav-practice" type="button" data-i18n="nav.practice">Practice</button>
       <button id="nav-learn" type="button" data-i18n="nav.learn">Learn</button>
@@ -75,7 +70,8 @@
       <button id="nav-recap" type="button" hidden><span class="wide" data-i18n="nav.recap">Learning recap</span><span class="slim" data-i18n="nav.recap_slim">Recap</span></button>
     </nav>
     <div class="right in-app-right">
-      <button id="unlock-top" class="pill unlock-pill" type="button"><i data-icon="lock"></i><span><span data-i18n="nav.unlock">Unlock</span><span class="wide"> Wobble</span></span></button>
+      <button id="unlock-top" class="pill unlock-pill" type="button" hidden><i data-icon="lock"></i><span data-i18n="nav.unlock">Unlock full experience</span></button>
+      <button id="lock-session-btn" class="pill" type="button" hidden><i data-icon="unlock"></i><span data-i18n="nav.lock">Lock session</span></button>
       <label id="home-language" class="pill" hidden><i data-icon="languages"></i><span class="sr" data-i18n="lang.speech">Spoken language</span><select id="language-top"></select></label>
       <button id="lang-settings-btn" class="pill" type="button" aria-expanded="false" aria-controls="lang-drawer" data-i18n-aria="nav.lang_title" title="Language settings"><i data-icon="languages"></i><span class="wide" data-i18n="nav.lang_title">Languages</span></button>
       <button id="call-top" class="pill" type="button" hidden><i data-icon="phone"></i><span><span data-i18n="nav.call">Call</span><span class="wide"> Wobble</span></span></button>
@@ -132,92 +128,117 @@
         <div class="home-hero">
           <p class="tag"><span class="dot"></span><span data-i18n="home.tag">Wobble's midnight study room</span></p>
           <h1 id="home-title" tabindex="-1" data-i18n="home.title">Practise what you know. Discover what you don't.</h1>
-          <p class="body home-lead" data-i18n="home.lead">A voice-first companion to explain ideas out loud, catch shaky gaps, and learn something new in English and 10 Indian languages.</p>
-
-          <div id="hero-ctas-locked" class="row hero-ctas">
-            <button id="try-demo-home" class="primary" type="button"><i data-icon="compass"></i><span data-i18n="home.try_demo">See how it works</span></button>
-            <button id="have-code-home" class="secondary" type="button"><i data-icon="lock"></i><span data-i18n="home.have_code">I have an access code</span></button>
-          </div>
-
+          <p class="body home-lead" data-i18n="home.lead">Explain ideas out loud, find the shaky parts, and try again. In English and 10 Indian languages.</p>
           <div id="hero-ctas-unlocked" class="row hero-ctas" hidden>
             <button id="enter-wobble-home" class="primary" type="button"><span data-i18n="home.enter">Enter Wobble</span><i data-icon="arrow-right"></i></button>
-            <button id="switch-demo-btn" class="secondary" type="button" data-i18n="home.try_demo">See how it works</button>
             <span id="gate-quota" class="mono mint"></span>
-            <button id="lock-session-btn" class="text" type="button" hidden>Lock session</button>
           </div>
-          <p class="small hero-micro">No accounts needed. Guided preview uses zero paid API calls.</p>
         </div>
 
-        <!-- Animated guided preview card -->
+        <!-- Compact three-step guided preview -->
         <aside id="hero-preview-card" class="card hero-preview" aria-label="Guided preview">
           <div class="spread">
-            <span class="mono lavender">Prerecorded guided preview</span>
-            <span id="hp-badge" class="hp-state thinking">Question</span>
+            <span class="mono lavender"><span data-i18n="preview.name">Guided preview</span> · <span id="hp-count">1/3</span></span>
+            <span id="hp-badge" class="hp-state shaky">Shaky</span>
           </div>
-          <div class="hp-stage">
-            <img id="hp-wobble" class="wobble hp-mascot" data-pose="asking" alt="">
+          <p class="hp-question">“What is the difference between authentication and authorization?”</p>
+          <div class="hp-stage" aria-live="polite">
+            <img id="hp-wobble" class="wobble hp-mascot" data-pose="confused" alt="">
             <div class="hp-copy">
-              <p class="mono amber" id="hp-label">Wobble asks</p>
-              <p id="hp-text" class="hp-quote">“What is the difference between authentication and authorization?”</p>
+              <p class="mono amber" id="hp-label">Sample answer</p>
+              <p id="hp-text" class="hp-quote">“They're both used to check whether someone can access a system.”</p>
+              <p id="hp-step-note" class="small">Mixes the two ideas together.</p>
             </div>
           </div>
           <div class="spread hp-footer">
-            <span id="hp-step-note" class="small">Zero paid API calls</span>
-            <button id="hp-next-btn" class="text" type="button">See sample answer →</button>
+            <button id="hp-next-btn" class="secondary" type="button">See Wobble's reply</button>
+            <button id="try-demo-home" class="text" type="button" data-i18n="home.try_demo">Open full preview</button>
           </div>
+          <p class="small" data-i18n="preview.scripted">Scripted sample responses. No live AI, and nothing is recorded.</p>
         </aside>
       </div>
 
-      <!-- Two clear cards: Practice & Learn -->
+      <!-- Two clear journeys -->
       <div class="journeys" role="region" aria-label="Primary journeys">
         <article class="journey-card practice-card">
           <div class="journey-top">
-            <span class="journey-badge mono amber"><i data-icon="mic"></i><span data-i18n="home.practice_badge">Interview rehearsal</span></span>
+            <h2 data-i18n="home.practice_title">Practice</h2>
             <img class="wobble journey-wobble" data-pose="asking" alt="">
           </div>
-          <h2 data-i18n="home.practice_title">Practice</h2>
-          <p class="journey-desc">Pick a technical topic, rehearse HR stories with STAR, or upload a role PDF. You do the talking; Wobble probes the shaky parts.</p>
+          <p class="journey-desc" data-i18n="home.practice_desc">Rehearse interview answers out loud. Wobble asks about the shaky parts.</p>
           <button id="start" class="primary journey-cta" type="button"><span data-i18n="home.practice_cta">Open Practice</span><i data-icon="arrow-right"></i></button>
+          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
         </article>
 
         <article class="journey-card learn-card">
           <div class="journey-top">
-            <span class="journey-badge mono lavender"><i data-icon="book-open"></i><span data-i18n="home.learn_badge">Concept discovery</span></span>
+            <h2 data-i18n="home.learn_title">Learn</h2>
             <img class="wobble journey-wobble" data-pose="happy" alt="">
           </div>
-          <h2 data-i18n="home.learn_title">Learn</h2>
-          <p class="journey-desc">Follow your curiosity with short stories, analogies, Conversation mode, or calm Just listen audio, in the languages you prefer.</p>
-          <button id="start-learn" class="secondary journey-cta" type="button"><i data-icon="shuffle"></i><span data-i18n="home.learn_cta">Open Learn</span><i data-icon="arrow-right"></i></button>
+          <p class="journey-desc" data-i18n="home.learn_desc">Explore a new idea through short stories, questions and audio.</p>
+          <button id="start-learn" class="secondary journey-cta" type="button"><span data-i18n="home.learn_cta">Open Learn</span><i data-icon="arrow-right"></i></button>
+          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
         </article>
       </div>
 
-      <!-- Three-step walkthrough -->
-      <ol id="home-loop" class="loop-strip card" aria-label="How Wobble works">
-        <li><span class="mono amber">01</span><b>Speak</b><span class="small">Explain an idea out loud in your own words.</span></li>
-        <li class="loop-arrow" aria-hidden="true">→</li>
-        <li><span class="mono lavender">02</span><b>Find your wobbles</b><span class="small">Wobble quotes your words and spotlights exact gaps.</span></li>
-        <li class="loop-arrow" aria-hidden="true">→</li>
-        <li><span class="mono mint">03</span><b>Try again</b><span class="small">Apply it on a fresh scenario until it clicks.</span></li>
-      </ol>
-
-      <!-- Languages & Powered by Sarvam (secondary footer section) -->
-      <section id="home-sarvam" class="home-meta" aria-label="Languages and Sarvam integrations">
-        <p class="lang-pill"><i data-icon="languages"></i><span><b>English</b> &amp; <b>10 Indian languages</b> (Hindi, Gujarati, Bengali, Marathi, Tamil, Telugu, Kannada, Malayalam, Punjabi, Odia)</span></p>
-        <p class="foot mono">
-          <span>Powered by Sarvam AI · 105B, Prism, Document AI, Saaras v4, Dictate, Bulbul v4, Mayura &amp; Voice Agents</span>
-          <span>Privacy: audio &amp; PDFs stay in memory only; notes stay on this device. No accounts or cloud sync yet.</span>
-        </p>
-        <div class="row center home-footer-links">
-          <button id="home-quickprep-btn" class="text" type="button">Quick Prep (5/15/30 min)</button>
-          <button id="home-wobbles-btn" class="text" type="button">My Wobbles (<span id="home-wobbles-count">0</span>)</button>
-        </div>
+      <!-- Details, closed until someone wants them -->
+      <section class="folds" aria-labelledby="folds-title">
+        <h2 id="folds-title" data-i18n="home.more">More about Wobble</h2>
+        <details id="home-loop" class="fold">
+          <summary>How it works</summary>
+          <ol class="fold-steps">
+            <li><b>Speak.</b> Explain an idea in your own words.</li>
+            <li><b>Find your wobbles.</b> Wobble quotes your words and points to the gaps.</li>
+            <li><b>Try again.</b> Use the idea in a new situation until it holds up.</li>
+          </ol>
+        </details>
+        <details class="fold">
+          <summary>What's in Practice</summary>
+          <ul>
+            <li>Technical topics, or any topic you type in</li>
+            <li>HR questions with the STAR method</li>
+            <li>Questions built from a job description or study-guide PDF</li>
+            <li>A 5-minute rehearsal, or Quick Prep in 5, 15 or 30 minutes</li>
+          </ul>
+          <button id="home-quickprep-btn" class="secondary" type="button"><i data-icon="clock"></i>Open Quick Prep</button>
+        </details>
+        <details class="fold">
+          <summary>What's in Learn</summary>
+          <ul>
+            <li>Lessons of 5, 10 or 15 minutes on a topic you choose, or a surprise</li>
+            <li>Conversation mode, or Just listen</li>
+            <li>Save a lesson and find it later in My Wobbles</li>
+          </ul>
+        </details>
+        <details class="fold">
+          <summary>Languages</summary>
+          <p>Speak in English, Hindi, Gujarati, Bengali, Marathi, Tamil, Telugu, Kannada, Malayalam, Punjabi or Odia. The menus are in English, Gujarati and Marathi.</p>
+          <button id="home-lang-btn" class="secondary" type="button"><i data-icon="languages"></i>Language settings</button>
+        </details>
+        <details id="home-privacy" class="fold">
+          <summary>Privacy: what is saved and what is sent</summary>
+          <dl>
+            <dt>Guided preview</dt>
+            <dd>Everything is scripted. Nothing you say or type is recorded or sent to Sarvam AI.</dd>
+            <dt>Saved in this browser</dt>
+            <dd>My Wobbles notes (including quotes from your answers), saved lessons, prep guides, your Learn name and interests, and language settings. You can delete notes, lessons and guides in My Wobbles.</dd>
+            <dt>Sent when you use live features</dt>
+            <dd>Your recordings, typed answers, topics, Learn name and interests, job descriptions and PDFs go to Wobble's server, which sends them to Sarvam AI for processing. Live calls connect your browser to Sarvam AI directly.</dd>
+            <dt>Kept for a short time</dt>
+            <dd>Wobble's server holds your session and PDF text in memory, and clears them when you lock the session or the server restarts. Wobble can't control how long Sarvam AI keeps what it receives.</dd>
+          </dl>
+        </details>
+        <details id="home-sarvam" class="fold">
+          <summary>Built with Sarvam AI</summary>
+          <p>Sarvam 105B, Prism, Document AI, Saaras v4, Dictate, Bulbul v4, Mayura and Voice Agents.</p>
+        </details>
       </section>
     </section>
 
     <!-- 1A. Post-entry Welcome Hub -->
     <section id="hub" aria-labelledby="hub-title" hidden>
       <div class="hub-head">
-        <p class="mono lavender">Welcome back</p>
+        <p id="hub-eyebrow" class="mono lavender" data-i18n="hub.first">Ready to learn?</p>
         <h1 id="hub-title" tabindex="-1">What are we doing today?</h1>
       </div>
       <div class="journeys hub-journeys">
@@ -241,20 +262,18 @@
         </article>
       </div>
       <div class="row center hub-secondary">
-        <button id="hub-wobbles-btn" class="pill" type="button"><i data-icon="notebook"></i>My Wobbles</button>
         <button id="hub-quickprep-btn" class="pill" type="button"><i data-icon="clock"></i>Quick Prep</button>
-        <button id="hub-lang-btn" class="pill" type="button"><i data-icon="languages"></i>Languages</button>
         <button id="hub-home-btn" class="text" type="button">← Back to landing</button>
       </div>
     </section>
 
-    <!-- 1B. Guided Demo Walkthrough (zero Sarvam API calls; clearly labeled sample conversation) -->
+    <!-- 1B. Guided Preview Walkthrough (zero Sarvam API calls; clearly labeled sample conversation) -->
     <section id="walkthrough" aria-labelledby="wt-title" hidden>
       <div class="wt-head">
         <div>
-          <p class="tag"><span class="dot"></span>Prerecorded guided preview · Sample conversation</p>
+          <p class="tag"><span class="dot"></span>Guided preview · Scripted sample</p>
           <h1 id="wt-title" tabindex="-1">See how Wobble works</h1>
-          <p class="small">Every question, answer and reply here was prepared in advance. Nothing is recorded, and no live AI is called.</p>
+          <p class="small">These are scripted sample responses, in English. Nothing is recorded, and no live AI is called.</p>
         </div>
         <div class="seg" role="tablist" aria-label="Walkthrough tracks">
           <button id="wt-track-practice" type="button" class="seg-btn" role="tab" aria-selected="true">Practice rehearsal</button>
@@ -263,25 +282,6 @@
       </div>
 
       <div id="wt-stepper" class="wt-stepper" aria-label="Walkthrough steps"></div>
-
-      <article id="wt-studio-card" class="card wt-studio-card" aria-label="Multilingual onboarding clip">
-        <div class="spread">
-          <div>
-            <p class="mono lavender">Content Studio · Onboarding clip</p>
-            <p class="small" id="wt-studio-note">Zero API calls during playback. Localized Hindi and Gujarati clips fall back to English captions until generated.</p>
-          </div>
-          <label class="learn-field">
-            <span class="sr">Clip language</span>
-            <select id="wt-studio-lang">
-              <option value="en">English</option>
-              <option value="hi">हिन्दी (Hindi)</option>
-              <option value="gu">ગુજરાતી (Gujarati)</option>
-            </select>
-          </label>
-        </div>
-        <video id="wt-studio-video" controls preload="none" playsinline hidden></video>
-        <p id="wt-studio-caption" class="small wt-studio-caption">Hi, I'm Wobble! Tell me what you know out loud, and I'll gently spot where it wobbles. Practise interviews, prep from your PDF, or explore a fresh curiosity.</p>
-      </article>
 
       <div class="card wt-stage">
         <div class="star-ask">
@@ -329,12 +329,12 @@
           </div>
           <div class="wt-unlock-cta card">
             <div>
-              <p class="mono amber">Guided demo complete</p>
+              <p class="mono amber">Guided preview complete</p>
               <h3>Ready to practise yourself?</h3>
-              <p class="small">Unlock Wobble with an access code to record your real voice in English, Hindi, or Gujarati, upload role PDFs, and get personalised feedback.</p>
+              <p class="small">With an access code you can answer in your own voice, upload PDFs and get feedback on your own words.</p>
             </div>
             <div class="row">
-              <button id="wt-unlock-btn" class="primary" type="button"><i data-icon="lock"></i>Unlock Wobble</button>
+              <button id="wt-unlock-btn" class="primary" type="button"><i data-icon="lock"></i>Unlock full experience</button>
               <button id="wt-replay-btn" class="secondary" type="button"><i data-icon="rotate-ccw"></i>Replay walkthrough</button>
             </div>
           </div>
@@ -346,6 +346,25 @@
           <button id="wt-next-btn" class="text" type="button">Skip to next step</button>
         </div>
       </div>
+
+      <article id="wt-studio-card" class="card wt-studio-card" aria-label="Multilingual onboarding clip">
+        <div class="spread">
+          <div>
+            <p class="mono lavender">Meet Wobble</p>
+            <p class="small" id="wt-studio-note" role="status">No recording yet. English captions are shown instead.</p>
+          </div>
+          <label class="learn-field">
+            <span class="sr">Clip language</span>
+            <select id="wt-studio-lang">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+              <option value="gu">ગુજરાતી (Gujarati)</option>
+            </select>
+          </label>
+        </div>
+        <video id="wt-studio-video" controls preload="none" playsinline hidden></video>
+        <p id="wt-studio-caption" class="small wt-studio-caption">Hi, I'm Wobble! Tell me what you know out loud, and I'll gently spot where it wobbles. Practise interviews, prep from your PDF, or explore a fresh curiosity.</p>
+      </article>
     </section>
 
     <!-- 2. Practice Hub: Four paths -->
@@ -579,7 +598,7 @@
             <div>
               <p class="mono lavender">Already have a study guide?</p>
               <h3>Upload your study-guide PDF</h3>
-              <p class="small">Upload a digital or scanned PDF study guide (max 5 MB, up to 25 pages). Parsed in memory with <strong>Sarvam Document AI</strong> and never stored or exposed publicly. Uploaded pages are sent to Sarvam AI for OCR &amp; topic extraction.</p>
+              <p class="small">Upload a digital or scanned PDF study guide (max 5 MB, up to 25 pages). The file is sent to Sarvam AI to read it. Wobble's server keeps the text in memory for this session only.</p>
             </div>
           </div>
           <label class="dropzone" for="pdf-file">
@@ -778,6 +797,7 @@
           <span id="stt-used-label" class="small"></span>
         </div>
         <textarea id="words" rows="4" maxlength="3000" placeholder="Tap the mic and talk, or type here. Edit any transcript before sending."></textarea>
+        <p class="small sent-note">Live: your voice and text go to Sarvam AI for processing.</p>
         <div id="controls">
           <button id="mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="mic-label">Answer out loud</span></button>
           <span id="room-bars" class="bars" aria-hidden="true"></span>
@@ -849,6 +869,7 @@
           <span id="star-voice-state" class="mono" role="status">Ready</span>
         </div>
         <textarea id="star-words" rows="4" maxlength="4000" placeholder="Tap the mic and walk through Situation, Task, what YOU did (Action), and the Result. English, Hindi, Gujarati or a mix."></textarea>
+        <p class="small sent-note">Live: your voice and text go to Sarvam AI for processing.</p>
         <div id="star-controls" class="controls-bar">
           <button id="star-mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="star-mic-label">Answer out loud</span></button>
           <span id="star-bars" class="bars" aria-hidden="true"></span>
@@ -936,7 +957,7 @@
           </div>
           <button id="learn-profile-skip" class="text" type="button">Skip for now</button>
         </div>
-        <p class="small">Saved only in this browser on your device. No account needed, and access codes or voice recordings are never stored locally.</p>
+        <p class="small">Saved in this browser, and sent with live lesson requests so Wobble can personalise them. No account needed.</p>
         <div class="learn-profile-grid">
           <div class="learn-field">
             <label for="learn-pref-name" class="small">Preferred name (optional)</label>
@@ -1154,6 +1175,7 @@
             <span id="learn-voice-state" class="mono" role="status">Ready</span>
           </div>
           <textarea id="learn-words" rows="3" maxlength="2500" placeholder="Say 'Got it', ask a question, tap 'Explain differently', or skip to the takeaway..."></textarea>
+          <p class="small sent-note">Live: your voice and text go to Sarvam AI for processing.</p>
           <div class="controls-bar">
             <button id="learn-mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="learn-mic-label">Talk to Wobble</span></button>
             <span id="learn-bars" class="bars" aria-hidden="true"></span>
@@ -1210,6 +1232,7 @@
             <span id="qp-voice-state" class="mono" role="status">Ready</span>
           </div>
           <textarea id="qp-words" rows="4" maxlength="3500" placeholder="Tap the mic and give a crisp 60-second answer, or type here."></textarea>
+          <p class="small sent-note">Live: your voice and text go to Sarvam AI for processing.</p>
           <div class="controls-bar">
             <button id="qp-mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="qp-mic-label">Answer out loud</span></button>
             <span id="qp-bars" class="bars" aria-hidden="true"></span>
@@ -1298,6 +1321,7 @@
             <span id="rh-voice-state" class="mono" role="status">Ready</span>
           </div>
           <textarea id="rh-words" rows="4" maxlength="3500" placeholder="Tap the mic and answer out loud, or type here. Edit your transcript anytime before sending."></textarea>
+          <p class="small sent-note">Live: your voice and text go to Sarvam AI for processing.</p>
           <div class="controls-bar">
             <button id="rh-mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="rh-mic-label">Answer out loud</span></button>
             <span id="rh-bars" class="bars" aria-hidden="true"></span>
@@ -1368,9 +1392,8 @@
     <section id="wobbles" aria-labelledby="wobbles-title" hidden>
       <div class="intro">
         <div>
-          <p class="mono lavender">On-device notebook</p>
           <h1 id="wobbles-title" tabindex="-1">My Wobbles</h1>
-          <p class="small">Concepts to revisit and lessons you saved, stored on this device only.</p>
+          <p class="small" data-i18n="wobbles.local_note">Saved in this browser only. There is no account or cloud sync.</p>
         </div>
         <svg class="desk-notebook large" viewBox="0 0 64 64" aria-hidden="true">
           <rect x="12" y="6" width="42" height="52" rx="6" fill="#161a33" stroke="#a78bdf" stroke-width="2.2"/>
@@ -1387,15 +1410,13 @@
         <button id="wobbles-tab-guides" type="button" role="tab" class="seg-btn" aria-selected="false" aria-pressed="false">Prep guides</button>
       </div>
 
-      <p class="small wobbles-local-note" data-i18n="wobbles.local_note">Stored on this device only. No account or cloud sync yet.</p>
-
       <div id="wobbles-practice-pane" role="tabpanel" aria-labelledby="wobbles-tab-practice">
         <div class="wobbles-toolbar">
-          <div id="wobbles-filters" class="chips" role="group" aria-label="Filter wobbles by status">
-            <label><input type="radio" name="wobble-filter" value="all" checked><span><span data-i18n="wobbles.all">All</span> (<b id="wf-all">0</b>)</span></label>
-            <label><input type="radio" name="wobble-filter" value="Shaky"><span><span data-i18n="wobbles.shaky">Shaky</span> (<b id="wf-shaky">0</b>)</span></label>
-            <label><input type="radio" name="wobble-filter" value="Getting there"><span><span data-i18n="wobbles.getting">Getting there</span> (<b id="wf-getting">0</b>)</span></label>
-            <label><input type="radio" name="wobble-filter" value="Steady"><span><span data-i18n="wobbles.steady">Steady</span> (<b id="wf-steady">0</b>)</span></label>
+          <div id="wobbles-filters" class="chips filter-chips" role="group" aria-label="Filter wobbles by status" hidden>
+            <label><input type="radio" name="wobble-filter" value="all" checked><span><span data-i18n="wobbles.all">All</span> <b id="wf-all">0</b></span></label>
+            <label><input type="radio" name="wobble-filter" value="Shaky"><span><span data-i18n="wobbles.shaky">Shaky</span> <b id="wf-shaky">0</b></span></label>
+            <label><input type="radio" name="wobble-filter" value="Getting there"><span><span data-i18n="wobbles.getting">Getting there</span> <b id="wf-getting">0</b></span></label>
+            <label><input type="radio" name="wobble-filter" value="Steady"><span><span data-i18n="wobbles.steady">Steady</span> <b id="wf-steady">0</b></span></label>
           </div>
           <button id="wobbles-clear" class="text" type="button" hidden><i data-icon="trash"></i><span data-i18n="wobbles.clear">Clear history</span></button>
         </div>
@@ -1423,6 +1444,7 @@
               <span id="revisit-voice-state" class="mono" role="status">Ready</span>
             </div>
             <textarea id="revisit-words" rows="3" maxlength="3000" placeholder="Answer this fresh question out loud or in text without peeking at your old note."></textarea>
+            <p class="small sent-note">Live: your voice and text go to Sarvam AI for processing.</p>
             <div class="controls-bar">
               <button id="revisit-mic" class="mic" type="button"><i data-icon="mic"></i><span class="sr" id="revisit-mic-label">Answer out loud</span></button>
               <span id="revisit-bars" class="bars" aria-hidden="true"></span>
@@ -1439,15 +1461,25 @@
 
         <div id="wobbles-empty" class="card empty">
           <img class="wobble" data-pose="listening" alt="">
-          <h2>Your notebook is empty right now</h2>
-          <p class="small">Finish a Practice session, Quick Prep, or Learn puzzle, and any shaky or skipped concepts will appear here automatically for spaced revision.</p>
+          <h2 data-i18n="wobbles.empty_title">Nothing to revisit yet</h2>
+          <p class="small" data-i18n="wobbles.empty_body">Ideas that wobble while you practise or learn are saved here, so you can try them again.</p>
+          <div class="row center empty-actions">
+            <button class="primary go-practice" type="button" data-i18n="wobbles.go_practice">Start Practice</button>
+            <button class="secondary go-learn" type="button" data-i18n="wobbles.go_learn">Start Learn</button>
+          </div>
+          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
+        </div>
+
+        <div id="wobbles-filter-empty" class="card empty" hidden>
+          <p data-i18n="wobbles.filter_empty">Nothing with this status right now.</p>
+          <button id="wobbles-show-all" class="secondary" type="button" data-i18n="wobbles.show_all">Show all</button>
         </div>
 
         <ul id="wobbles-list" class="wobbles-list"></ul>
       </div>
 
       <div id="wobbles-discoveries-pane" role="tabpanel" aria-labelledby="wobbles-tab-discoveries" hidden>
-        <div class="row wobbles-related-bar">
+        <div id="wobbles-related-bar" class="row wobbles-related-bar">
           <button id="wobbles-explore-related" class="secondary" type="button"><i data-icon="compass"></i><span>Explore something related</span></button>
           <span id="wobbles-related-meta" class="small" role="status"></span>
         </div>
@@ -1455,7 +1487,12 @@
         <div id="wobbles-disc-empty" class="card empty">
           <img class="wobble" data-pose="happy" alt="">
           <h2 data-i18n="wobbles.empty_disc_title">No discoveries saved yet</h2>
-          <p class="small" data-i18n="wobbles.empty_disc_body">Explore a concept or complete a guided lesson in Learn and it will appear here to revisit or resume.</p>
+          <p class="small" data-i18n="wobbles.empty_disc_body">Save or finish a lesson in Learn and it will show up here.</p>
+          <div class="row center empty-actions">
+            <button class="primary go-learn" type="button" data-i18n="wobbles.go_learn">Start Learn</button>
+            <button class="secondary go-practice" type="button" data-i18n="wobbles.go_practice">Start Practice</button>
+          </div>
+          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
         </div>
         <ul id="wobbles-disc-list" class="saved-list"></ul>
       </div>
@@ -1464,8 +1501,9 @@
         <div id="wobbles-guides-empty" class="card empty">
           <img class="wobble" data-pose="thinking" alt="">
           <h2>No saved interview prep guides yet</h2>
-          <p class="small">Paste a job description or upload a JD PDF in Practice mode to generate an editable study guide and save it here on your device.</p>
-          <button id="wobbles-guides-go" class="secondary" type="button">Build my interview prep</button>
+          <p class="small">Turn a job description into a study guide in Practice, then save it here.</p>
+          <button id="wobbles-guides-go" class="primary" type="button">Build my interview prep</button>
+          <p class="small needs-code"><i data-icon="lock"></i><span data-i18n="access.needs_code">Live. Needs an access code.</span></p>
         </div>
         <ul id="wobbles-guides-list" class="saved-list"></ul>
       </div>
@@ -1491,6 +1529,7 @@
             <legend>Start the call in</legend>
             <div id="call-languages" class="chips"></div>
           </fieldset>
+          <p class="small sent-note">Live: the call connects your browser to Sarvam AI, which processes your voice.</p>
           <button id="call-go" class="primary" type="button"><i data-icon="phone"></i>Call Wobble</button>
           <p id="call-note" class="small"></p>
           <div class="row center">
@@ -1563,11 +1602,11 @@
       <div class="unlock-head">
         <img class="wobble" data-pose="happy" alt="">
         <div>
-          <p class="mono amber">Free guided demo</p>
+          <p class="mono amber">Live feature</p>
           <h2 id="unlock-title" tabindex="-1" autofocus>🔒 Wobble needs a key!</h2>
         </div>
       </div>
-      <p id="unlock-note" class="small">You're exploring the free guided demo. Unlock the full experience to practise or learn with Wobble live.</p>
+      <p id="unlock-note" class="small">Live practice and lessons need an access code. The guided preview is free and uses scripted sample responses.</p>
       <div id="unlock-code-wrap" class="unlock-code-wrap" hidden>
         <label for="unlock-code" class="sr">Access code</label>
         <input id="unlock-code" type="password" maxlength="120" autocomplete="one-time-code" placeholder="Enter access code">
@@ -1575,28 +1614,30 @@
       </div>
       <div id="unlock-gate-actions" class="row">
         <button id="unlock-enter-btn" class="primary" type="button">Enter access code</button>
-        <button id="unlock-demo-instead" class="secondary" type="button">Continue guided demo</button>
+        <button id="unlock-demo-instead" class="secondary" type="button">See guided preview</button>
+        <button id="unlock-not-now" class="text" type="button">Not now</button>
       </div>
       <div id="unlock-form-actions" class="row" hidden>
-        <button id="unlock-submit" class="primary" type="submit"><i data-icon="unlock"></i>Unlock Wobble</button>
-        <button id="unlock-demo-from-form" class="secondary" type="button">Continue guided demo</button>
+        <button id="unlock-submit" class="primary" type="submit"><i data-icon="unlock"></i>Unlock full experience</button>
+        <button id="unlock-demo-from-form" class="secondary" type="button">See guided preview</button>
         <button id="unlock-close" class="text" type="button">Cancel</button>
       </div>
+      <p class="small">There is no account to create. Live features send your voice, text and PDFs to Sarvam AI for processing.</p>
     </form>
   </dialog>
 
   <script src="icons.js?v=20261227r1"></script>
-  <script src="i18n.js?v=20261228r4"></script>
+  <script src="i18n.js?v=20261228r7"></script>
   <script src="wobble.js?v=20261227r1"></script>
   <script src="voice.js?v=20261227r1"></script>
   <script src="vendor/voice-agents.js?v=20261227r1"></script>
   <script src="live.js?v=20261227r1"></script>
   <script src="briefing.js?v=20261227r1"></script>
-  <script src="demo-mode.js?v=20261228r5"></script>
-  <script src="app.js?v=20261228r5"></script>
-  <script src="journeys.js?v=20261228r5"></script>
-  <script src="quickprep.js?v=20261228r4"></script>
+  <script src="demo-mode.js?v=20261228r7"></script>
+  <script src="app.js?v=20261228r7"></script>
+  <script src="journeys.js?v=20261228r7"></script>
+  <script src="quickprep.js?v=20261228r7"></script>
   <script src="rehearsal.js?v=20261228r4"></script>
-  <script src="jd-prep.js?v=20261228r5"></script>
+  <script src="jd-prep.js?v=20261228r7"></script>
 </body>
 </html>
