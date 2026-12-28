@@ -192,6 +192,7 @@ function showRaw(screen, focus = true) {
     }
     window.onScreenChange?.(screen);
   }
+  window.WobbleTour?.maybeAutoStart(screen);
   if (!focus) return;
   scrollTo(0, 0);
   $(screen).querySelector("h1")?.focus({ preventScroll: true });
@@ -1561,6 +1562,11 @@ $("back").onclick = () => {
   if (lesson?.lesson && stage !== "teach") toast("Your answers are kept. Open Learning recap to see them.");
 };
 $("help").onclick = () => $("guide").showModal();
+$("tour-replay-btn")?.addEventListener("click", () => {
+  $("guide").close();
+  if (document.body.dataset.screen === "home") show("hub");
+  setTimeout(() => window.WobbleTour?.start(true), 120);
+});
 
 for (const img of document.querySelectorAll("img[data-pose]")) pose(img, img.dataset.pose);
 for (const place of document.querySelectorAll(".bars")) putBars(place);

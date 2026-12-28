@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -45,6 +46,7 @@ MAX_JSON_BYTES = 65_536
 MAX_UPLOAD_BYTES = 5_242_880
 AUDIO_TYPES = {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/mpeg"}
 app = FastAPI(title="Wobble")
+app.add_middleware(GZipMiddleware, minimum_size=512)
 
 
 @lru_cache(maxsize=256)

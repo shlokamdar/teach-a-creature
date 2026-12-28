@@ -41,7 +41,7 @@ class Day3UserTestingTests(unittest.TestCase):
 
     def test_valid_alternative_curtains_answer_credits_immediately(self):
         sid = self._seed_sunlight_session("en")
-        learn.respond(sid, action="got_it", code="en")
+        learn.respond(sid, action="ask_question", code="en")
 
         seen_prompts = []
 
@@ -65,7 +65,7 @@ class Day3UserTestingTests(unittest.TestCase):
 
     def test_fresh_air_only_answer_triggers_targeted_retry_then_caps_at_two(self):
         sid = self._seed_sunlight_session("en")
-        learn.respond(sid, action="got_it", code="en")
+        learn.respond(sid, action="ask_question", code="en")
 
         with patch("app.learn.sarvam.chat_json", return_value={
             "outcome": "retry",
@@ -163,6 +163,27 @@ class Day3UserTestingTests(unittest.TestCase):
              patch.object(access, "session_from_request", return_value=None):
             resp = client.post("/api/learn/segment", json={"session_id": "abc", "index": 0})
         self.assertEqual(resp.status_code, 401)
+
+    def test_deja_vu_curiosity_conversation_never_forces_quiz(self):
+        sid = self._seed_sunlight_session("en")
+        with patch("app.learn.sarvam.chat_json", return_value={
+            "intent": "continue",
+            "reply": "That connects directly to familiarity vs recall—your brain fires the familiarity signal first.",
+            "move_to_question": False,
+        }):
+            cont = learn.respond(sid, words="Got it, interesting!", action="got_it", code="en")
+        self.assertEqual(cont["stage"], "lesson")
+
+        # Even if learner explicitly opens the optional puzzle, asking a curious question answers it directly
+        learn.respond(sid, action="ask_question", code="en")
+        with patch("app.learn.sarvam.chat_json", return_value={
+            "intent": "question",
+            "reply": "Fatigue lowers attention filtering, so those false-familiarity blips happen more often.",
+            "move_to_question": False,
+        }):
+            follow = learn.respond(sid, words="Does fatigue make that happen more often?", code="en")
+        self.assertEqual(follow["stage"], "lesson")
+        self.assertIn("Fatigue", follow["line"]["text"])
 
     def test_static_i18n_dictionary_has_en_gu_mr_parity(self):
         src = Path("static/i18n.js").read_text(encoding="utf-8")

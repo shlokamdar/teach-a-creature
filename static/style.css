@@ -1012,7 +1012,52 @@ body[data-screen="home"] #unlock-top { display: none; }
 }
 
 /* ---- 13. Reduced motion, and paper ---- */
+/* ---- 12F. Guided Product Tour (Driver.js-style lightweight overlay) ---- */
+.tour-overlay {
+  position: fixed; inset: 0; z-index: 900; background: rgba(10, 12, 28, 0.42);
+}
+.tour-spotlight {
+  position: fixed; border-radius: 12px; pointer-events: none;
+  border: 2px solid var(--amber);
+  box-shadow: 0 0 0 9999px rgba(8, 10, 24, 0.62), 0 0 18px rgba(245, 184, 100, 0.35);
+  transition: top .2s ease, left .2s ease, width .2s ease, height .2s ease;
+}
+.tour-popover {
+  position: fixed; z-index: 901; width: min(340px, calc(100vw - 24px));
+  display: grid; gap: 10px; padding: 16px 18px;
+  border: 1.5px solid var(--lavender); border-radius: var(--round);
+  background: #141730; color: var(--text);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+}
+.tour-popover.tour-mobile-dock {
+  top: auto !important; left: 12px !important; right: 12px; bottom: 16px;
+  width: auto;
+}
+.tour-head, .tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tour-count { color: var(--lavender); }
+.tour-skip { margin: 0; padding: 2px 6px; min-height: 0; font-size: 13px; }
+.tour-title { margin: 0; font-size: 17px; color: var(--text); }
+.tour-body { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.tour-btn { min-height: 38px; padding: 0 16px; }
+
+/* ---- 12G. unslop-ui polish: clear affordances & calmer hierarchy ---- */
+#hp-next-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 38px; padding: 0 14px; border-radius: 99px;
+  border: 1px solid var(--amber); background: rgba(245, 184, 100, 0.14);
+  color: var(--amber-ink); font-weight: 600;
+}
+#hp-next-btn:hover { background: rgba(245, 184, 100, 0.24); }
+.hub-secondary { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#hub-home-btn { flex-basis: 100%; display: flex; justify-content: center; margin: 4px auto 0; }
+@media (max-width: 600px) {
+  .hp-stage { flex-direction: column; align-items: flex-start; text-align: left; }
+  .hp-copy { width: 100%; }
+  .hp-mascot { width: 64px; height: 64px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .tour-spotlight { transition: none !important; }
   .wobble, .lamp, .star, .drop, .ambient-q, .bars b, .book-card, .ideas .changed .idea, .clock-hand, #next, .loader-mascot, .lm-foot-l, .lm-foot-r, .loader-dots b { animation: none !important; }
   .rain { display: none; }
   main > section:not([hidden]), [role="tabpanel"]:not([hidden]), #learn-stage:not([hidden]), #star-feedback:not([hidden]), #pdf-topics-card:not([hidden]), #qp-plan-card:not([hidden]), #qp-feedback:not([hidden]), #qp-recap:not([hidden]), #rh-feedback:not([hidden]), #rh-recap:not([hidden]), #wobble-revisit:not([hidden]), #wt-transcript-box:not([hidden]), #wt-feedback-box:not([hidden]), #wt-recap-box:not([hidden]) {

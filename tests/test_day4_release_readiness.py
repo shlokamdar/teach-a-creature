@@ -81,10 +81,10 @@ class Day4BackendAndStaticTests(unittest.TestCase):
         self.assertIn('#scenery :is(.window, .glow)', style_css)
 
         index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("style.css?v=20261228r8", index_html)
+        self.assertIn("style.css?v=20261228r9", index_html)
         self.assertIn("i18n.js?v=20261228r8", index_html)
         self.assertIn("demo-mode.js?v=20261228r8", index_html)
-        self.assertIn("app.js?v=20261228r8", index_html)
+        self.assertIn("app.js?v=20261228r9", index_html)
         self.assertIn("journeys.js?v=20261228r8", index_html)
         self.assertIn("quickprep.js?v=20261228r8", index_html)
         self.assertIn("rehearsal.js?v=20261228r4", index_html)
