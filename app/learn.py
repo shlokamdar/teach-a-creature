@@ -112,6 +112,7 @@ _SEGMENT_SCHEMA = {
         "summary": {"type": "string"},
     },
     "required": ["title", "spoken_text", "summary"],
+    "additionalProperties": False,
 }
 
 

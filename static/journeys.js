@@ -10,13 +10,48 @@
   let activeRecorder = null;
   let stopAllHooks = [];
 
+  function clearJourneyAudioListeners() {
+    journeyAudio.onplaying = null;
+    journeyAudio.onended = null;
+    journeyAudio.onpause = null;
+    journeyAudio.onerror = null;
+  }
+
   function stopJourneyAudio() {
+    clearJourneyAudioListeners();
     journeyAudio.pause();
     if (activeVoiceHandler) {
       const h = activeVoiceHandler;
       activeVoiceHandler = null;
-      h.onStop?.({ finished: false, errored: false });
+      h.onStop?.({ finished: false, errored: false, stopped: true });
     }
+  }
+
+  function attachJourneyVoiceHandlers(handlers = {}) {
+    activeVoiceHandler = handlers;
+    return new Promise((done) => {
+      let settled = false;
+      const finish = (finished = false, errored = false, playError = null) => {
+        if (settled) return;
+        settled = true;
+        clearJourneyAudioListeners();
+        if (activeVoiceHandler === handlers) activeVoiceHandler = null;
+        handlers.onStop?.({ finished, errored, playError });
+        done({ finished, errored, playError });
+      };
+      journeyAudio.onplaying = () => handlers.onPlay?.();
+      journeyAudio.onended = () => finish(true, false);
+      journeyAudio.onpause = () => {
+        // Chromium/Safari fire "pause" with ended=true right before "ended" at natural end of track.
+        if (journeyAudio.ended) {
+          finish(true, false);
+          return;
+        }
+        finish(false, false);
+      };
+      journeyAudio.onerror = () => finish(false, true);
+      journeyAudio.play().catch((err) => finish(false, true, err));
+    });
   }
 
   function playJourneyVoice(voiceId, handlers = {}, srcOverride = "") {
@@ -24,24 +59,18 @@
     stopJourneyAudio();
     const src = srcOverride || (voiceId ? (window.WobbleDemo ? WobbleDemo.voiceUrl(voiceId) : `/api/voice/${voiceId}`) : "");
     if (!src) return Promise.resolve({ finished: false, errored: false });
-    activeVoiceHandler = handlers;
     journeyAudio.src = src;
-    journeyAudio.currentTime = 0;
-    return new Promise((done) => {
-      let settled = false;
-      const finish = (finished = false, errored = false) => {
-        if (settled) return;
-        settled = true;
-        if (activeVoiceHandler === handlers) activeVoiceHandler = null;
-        handlers.onStop?.({ finished, errored });
-        done({ finished, errored });
-      };
-      journeyAudio.onplaying = () => handlers.onPlay?.();
-      journeyAudio.onended = () => finish(true, false);
-      journeyAudio.onpause = () => finish(false, false);
-      journeyAudio.onerror = () => finish(false, true);
-      journeyAudio.play().catch(() => finish(false, false));
-    });
+    try {
+      journeyAudio.currentTime = 0;
+    } catch {}
+    return attachJourneyVoiceHandlers(handlers);
+  }
+
+  function resumeJourneyVoice(handlers = {}) {
+    if (!journeyAudio.src || journeyAudio.ended) return Promise.resolve({ finished: false, errored: false });
+    WobbleApp.stopVoice();
+    clearJourneyAudioListeners();
+    return attachJourneyVoiceHandlers(handlers);
   }
 
   window.onStopEverything = () => {
@@ -868,6 +897,9 @@
     if (learnListenMode) {
       stopHandsFree?.();
       if (activeRecorder) activeRecorder.cancel();
+    } else {
+      learnListenStopped = true;
+      learnListenRunId += 1;
     }
   }
 
@@ -999,6 +1031,16 @@
   let learnActiveSec = 0;
   let learnTimerHandle = null;
   let learnTimerPaused = false;
+  let learnListenStopped = false;
+  let learnListenRunId = 0;
+  let learnInPreloaded = false;
+  let learnPrefetchStopped = false;
+
+  function setListenStatus(msg = "") {
+    if (msg && $("learn-status")) $("learn-status").textContent = msg;
+    const st = $("learn-preload-status");
+    if (st) st.textContent = msg;
+  }
 
   function formatSec(sec) {
     const s = Math.max(0, Math.floor(sec));
@@ -1112,33 +1154,47 @@
       extend,
     });
     if (data?.plan) learnSession.plan = data.plan;
+    if (extend && data) {
+      for (const k of Object.keys(learnSegCache)) {
+        if (Number(k) >= data.index) delete learnSegCache[k];
+      }
+      learnPrefetchStopped = false;
+    }
     if (data) learnSegCache[data.index] = data;
     return data;
   }
 
   async function prefetchNextSegment() {
-    if (learnPrefetching || !learnSession?.plan?.segments) return;
+    if (learnPrefetching || learnPrefetchStopped || learnListenStopped || learnInPreloaded || !learnSession?.plan?.segments) return;
     if (window.WobbleDemo?.isActive()) return;
+    if (document.body.dataset.screen !== "learn") return;
     const nextIdx = learnSegIndex + 1;
     if (nextIdx >= learnSession.plan.segments.length || learnSegCache[nextIdx]) return;
+    const runToken = learnListenRunId;
     learnPrefetching = true;
     try {
       await fetchSegment(nextIdx, false);
-    } catch {
-      // Non-fatal: will retry or stop cleanly when user advances.
+    } catch (err) {
+      if (err?.status === 429 || err?.status === 401 || err?.status === 403 || runToken !== learnListenRunId) {
+        learnPrefetchStopped = true;
+      }
     } finally {
       learnPrefetching = false;
     }
   }
 
-  async function playSegmentAt(idx, extend = false) {
+  async function playSegmentAt(idx, extend = false, opts = {}) {
     if (!learnSession || learnLoading) return;
+    if (opts.auto && (learnListenStopped || !learnListenMode || document.body.dataset.screen !== "learn")) return;
     const reqId = ++learnLoadReqId;
+    const runToken = opts.auto ? learnListenRunId : ++learnListenRunId;
+    if (!opts.auto) learnListenStopped = false;
     learnLoading = true;
     showLearnLoader("learn.loading_next", "Gathering your next discovery…", () => playSegmentAt(idx, extend));
     try {
       const seg = await fetchSegment(idx, extend);
-      if (reqId !== learnLoadReqId || !seg) return;
+      if (reqId !== learnLoadReqId || runToken !== learnListenRunId || !seg) return;
+      if (opts.auto && (learnListenStopped || !learnListenMode || document.body.dataset.screen !== "learn")) return;
       learnSegIndex = seg.index;
       learnVoiceId = seg.line?.voice || null;
       $("learn-concept-title").textContent = seg.title || learnSession.title;
@@ -1166,12 +1222,18 @@
       }
       renderJourneyProgress();
       hideLearnLoader();
+      if (learnListenMode) setListenStatus("");
       playLearnVoice(learnVoiceId);
-      prefetchNextSegment();
+      if (!seg.done) prefetchNextSegment();
     } catch (err) {
       if (reqId !== learnLoadReqId) return;
       hideLearnLoader();
-      $("learn-status").textContent = err.message || "Could not load the next part right now.";
+      learnListenStopped = true;
+      learnTimerPaused = true;
+      if (err?.status === 429 || err?.status === 401 || err?.status === 403) learnPrefetchStopped = true;
+      renderJourneyProgress();
+      const msg = err.message || "Could not load the next part right now.";
+      setListenStatus(msg);
       pose($("learn-wobble"), "confused");
     } finally {
       if (reqId === learnLoadReqId) learnLoading = false;
@@ -1179,15 +1241,22 @@
   }
 
   $("learn-seg-skip")?.addEventListener("click", () => {
+    stopJourneyAudio();
+    learnListenStopped = false;
     const total = learnSession?.plan?.segments?.length || 0;
     if (learnSegIndex + 1 < total) playSegmentAt(learnSegIndex + 1);
     else shuffleConcept();
   });
   $("learn-seg-extend")?.addEventListener("click", () => {
+    stopJourneyAudio();
+    learnListenStopped = false;
     playSegmentAt(learnSegIndex + 1, true);
   });
 
   stopAllHooks.push(() => {
+    learnListenStopped = true;
+    learnListenRunId += 1;
+    learnTimerPaused = true;
     stopJourneyTimer();
     hideLearnLoader();
   });
@@ -1404,10 +1473,8 @@
     hfBusy = false;
   }
 
-  function playLearnVoice(voiceId, srcOverride = "") {
-    if (!voiceId && !srcOverride) return;
-    learnActiveAudioSrc = srcOverride || "";
-    playJourneyVoice(voiceId, {
+  function buildLearnVoiceHandlers() {
+    return {
       onPlay: () => {
         if (learnClickAt) {
           const latencyMs = Math.round(performance.now() - learnClickAt);
@@ -1431,20 +1498,63 @@
         if (!result.finished) {
           learnTimerPaused = true;
           renderJourneyProgress();
+          if (learnListenMode && !result.stopped && result.errored) {
+            learnListenStopped = true;
+            setListenStatus("Audio paused—tap Play to continue listening.");
+          }
+          return;
+        }
+        if (learnListenStopped || document.body.dataset.screen !== "learn") {
+          learnTimerPaused = true;
+          renderJourneyProgress();
+          return;
+        }
+        if (learnInPreloaded) {
+          if (learnListenMode && preloadIndex + 1 < preloadedQueue.length) {
+            displayPreloadedLesson(preloadIndex + 1);
+          } else {
+            learnListenStopped = true;
+            learnTimerPaused = true;
+            renderJourneyProgress();
+            setListenStatus("Finished all preloaded lessons.");
+          }
           return;
         }
         if (learnListenMode && learnSession?.plan?.segments?.length) {
-          const nextIdx = learnSegIndex + 1;
-          if (nextIdx < learnSession.plan.segments.length) {
-            playSegmentAt(nextIdx);
+          const segments = learnSession.plan.segments;
+          let nextIdx = learnSegIndex + 1;
+          if (nextIdx >= segments.length) {
+            learnListenStopped = true;
+            learnTimerPaused = true;
+            renderJourneyProgress();
             return;
           }
+          const targetSec = Number(learnSession.plan.target_seconds) || 0;
+          if (targetSec > 0 && learnActiveSec >= targetSec && segments[nextIdx].kind !== "recap") {
+            const recapIdx = segments.findIndex((s) => s.kind === "recap");
+            if (recapIdx > learnSegIndex) nextIdx = recapIdx;
+          }
+          playSegmentAt(nextIdx, false, { auto: true });
+          return;
         }
         if (hfActive && !hfPaused && !hfBusy && !learnListenMode) {
           scheduleHandsFreeListen(360);
         }
       },
-    }, srcOverride);
+    };
+  }
+
+  function playLearnVoice(voiceId, srcOverride = "") {
+    if (!voiceId && !srcOverride) return;
+    learnActiveAudioSrc = srcOverride || "";
+    playJourneyVoice(voiceId, buildLearnVoiceHandlers(), srcOverride);
+  }
+
+  function resumeLearnVoice() {
+    learnListenStopped = false;
+    learnTimerPaused = false;
+    renderJourneyProgress();
+    resumeJourneyVoice(buildLearnVoiceHandlers());
   }
 
   $("learn-converse-btn").onclick = async () => {
@@ -1503,11 +1613,19 @@
     const item = preloadedQueue[idx];
     if (!item) return false;
     preloadIndex = idx;
+    learnInPreloaded = true;
+    learnListenStopped = false;
+    learnListenRunId += 1;
+    learnSegIndex = 0;
+    learnSegCache = {};
+    learnActiveSec = 0;
+    learnTimerPaused = false;
     const data = item.data;
     learnSession = data;
     learnVoiceId = data.line?.voice || null;
     $("learn-empty").hidden = true;
     $("learn-stage").hidden = false;
+    setLearnView(learnListenMode ? "listen" : "session");
     $("learn-badge").textContent = `${data.category_label} · ${data.difficulty} · Preloaded`;
     $("learn-concept-title").textContent = data.title;
     $("learn-wobble-line").textContent = data.line?.text || data.cards.hook;
@@ -1518,7 +1636,8 @@
     if (data.epistemic_note) $("learn-epistemic").textContent = data.epistemic_note;
     $("learn-turns").replaceChildren();
     appendLearnTurn("Wobble", data.line?.text);
-    showLearnRecap(data.cards?.takeaway);
+    if (!learnListenMode) showLearnRecap(data.cards?.takeaway);
+    if ($("learn-journey-bar")) $("learn-journey-bar").hidden = true;
     $("learn-preload-status").textContent = `Preloaded lesson ${idx + 1} of ${preloadedQueue.length} ready for offline listening.`;
     playLearnVoice(learnVoiceId, item.blobUrl);
     return true;
@@ -1570,28 +1689,51 @@
   };
 
   $("learn-hear").onclick = () => {
-    if (!journeyAudio.paused) stopJourneyAudio();
-    else playLearnVoice(learnVoiceId, learnActiveAudioSrc);
+    if (!journeyAudio.paused) {
+      learnListenStopped = true;
+      learnListenRunId += 1;
+      learnTimerPaused = true;
+      stopJourneyAudio();
+      renderJourneyProgress();
+    } else {
+      learnListenStopped = false;
+      playLearnVoice(learnVoiceId, learnActiveAudioSrc);
+    }
   };
   $("learn-listen-play").onclick = () => {
     if (!journeyAudio.paused) {
+      learnListenStopped = true;
+      learnListenRunId += 1;
+      learnTimerPaused = true;
       journeyAudio.pause();
     } else if (journeyAudio.src && journeyAudio.currentTime > 0 && !journeyAudio.ended) {
-      journeyAudio.play().catch(() => {});
+      setListenStatus("");
+      resumeLearnVoice();
     } else {
+      learnListenStopped = false;
+      setListenStatus("");
       playLearnVoice(learnVoiceId, learnActiveAudioSrc);
     }
   };
   $("learn-listen-repeat").onclick = () => {
+    learnListenStopped = false;
+    learnListenRunId += 1;
+    setListenStatus("");
     stopJourneyAudio();
-    journeyAudio.currentTime = 0;
     playLearnVoice(learnVoiceId, learnActiveAudioSrc);
   };
   $("learn-listen-stop").onclick = () => {
+    learnListenStopped = true;
+    learnListenRunId += 1;
+    learnTimerPaused = true;
     stopJourneyAudio();
-    journeyAudio.currentTime = 0;
+    try {
+      journeyAudio.currentTime = 0;
+    } catch {}
+    renderJourneyProgress();
   };
   $("learn-listen-next").onclick = () => {
+    learnListenStopped = false;
     if (preloadedQueue.length && preloadIndex + 1 < preloadedQueue.length) {
       displayPreloadedLesson(preloadIndex + 1);
     } else {
@@ -1639,6 +1781,9 @@
   }
 
   $("learn-back-setup")?.addEventListener("click", () => {
+    learnListenStopped = true;
+    learnListenRunId += 1;
+    learnTimerPaused = true;
     stopJourneyAudio();
     stopHandsFree?.();
     stopJourneyTimer?.();
@@ -1649,6 +1794,9 @@
 
   $("learn-end-recap")?.addEventListener("click", () => {
     if (!learnSession) return;
+    learnListenStopped = true;
+    learnListenRunId += 1;
+    learnTimerPaused = true;
     stopJourneyAudio();
     stopHandsFree?.();
     stopJourneyTimer?.();
@@ -1708,12 +1856,18 @@
     learnLoading = true;
     learnClickAt = performance.now();
     const reqId = ++learnLoadReqId;
+    const runToken = ++learnListenRunId;
+    learnListenStopped = false;
+    learnInPreloaded = false;
+    learnPrefetchStopped = false;
     stopJourneyAudio();
     stopJourneyTimer();
     learnActiveAudioSrc = "";
     learnSegIndex = 0;
     learnSegCache = {};
     learnActiveSec = 0;
+    learnTimerPaused = false;
+    setListenStatus("");
     if ($("learn-begin")) $("learn-begin").disabled = true;
     $("learn-shuffle").disabled = true;
     $("learn-next-concept").disabled = true;
@@ -1749,7 +1903,7 @@
         session_minutes: learnProfile.duration,
         listen_only: learnListenMode,
       });
-      if (reqId !== learnLoadReqId) return;
+      if (reqId !== learnLoadReqId || runToken !== learnListenRunId) return;
       if (!isSurprise) $("learn-custom").value = "";
       learnSession = data;
       learnVoiceId = data.line?.voice || null;
