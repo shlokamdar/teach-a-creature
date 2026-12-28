@@ -185,8 +185,8 @@ body[data-screen="home"] #scenery::after { content: ""; position: absolute; inse
 .window { top: 0; right: 0; width: min(430px, 46vw); mask: linear-gradient(200deg, #000 15%, transparent 78%); }
 .shelf { left: 0; bottom: 0; width: min(380px, 40vw); mask: linear-gradient(20deg, #000 5%, transparent 72%); }
 .glow { position: absolute; left: 50%; top: -30vh; width: 130vh; aspect-ratio: 1; translate: -50% 0; background: radial-gradient(closest-side, var(--light, #f5b86414), transparent); }
-body:is([data-screen="setup"], [data-screen="room"], [data-screen="star-room"], [data-screen="quickprep-room"], [data-screen="rehearsal-room"], [data-screen="walkthrough"], [data-screen="phone"]) #scenery :is(.window, .glow) { opacity: .55; }
-body:is([data-screen="setup"], [data-screen="room"], [data-screen="star-room"], [data-screen="quickprep-room"], [data-screen="rehearsal-room"], [data-screen="walkthrough"], [data-screen="phone"]) #scenery .corner-rain { opacity: .75; }
+body:is([data-screen="hub"], [data-screen="setup"], [data-screen="room"], [data-screen="star-room"], [data-screen="quickprep-room"], [data-screen="rehearsal-room"], [data-screen="walkthrough"], [data-screen="phone"]) #scenery :is(.window, .glow) { opacity: .55; }
+body:is([data-screen="hub"], [data-screen="setup"], [data-screen="room"], [data-screen="star-room"], [data-screen="quickprep-room"], [data-screen="rehearsal-room"], [data-screen="walkthrough"], [data-screen="phone"]) #scenery .corner-rain { opacity: .75; }
 body:is([data-screen="setup"], [data-mode="interview"][data-screen="room"], [data-screen="wobbles"]) #scenery .shelf { opacity: .45; }
 body[data-screen="learn"] { --light: #a78bdf24; }
 body[data-screen="learn"] #scenery :is(.shelf, .glow, .ambient-q) { opacity: .8; }

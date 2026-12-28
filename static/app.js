@@ -182,7 +182,13 @@ function show(screen, focus = true) {
     phone: "Call. Wobble",
     briefing: "Learning recap. Wobble",
   }[screen] || "Wobble";
-  if (prev !== screen) window.onScreenChange?.(screen);
+  if (prev !== screen) {
+    if ($("lang-drawer") && !$("lang-drawer").hidden) {
+      $("lang-drawer").hidden = true;
+      $("lang-settings-btn")?.setAttribute("aria-expanded", "false");
+    }
+    window.onScreenChange?.(screen);
+  }
   if (!focus) return;
   scrollTo(0, 0);
   $(screen).querySelector("h1")?.focus({ preventScroll: true });
