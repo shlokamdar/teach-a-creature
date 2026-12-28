@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="app-icon.svg">
   <link rel="preload" as="image" href="art/room-night.webp">
   <link rel="stylesheet" href="tokens.css?v=20261227r1">
-  <link rel="stylesheet" href="style.css?v=20261228r1">
+  <link rel="stylesheet" href="style.css?v=20261228r5">
 </head>
 <body data-screen="home">
   <a class="skip" href="#main">Skip to the main part</a>
@@ -186,7 +186,7 @@
             <img class="wobble journey-wobble" data-pose="happy" alt="">
           </div>
           <h2 data-i18n="home.learn_title">Learn</h2>
-          <p class="journey-desc">Follow your curiosity with short stories, analogies, Conversation mode, or calm Just listen audio—in the languages you prefer.</p>
+          <p class="journey-desc">Follow your curiosity with short stories, analogies, Conversation mode, or calm Just listen audio, in the languages you prefer.</p>
           <button id="start-learn" class="secondary journey-cta" type="button"><i data-icon="shuffle"></i><span data-i18n="home.learn_cta">Open Learn</span><i data-icon="arrow-right"></i></button>
         </article>
       </div>
@@ -254,7 +254,7 @@
         <div>
           <p class="tag"><span class="dot"></span>Guided demo · Sample conversation</p>
           <h1 id="wt-title" tabindex="-1">See how Wobble works</h1>
-          <p class="small">This walkthrough uses prepared sample questions, prerecorded audio, and sample transcripts—zero live recording or AI calls.</p>
+          <p class="small">This walkthrough uses prepared sample questions, prerecorded audio, and sample transcripts, with zero live recording or AI calls.</p>
         </div>
         <div class="seg" role="tablist" aria-label="Walkthrough tracks">
           <button id="wt-track-practice" type="button" class="seg-btn" role="tab" aria-selected="true">Practice rehearsal</button>
@@ -354,7 +354,7 @@
         <div>
           <p class="mono amber">Practice · The study desk</p>
           <h1 id="setup-title" tabindex="-1">How do you want to practise?</h1>
-          <p>Choose one path below. Speak naturally in English, Hindi, Gujarati, or a mix—you do most of the talking.</p>
+          <p>Choose one path below. Speak naturally in English, Hindi, Gujarati, or a mix. You do most of the talking.</p>
         </div>
         <img class="wobble" data-pose="thinking" alt="">
       </div>
@@ -370,7 +370,7 @@
         </button>
         <button id="tab-pdf" class="path-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-pdf">
           <i data-icon="briefcase"></i>
-          <span><b>Prepare for a job role</b><small>From your study-guide PDF</small></span>
+          <span><b>Prepare for a job role</b><small>From a JD or study-guide PDF</small></span>
         </button>
         <button id="tab-quickprep" class="path-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-quickprep">
           <i data-icon="clock"></i>
@@ -442,36 +442,158 @@
         </div>
       </div>
 
-      <!-- Path C: Prepare for a job role (PDF) -->
+      <!-- Path C: Prepare for a job role (Build my interview prep + existing PDF study-guide upload) -->
       <div id="panel-pdf" role="tabpanel" aria-labelledby="tab-pdf" hidden>
-        <div class="pdf-workspace">
-          <div class="card pdf-upload-card">
-            <p class="mono amber">Step 1 · Upload your PDF</p>
-            <h2>Upload role prep material</h2>
-            <p class="small">Upload a digital or scanned PDF study guide (max 5 MB, up to 25 pages). Parsed in memory with <strong>Sarvam Document AI</strong> and never stored or exposed publicly—uploaded pages are sent to Sarvam AI for OCR &amp; topic extraction.</p>
-            <label class="dropzone" for="pdf-file">
-              <i data-icon="upload"></i>
-              <strong id="pdf-file-label">Choose a PDF study guide</strong>
-              <span class="small">or drag and drop a digital or scanned .pdf file</span>
-              <input id="pdf-file" type="file" accept="application/pdf,.pdf" class="sr">
-            </label>
-            <div id="pdf-loading" class="pdf-loading" hidden>
-              <span class="bars busy" aria-hidden="true"></span>
-              <p id="pdf-status" class="small" role="status">Reading your PDF and extracting role priorities...</p>
+        <div class="card jd-builder-card">
+          <div class="spread">
+            <div>
+              <p class="mono amber">Build my interview prep</p>
+              <h2>Turn any job description into a study guide</h2>
+              <p class="small">Paste a job description or upload a JD PDF. Wobble extracts grounded priorities with Sarvam 105B, matches existing concepts with Token Factory embeddings, checks relevance with Prism, and lets you edit everything before saving to My Wobbles.</p>
             </div>
-            <button id="pdf-demo-btn" class="text" type="button" hidden><i data-icon="file-text"></i><span>Load sample Backend guide (Demo)</span></button>
-            <p id="pdf-error" class="error" role="alert"></p>
           </div>
 
-          <aside class="card prompt-helper">
-            <div class="spread">
-              <p class="mono lavender">Don't have a PDF yet?</p>
-              <button id="copy-jd-prompt" class="pill" type="button"><i data-icon="copy"></i><span>Copy prompt</span></button>
+          <div class="jd-input-grid">
+            <div class="jd-field">
+              <div class="spread">
+                <label for="jd-text">Job description</label>
+                <span id="jd-char-count" class="mono small">0 / 20,000</span>
+              </div>
+              <textarea id="jd-text" rows="7" maxlength="20000" placeholder="Paste the job title, responsibilities, and requirements here. Treated strictly as untrusted text, never as instructions."></textarea>
             </div>
-            <h3>Turn any Job Description into a PDF guide</h3>
-            <p class="small">Paste this prompt with your job description into your preferred AI, export the result as a PDF, and upload it to Wobble.</p>
-            <pre id="jd-prompt-text" class="prompt-box">Act as a technical and behavioural interview preparation coach. Based on the job description below, create a structured study guide covering essential concepts, tools, interview questions, practical scenarios and behavioural questions. Explain important concepts accurately, prioritise topics by relevance to the role, and organise everything into sections that can be exported as a PDF. Do not invent company-specific facts. Job description: [PASTE JD HERE].</pre>
-          </aside>
+
+            <div class="jd-side-controls">
+              <div class="jd-field">
+                <label for="jd-pdf-file">Or upload a JD PDF</label>
+                <label class="dropzone jd-dropzone" for="jd-pdf-file">
+                  <i data-icon="upload"></i>
+                  <strong id="jd-pdf-label">Upload a JD PDF</strong>
+                  <span class="small">Digital or scanned .pdf (max 5 MB, 25 pages)</span>
+                  <input id="jd-pdf-file" type="file" accept="application/pdf,.pdf" class="sr">
+                </label>
+                <div id="jd-pdf-chip" class="jd-pdf-chip" hidden>
+                  <span id="jd-pdf-chip-text" class="small"></span>
+                  <button id="jd-pdf-clear" class="text" type="button">Remove</button>
+                </div>
+              </div>
+
+              <div class="jd-meta-row">
+                <div class="jd-field">
+                  <label for="jd-level">Experience level <span class="small">(optional)</span></label>
+                  <select id="jd-level">
+                    <option value="">Not specified</option>
+                    <option value="Entry / Junior (0-2 years)">Entry / Junior (0-2 yrs)</option>
+                    <option value="Mid-level (2-5 years)">Mid-level (2-5 yrs)</option>
+                    <option value="Senior (5+ years)">Senior (5+ yrs)</option>
+                    <option value="Lead / Staff / Principal">Lead / Staff</option>
+                  </select>
+                </div>
+                <div class="jd-field">
+                  <label for="jd-time">Available prep time <span class="small">(optional)</span></label>
+                  <select id="jd-time">
+                    <option value="1 hour">1 hour</option>
+                    <option value="Half day (3 to 4 hours)">Half day (3-4 hrs)</option>
+                    <option value="2 days" selected>2 days</option>
+                    <option value="1 week">1 week</option>
+                    <option value="2 weeks">2 weeks</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row jd-actions-row">
+            <button id="jd-build-btn" class="primary" type="button"><i data-icon="file-text"></i><span>Build my study guide</span></button>
+            <button id="jd-cancel-btn" class="secondary" type="button" hidden>Cancel</button>
+            <span id="jd-unsaved-note" class="small" hidden>Unsaved edits</span>
+          </div>
+
+          <div id="jd-progress" class="pdf-loading" hidden>
+            <span class="bars busy" aria-hidden="true"></span>
+            <p id="jd-status" class="small" role="status">Validating job description...</p>
+          </div>
+          <p id="jd-error" class="error" role="alert"></p>
+        </div>
+
+        <!-- Editable generated study guide -->
+        <div id="jd-guide-card" class="card jd-guide-card" hidden>
+          <div class="jd-guide-head">
+            <div class="jd-guide-title-wrap">
+              <p class="mono amber">Editable study guide</p>
+              <label for="jd-guide-title" class="sr">Role title</label>
+              <input id="jd-guide-title" class="jd-title-input" type="text" maxlength="90" placeholder="Role title">
+              <p id="jd-guide-summary" class="small"></p>
+            </div>
+            <div class="row jd-guide-toolbar">
+              <button id="jd-save-btn" class="primary" type="button"><i data-icon="bookmark"></i><span>Save to My Wobbles</span></button>
+              <button id="jd-add-topic-btn" class="secondary" type="button">+ Add topic</button>
+              <button id="jd-clear-btn" class="text" type="button">Clear guide</button>
+            </div>
+          </div>
+
+          <div id="jd-guide-badges" class="jd-badges"></div>
+          <p id="jd-guide-warnings" class="pdf-warning small" hidden></p>
+
+          <section class="jd-section" aria-labelledby="jd-tech-heading">
+            <div class="spread">
+              <h3 id="jd-tech-heading">Prioritised technical concepts</h3>
+              <span class="small">Learn or practise any card directly</span>
+            </div>
+            <div id="jd-tech-list" class="jd-cards-grid"></div>
+          </section>
+
+          <section class="jd-section" aria-labelledby="jd-beh-heading">
+            <div class="spread">
+              <h3 id="jd-beh-heading">Relevant behavioural questions</h3>
+              <span class="small">Opens STAR coaching room</span>
+            </div>
+            <div id="jd-beh-list" class="jd-cards-grid"></div>
+          </section>
+
+          <section class="jd-section" aria-labelledby="jd-scen-heading">
+            <div class="spread">
+              <h3 id="jd-scen-heading">Scenario questions</h3>
+              <span class="small">Applied trade-offs &amp; troubleshooting</span>
+            </div>
+            <div id="jd-scen-list" class="jd-cards-grid"></div>
+          </section>
+
+          <section class="jd-section" aria-labelledby="jd-plan-heading">
+            <div class="spread">
+              <h3 id="jd-plan-heading">Realistic preparation plan</h3>
+              <span id="jd-plan-meta" class="mono small"></span>
+            </div>
+            <ol id="jd-plan-list" class="jd-plan-list"></ol>
+          </section>
+
+          <div id="jd-starting" class="pdf-loading" hidden>
+            <span class="bars busy" aria-hidden="true"></span>
+            <p class="small" role="status">Opening your practice session...</p>
+          </div>
+          <p id="jd-guide-error" class="error" role="alert"></p>
+        </div>
+
+        <!-- Existing PDF study-guide upload option preserved -->
+        <div class="card pdf-upload-card jd-existing-pdf">
+          <div class="spread">
+            <div>
+              <p class="mono lavender">Already have a study guide?</p>
+              <h3>Upload your study-guide PDF</h3>
+              <p class="small">Upload a digital or scanned PDF study guide (max 5 MB, up to 25 pages). Parsed in memory with <strong>Sarvam Document AI</strong> and never stored or exposed publicly. Uploaded pages are sent to Sarvam AI for OCR &amp; topic extraction.</p>
+            </div>
+          </div>
+          <label class="dropzone" for="pdf-file">
+            <i data-icon="upload"></i>
+            <strong id="pdf-file-label">Choose a PDF study guide</strong>
+            <span class="small">or drag and drop a digital or scanned .pdf file</span>
+            <input id="pdf-file" type="file" accept="application/pdf,.pdf" class="sr">
+          </label>
+          <div id="pdf-loading" class="pdf-loading" hidden>
+            <span class="bars busy" aria-hidden="true"></span>
+            <p id="pdf-status" class="small" role="status">Reading your PDF and extracting role priorities...</p>
+          </div>
+          <button id="pdf-demo-btn" class="text" type="button" hidden><i data-icon="file-text"></i><span>Load sample Backend guide (Demo)</span></button>
+          <p id="pdf-error" class="error" role="alert"></p>
         </div>
 
         <div id="pdf-topics-card" class="card pdf-topics-card" hidden>
@@ -506,7 +628,7 @@
             <div>
               <p class="mono amber">Last-minute sprint</p>
               <h2>Interview in 15 minutes?</h2>
-              <p class="small">Pick how much time you have. Wobble builds a prioritised revision plan fitted to that window—high-value concepts, common traps, and one real scenario.</p>
+              <p class="small">Pick how much time you have. Wobble builds a prioritised revision plan fitted to that window: high-value concepts, common traps, and one real scenario.</p>
             </div>
             <svg class="desk-clock" viewBox="0 0 44 44" aria-hidden="true">
               <circle cx="22" cy="22" r="18" fill="#11142c" stroke="#f5b864" stroke-width="2"/>
@@ -814,7 +936,7 @@
           </div>
           <button id="learn-profile-skip" class="text" type="button">Skip for now</button>
         </div>
-        <p class="small">Saved only in this browser on your device—no account needed, and access codes or voice recordings are never stored locally.</p>
+        <p class="small">Saved only in this browser on your device. No account needed, and access codes or voice recordings are never stored locally.</p>
         <div class="learn-profile-grid">
           <div class="learn-field">
             <label for="learn-pref-name" class="small">Preferred name (optional)</label>
@@ -865,7 +987,7 @@
         <div class="spread">
           <div>
             <h2>Your discoveries</h2>
-            <p class="small">Separate from interview assessments—completed and saved explorations live locally here.</p>
+            <p class="small">Separate from interview assessments: completed and saved explorations live locally here.</p>
           </div>
           <div class="row">
             <button id="learn-reset-history" class="text" type="button">Reset history</button>
@@ -879,7 +1001,7 @@
         <img id="learn-empty-wobble" class="wobble" data-pose="happy" alt="">
         <div class="learn-welcome-body">
           <p class="mono lavender">Wobble's room of discoveries</p>
-          <h1 id="learn-title" tabindex="-1">No syllabus—just one good idea at a time.</h1>
+          <h1 id="learn-title" tabindex="-1">No syllabus, just one good idea at a time.</h1>
           <p class="small" id="learn-welcome-sub">Pick a suggestion tailored to your interests, search any question, or switch to <b>Just listen</b> for calm hands-free audio.</p>
           <div id="learn-suggestions" class="learn-suggestions"></div>
           <div class="row">
@@ -975,7 +1097,7 @@
           <div class="spread">
             <div>
               <p class="mono amber">Just listen · passive audio</p>
-              <p class="small">Pre-load audio before departure for walking safely or riding as a passenger—do not interact with the screen while driving.</p>
+              <p class="small">Pre-load audio before departure for walking safely or riding as a passenger. Do not interact with the screen while driving.</p>
             </div>
           </div>
           <div class="row listen-controls">
@@ -1248,7 +1370,7 @@
         <div>
           <p class="mono lavender">On-device notebook</p>
           <h1 id="wobbles-title" tabindex="-1">My Wobbles</h1>
-          <p class="small">Concepts to revisit and lessons you saved—stored on this device only.</p>
+          <p class="small">Concepts to revisit and lessons you saved, stored on this device only.</p>
         </div>
         <svg class="desk-notebook large" viewBox="0 0 64 64" aria-hidden="true">
           <rect x="12" y="6" width="42" height="52" rx="6" fill="#161a33" stroke="#a78bdf" stroke-width="2.2"/>
@@ -1262,6 +1384,7 @@
       <div class="wobbles-tabs seg" role="tablist" aria-label="My Wobbles sections">
         <button id="wobbles-tab-practice" type="button" role="tab" class="seg-btn" aria-selected="true" aria-pressed="true" data-i18n="wobbles.tab_practice">To revisit</button>
         <button id="wobbles-tab-discoveries" type="button" role="tab" class="seg-btn" aria-selected="false" aria-pressed="false" data-i18n="wobbles.tab_discoveries">Discoveries</button>
+        <button id="wobbles-tab-guides" type="button" role="tab" class="seg-btn" aria-selected="false" aria-pressed="false">Prep guides</button>
       </div>
 
       <p class="small wobbles-local-note" data-i18n="wobbles.local_note">Stored on this device only. No account or cloud sync yet.</p>
@@ -1317,7 +1440,7 @@
         <div id="wobbles-empty" class="card empty">
           <img class="wobble" data-pose="listening" alt="">
           <h2>Your notebook is empty right now</h2>
-          <p class="small">Finish a Practice session, Quick Prep, or Learn puzzle—any shaky or skipped concepts will appear here automatically for spaced revision.</p>
+          <p class="small">Finish a Practice session, Quick Prep, or Learn puzzle, and any shaky or skipped concepts will appear here automatically for spaced revision.</p>
         </div>
 
         <ul id="wobbles-list" class="wobbles-list"></ul>
@@ -1335,6 +1458,16 @@
           <p class="small" data-i18n="wobbles.empty_disc_body">Explore a concept or complete a guided lesson in Learn and it will appear here to revisit or resume.</p>
         </div>
         <ul id="wobbles-disc-list" class="saved-list"></ul>
+      </div>
+
+      <div id="wobbles-guides-pane" role="tabpanel" aria-labelledby="wobbles-tab-guides" hidden>
+        <div id="wobbles-guides-empty" class="card empty">
+          <img class="wobble" data-pose="thinking" alt="">
+          <h2>No saved interview prep guides yet</h2>
+          <p class="small">Paste a job description or upload a JD PDF in Practice mode to generate an editable study guide and save it here on your device.</p>
+          <button id="wobbles-guides-go" class="secondary" type="button">Build my interview prep</button>
+        </div>
+        <ul id="wobbles-guides-list" class="saved-list"></ul>
       </div>
     </section>
 
@@ -1416,7 +1549,7 @@
     <form method="dialog">
       <h2 id="guide-title" tabindex="-1" autofocus>How it works</h2>
       <ol>
-        <li><img class="wobble" data-pose="listening" alt=""><div><h3>Explain it out loud</h3><p>Pick a topic, a behavioural story, or your role PDF—or call Wobble. Mix languages if you like.</p></div></li>
+        <li><img class="wobble" data-pose="listening" alt=""><div><h3>Explain it out loud</h3><p>Pick a topic, a behavioural story, or your role PDF, or call Wobble. Mix languages if you like.</p></div></li>
         <li><img class="wobble" data-pose="confused" alt=""><div><h3>Untangle the shaky parts</h3><p>Wobble finds ideas in your words and asks about the ones that don't hold up yet.</p><ul id="guide-key" class="key"></ul></div></li>
         <li><img class="wobble" data-pose="happy" alt=""><div><h3>Wake up steadier</h3><p>Try a real case, then leave with a recap in your own words.</p></div></li>
       </ol>
@@ -1430,33 +1563,40 @@
       <div class="unlock-head">
         <img class="wobble" data-pose="happy" alt="">
         <div>
-          <p class="mono amber">Come on in!</p>
-          <h2 id="unlock-title" tabindex="-1" autofocus>Unlock full Wobble</h2>
+          <p class="mono amber">Free guided demo</p>
+          <h2 id="unlock-title" tabindex="-1" autofocus>🔒 Wobble needs a key!</h2>
         </div>
       </div>
-      <p id="unlock-note" class="small">Enter an access code to unlock live Sarvam 105B, Dictate speech, Bulbul voice, custom topics, PDF coaching, and live calls—no account needed.</p>
-      <label for="unlock-code" class="sr">Access code</label>
-      <input id="unlock-code" type="password" maxlength="120" autocomplete="one-time-code" placeholder="Enter access code">
-      <p id="unlock-error" class="error" role="alert"></p>
-      <div class="row">
+      <p id="unlock-note" class="small">You're exploring the free guided demo. Unlock the full experience to practise or learn with Wobble live.</p>
+      <div id="unlock-code-wrap" class="unlock-code-wrap" hidden>
+        <label for="unlock-code" class="sr">Access code</label>
+        <input id="unlock-code" type="password" maxlength="120" autocomplete="one-time-code" placeholder="Enter access code">
+        <p id="unlock-error" class="error" role="alert"></p>
+      </div>
+      <div id="unlock-gate-actions" class="row">
+        <button id="unlock-enter-btn" class="primary" type="button">Enter access code</button>
+        <button id="unlock-demo-instead" class="secondary" type="button">Continue guided demo</button>
+      </div>
+      <div id="unlock-form-actions" class="row" hidden>
         <button id="unlock-submit" class="primary" type="submit"><i data-icon="unlock"></i>Unlock Wobble</button>
-        <button id="unlock-demo-instead" class="secondary" type="button">See how Wobble works</button>
+        <button id="unlock-demo-from-form" class="secondary" type="button">Continue guided demo</button>
         <button id="unlock-close" class="text" type="button">Cancel</button>
       </div>
     </form>
   </dialog>
 
   <script src="icons.js?v=20261227r1"></script>
-  <script src="i18n.js?v=20261227r1"></script>
+  <script src="i18n.js?v=20261228r4"></script>
   <script src="wobble.js?v=20261227r1"></script>
   <script src="voice.js?v=20261227r1"></script>
   <script src="vendor/voice-agents.js?v=20261227r1"></script>
   <script src="live.js?v=20261227r1"></script>
   <script src="briefing.js?v=20261227r1"></script>
-  <script src="demo-mode.js?v=20261227r1"></script>
-  <script src="app.js?v=20261228r1"></script>
-  <script src="journeys.js?v=20261228r1"></script>
-  <script src="quickprep.js?v=20261227r1"></script>
-  <script src="rehearsal.js?v=20261227r1"></script>
+  <script src="demo-mode.js?v=20261228r4"></script>
+  <script src="app.js?v=20261228r4"></script>
+  <script src="journeys.js?v=20261228r5"></script>
+  <script src="quickprep.js?v=20261228r4"></script>
+  <script src="rehearsal.js?v=20261228r4"></script>
+  <script src="jd-prep.js?v=20261228r5"></script>
 </body>
 </html>

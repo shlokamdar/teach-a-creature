@@ -74,9 +74,13 @@
     $("rh-pdf-file").onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      if (WobbleDemo.isActive()) {
+      if (WobbleDemo.isActive() || window.WobbleApp?.isAccessLocked?.()) {
         $("rh-pdf-file").value = "";
-        return WobbleApp.openUnlockModal("Custom PDF upload uses Sarvam Document AI & 105B. Unlock Wobble, or pick a topic/HR demo below.");
+        return WobbleApp.requireUnlocked?.(null, { demoTrack: "practice" });
+      }
+      if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(null, { demoTrack: "practice" })) {
+        $("rh-pdf-file").value = "";
+        return;
       }
       $("rh-error").textContent = "";
       $("rh-status").textContent = "Reading PDF...";
@@ -87,6 +91,10 @@
         WobbleJourneys.setLoadedPdf(doc);
         $("rh-status").textContent = `Loaded ${doc.filename}`;
       } catch (err) {
+        if (err?.authRequired) {
+          $("rh-status").textContent = "";
+          return;
+        }
         $("rh-error").textContent = err.message;
         $("rh-status").textContent = "";
       }
@@ -97,7 +105,7 @@
 
   function renderTimer() {
     $("rh-timer").textContent = fmtClock(rhSecondsLeft);
-    $("rh-timer-note").textContent = rhPaused ? "Paused — take all the time you need" : "5-min focused rehearsal · no penalty";
+    $("rh-timer-note").textContent = rhPaused ? "Paused: take all the time you need" : "5-min focused rehearsal · no penalty";
   }
 
   function startTimer() {
@@ -161,6 +169,9 @@
   async function submitRehearsalAnswer() {
     const words = $("rh-words").value.trim();
     if (!words || !rhSession) return;
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => submitRehearsalAnswer(), { demoTrack: "practice" })) {
+      return;
+    }
     const item = rhSession.items[rhIndex];
     rhInput.setBusy(true, "Thinking");
     pose($("rh-wobble"), "thinking");
@@ -174,7 +185,7 @@
       item.user_answer = words;
       renderSteps();
 
-      const labelMap = { steady: "Steady", getting: "Getting there", shaky: "Wobbly — try refining" };
+      const labelMap = { steady: "Steady", getting: "Getting there", shaky: "Wobbly: try refining" };
       $("rh-fb-verdict").textContent = labelMap[res.verdict] || "Feedback";
       $("rh-fb-badge").textContent = res.verdict.toUpperCase();
       $("rh-fb-ev").hidden = res.evidence_checked !== true;
@@ -204,6 +215,7 @@
         WobbleJourneys.playJourneyVoice(rhVoiceId);
       }
     } catch (err) {
+      if (err?.authRequired) return;
       $("rh-status-bar").textContent = err.message;
       pose($("rh-wobble"), "tired");
     } finally {
@@ -250,6 +262,9 @@
     clearInterval(rhTimerId);
     WobbleJourneys.stopJourneyAudio();
     if (!rhSession) return;
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => finishRehearsal(), { demoTrack: "practice" })) {
+      return;
+    }
     $("rh-finish-btn").disabled = true;
     try {
       const recap = await send("/api/rehearsal/finish", { session_id: rhSession.session_id });
@@ -268,7 +283,7 @@
       revList.replaceChildren();
 
       if (!recap.strengths?.length) {
-        add(stList, "li", "small", "No fully verified strengths yet—check the improved example and practise the gaps below.");
+        add(stList, "li", "small", "No fully verified strengths yet. Check the improved example and practise the gaps below.");
       }
       for (const s of recap.strengths || []) {
         const li = add(stList, "li", "", "");
@@ -277,7 +292,7 @@
       }
 
       if (!recap.gaps?.length) {
-        add(gapList, "li", "small", "Every question held up cleanly—nothing added to My Wobbles!");
+        add(gapList, "li", "small", "Every question held up cleanly! Nothing added to My Wobbles.");
       }
       for (const g of recap.gaps || []) {
         const li = add(gapList, "li", "", "");
@@ -294,6 +309,7 @@
 
       for (const q of recap.revisit_questions || []) add(revList, "li", "", q);
     } catch (err) {
+      if (err?.authRequired) return;
       $("rh-status-bar").textContent = err.message;
     } finally {
       $("rh-finish-btn").disabled = false;
@@ -308,15 +324,12 @@
     const hrQ = $("rh-hr-q").value;
     const docId = $("rh-pdf-select").value;
 
-    if (WobbleDemo.isActive() && ((rhSource === "topic" && custom) || rhSource === "pdf")) {
-      return WobbleApp.openUnlockModal("Custom topic & PDF Interview Rehearsal uses Sarvam 105B. Unlock Wobble, or pick a curated topic/HR question in Demo mode.");
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => $("rh-start").click(), { demoTrack: "practice" })) {
+      return;
     }
     if (rhSource === "topic" && !topicId && !custom) {
-      if (WobbleDemo.isActive()) $("rh-topic").value = "sg-vs-nacl";
-      else {
-        $("rh-error").textContent = "Pick a curated topic or type a custom topic first.";
-        return;
-      }
+      $("rh-error").textContent = "Pick a curated topic or type a custom topic first.";
+      return;
     }
     if (rhSource === "pdf" && !docId) {
       $("rh-error").textContent = "Upload a study-guide PDF first, or switch to Topic or HR.";
@@ -341,6 +354,7 @@
       startTimer();
       loadStep(0);
     } catch (err) {
+      if (err?.authRequired) return;
       $("rh-error").textContent = err.message;
     } finally {
       $("rh-start").disabled = false;

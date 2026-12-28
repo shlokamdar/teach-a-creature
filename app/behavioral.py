@@ -196,7 +196,7 @@ def assess_answer(session_id: str, words: str) -> dict:
 
     weakest = next((p for p in ("action", "result", "situation", "task") if session["star"][p]["verdict"] != "strong"), "result")
     default_probes = {
-        "situation": "Can you set the scene briefly—what was happening and what was at stake?",
+        "situation": "Can you set the scene briefly: what was happening and what was at stake?",
         "task": "What was your specific responsibility in that moment?",
         "action": "What exact steps did you personally take, rather than the team as a whole?",
         "result": "What was the concrete outcome or what changed afterward?",

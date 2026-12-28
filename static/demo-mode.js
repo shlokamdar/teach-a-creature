@@ -39,8 +39,8 @@
       questions: {
         sg_memory: "If you allow inbound HTTPS in a security group, does it remember that connection for the reply?",
         sg_reply: "Do you need an extra outbound rule in a security group just to send a reply back?",
-        nacl_reply: "What about a network ACL—does it let return traffic out automatically, or does it need an explicit rule?",
-        level: "Where does a security group sit compared to a network ACL—instance or whole subnet?",
+        nacl_reply: "What about a network ACL: does it let return traffic out automatically, or does it need an explicit rule?",
+        level: "Where does a security group sit compared to a network ACL: instance or whole subnet?",
         rule_type: "Can you add an explicit deny rule to block a bad IP inside a security group?",
       },
       hints: {
@@ -73,7 +73,7 @@
       points: [
         { id: "maz_purpose", label: "What Multi-AZ is for", fact: "Multi-AZ with one standby is for high availability during an instance or AZ outage." },
         { id: "rr_purpose", label: "What a read replica is for", fact: "A read replica is a read-only copy that scales read traffic off the primary database." },
-        { id: "standby_reads", label: "Can the single standby answer queries?", fact: "With one standby, the standby cannot serve read queries—it is strictly for failover." },
+        { id: "standby_reads", label: "Can the single standby answer queries?", fact: "With one standby, the standby cannot serve read queries; it is strictly for failover." },
         { id: "replication", label: "How data is copied to each one", fact: "Multi-AZ replicates synchronously; read replicas replicate asynchronously." },
         { id: "takeover", label: "What happens when the primary fails", fact: "Multi-AZ fails over automatically; a read replica must be promoted manually." },
       ],
@@ -94,8 +94,8 @@
       scenario: {
         text: "Heavy afternoon sales reports slow your RDS primary down, and last month an AZ outage took it offline. A teammate says turning on Multi-AZ with one standby fixes both. What do you tell them?",
         points: [
-          { id: "sc_outage", label: "Would it help with the outage?", fact: "Yes—Multi-AZ fails over to another Availability Zone during an outage." },
-          { id: "sc_reports", label: "Would it help with slow reports?", fact: "No—the single standby cannot serve reads, so add a read replica for the reports." },
+          { id: "sc_outage", label: "Would it help with the outage?", fact: "Yes, Multi-AZ fails over to another Availability Zone during an outage." },
+          { id: "sc_reports", label: "Would it help with slow reports?", fact: "No, the single standby cannot serve reads, so add a read replica for the reports." },
         ],
       },
       samples: {
@@ -185,7 +185,7 @@
       cards: {
         hook: "Ever clicked 'Pay now' twice on shaky train Wi-Fi and prayed you wouldn't get billed twice?",
         explanation: "An operation is idempotent if running it multiple times produces the exact same result as running it once.",
-        analogy: "Think of an elevator call button—pressing it five times doesn't summon five elevators; the building remembers your first press.",
+        analogy: "Think of an elevator call button: pressing it five times doesn't summon five elevators; the building remembers your first press.",
         example: "Payment APIs attach a unique idempotency key per checkout so retries return the original receipt instead of charging again.",
         takeaway: "Attach a unique client-generated key so safe retries never duplicate side effects.",
       },
@@ -202,10 +202,10 @@
         hook: "Why do fixes that look obvious on Monday sometimes backfire by Friday?",
         explanation: "First-order thinking asks 'What happens right away?' Second-order thinking asks 'And then what happens after people adapt?'",
         analogy: "Like adding one more highway lane: traffic speeds up this month, then more drivers choose that road until it jams again.",
-        example: "Rewarding support reps purely on fast ticket close times drops wait times first—then spikes repeat tickets from rushed answers.",
+        example: "Rewarding support reps purely on fast ticket close times drops wait times first, then spikes repeat tickets from rushed answers.",
         takeaway: "Always trace at least one step past the immediate effect.",
       },
-      spoken: "Demo sample lesson: First-order thinking looks at the immediate win; second-order thinking asks 'and then what?' Like widening a highway—it helps today, until more cars show up tomorrow. Ready to test it?",
+      spoken: "Demo sample lesson: First-order thinking looks at the immediate win; second-order thinking asks 'and then what?' Like widening a highway: it helps today, until more cars show up tomorrow. Ready to test it?",
       application_question: "A team starts paying engineers a bonus per bug fixed. What might the second-order effect be?",
       keywords: /more bugs|create|write bugs|game|fake|split|incentive|quality/i,
     },
@@ -217,11 +217,11 @@
       cards: {
         hook: "Why does a great metric suddenly stop telling the truth the moment you tie bonuses to it?",
         explanation: "Goodhart's Law says: when a measure becomes a target, it ceases to be a good measure.",
-        analogy: "Like judging a student purely by flashcards flipped per hour—they start flipping without reading.",
+        analogy: "Like judging a student purely by flashcards flipped per hour: they start flipping without reading.",
         example: "Measuring code quality by test coverage percentage alone often produces trivial assertions with zero real checks.",
         takeaway: "Pair every quantitative metric with a real-world quality check.",
       },
-      spoken: "Demo sample lesson: Goodhart's Law warns that once a measure becomes a target, people optimize the number instead of the goal—like hitting 90 percent test coverage with empty assertions. Say Okay got it to try the puzzle!",
+      spoken: "Demo sample lesson: Goodhart's Law warns that once a measure becomes a target, people optimize the number instead of the goal, like hitting 90 percent test coverage with empty assertions. Say Okay got it to try the puzzle!",
       application_question: "How could a product team avoid Goodhart's Law if they want to improve customer happiness?",
       keywords: /pair|multiple|qualitative|retention|feedback|survey|churn|balance|guardrail/i,
     },
@@ -242,7 +242,7 @@
     ],
     questions: [
       { id: "dq1", prompt: "Why does a Network ACL require explicit outbound rules when a Security Group does not?", topic_id: "sg-vs-nacl", kind: "technical", priority: "high", source_type: "document", source_page: "Page 1", source_excerpt: "Security groups are stateful and allow return traffic automatically; NACLs are stateless." },
-      { id: "dq2", prompt: "Suppose an instance still drops responses even with Security Group rules open—how do you isolate NACL vs route table issues?", topic_id: "sg-vs-nacl", kind: "technical", priority: "medium", source_type: "beyond_document", source_page: "", source_excerpt: "Generated beyond the document to test applied debugging." },
+      { id: "dq2", prompt: "Suppose an instance still drops responses even with Security Group rules open, how do you isolate NACL vs route table issues?", topic_id: "sg-vs-nacl", kind: "technical", priority: "medium", source_type: "beyond_document", source_page: "", source_excerpt: "Generated beyond the document to test applied debugging." },
     ],
   };
 
@@ -309,7 +309,7 @@
 
   function handleTeach(body) {
     const t = DEMO_TOPICS[body.topic];
-    if (!t) throw new Error("In the free demo, choose one of the 3 curated AWS topics—or enter an access code to create custom topics.");
+    if (!t) throw new Error("In the free demo, choose one of the 3 curated AWS topics, or enter an access code to create custom topics.");
     const results = judge(body.topic, t.points, body.words);
     const l = { id: `demo-l-${++seq}`, topicId: body.topic, topic: t, first: results, now: results, asked: [], helped: [], hints: {}, mode: body.mode || "warmup" };
     lessons[l.id] = l;
@@ -333,7 +333,7 @@
     l.now = l.now.map((old, i) => (["correct", "misconception"].includes(res[i].verdict) && !(old.verdict === "correct" && res[i].verdict === "correct") ? res[i] : old));
     const got = l.now.find((r) => r.id === asked)?.verdict === "correct";
     const g = nextGap(l);
-    const reaction = l.mode === "interview" ? "Okay, noted." : got ? "Oh! That clicked!" : "Still a bit wobbly—we'll keep it on your map.";
+    const reaction = l.mode === "interview" ? "Okay, noted." : got ? "Oh! That clicked!" : "Still a bit wobbly, so we'll keep it on your map.";
     if (g) {
       l.asked.push(g.id);
       return { ...progress(l, g.id), got_it: l.mode === "interview" ? null : got, line: { text: `${reaction} ${l.topic.questions[g.id]}`, reaction, language: "en", voice: nextDemoVoiceId() }, situation: null };
@@ -360,7 +360,7 @@
     const strong = star.filter((x) => x.verdict === "strong").length;
     const missing = star.find((x) => x.verdict !== "strong");
     const probes = {
-      situation: "Demo probe: Briefly set the scene—when and where did this happen?",
+      situation: "Demo probe: Briefly set the scene. When and where did this happen?",
       task: "Demo probe: What was your specific responsibility in that moment?",
       action: "Demo probe: What exact steps did YOU personally take?",
       result: "Demo probe: What was the measurable outcome or what changed afterward?",
@@ -440,7 +440,7 @@
       line: {
         text: clicked
           ? `Demo check: That clicked! ${c.cards.takeaway}`
-          : `Demo hint: Think back to this clue—${c.cards.example} Give it another shot!`,
+          : `Demo hint: Think back to this clue: ${c.cards.example} Give it another shot!`,
         language: "en",
         voice: nextDemoVoiceId(),
       },
@@ -502,7 +502,7 @@
         revision_note: item.key_fact,
         follow_up: verdict === "steady" ? "" : "Name both what is blocking traffic and the exact fix.",
         key_fact: item.key_fact,
-        line: { text: verdict === "steady" ? "Nice scenario reasoning!" : "Almost—check what else needs changing.", language: "en", voice: nextDemoVoiceId() },
+        line: { text: verdict === "steady" ? "Nice scenario reasoning!" : "Almost! Check what else needs changing.", language: "en", voice: nextDemoVoiceId() },
       };
     }
     const pt = s.topic.points.find((p) => p.id === item.pointId);
@@ -510,7 +510,7 @@
     const verdict = res.verdict === "correct" ? "steady" : res.verdict === "misconception" ? "shaky" : "getting";
     return {
       session_id: s.id, item_id: body.item_id, verdict, evidence: res.evidence,
-      feedback: verdict === "steady" ? "Demo check: That landed clearly in your own words." : verdict === "shaky" ? "Demo check: Watch out—that matches the common trap." : "Demo check: On the right track, add one more crisp detail.",
+      feedback: verdict === "steady" ? "Demo check: That landed clearly in your own words." : verdict === "shaky" ? "Demo check: Watch out, that matches the common trap." : "Demo check: On the right track, add one more crisp detail.",
       revision_note: item.key_fact,
       follow_up: verdict === "steady" ? "" : "Try saying the exact mechanism in one sentence.",
       key_fact: item.key_fact,
@@ -520,14 +520,14 @@
 
   function handleWobbleRevisit(body) {
     if (body.mode === "question") {
-      const q = `Demo fresh angle: Suppose a teammate asks why "${body.concept}" matters in production—how would you explain and apply it?`;
+      const q = `Demo fresh angle: Suppose a teammate asks why "${body.concept}" matters in production, how would you explain and apply it?`;
       return { question: q, line: { text: q, language: "en", voice: nextDemoVoiceId() }, language: "en" };
     }
     const words = String(body.words || "").trim();
     const meaningful = words.split(/\s+/).length >= 6 && !/^(okay|got it|i read|yes|sure|done)/i.test(words);
     const status = meaningful ? "Steady" : "Getting there";
     const feedback = meaningful
-      ? "Demo revisit: You explained it independently in your own words—marked Steady!"
+      ? "Demo revisit: You explained it independently in your own words. Marked Steady!"
       : "Demo revisit: Give a real explanation in your own words rather than a short acknowledgement.";
     return {
       status,
@@ -741,7 +741,7 @@
     {
       label: "Step 1 of 6 · Example question",
       heading: "Wobble asks you to explain out loud",
-      caption: "Wobble opens with a real interview prompt—no notes, no multiple choice.",
+      caption: "Wobble opens with a real interview prompt: no notes, no multiple choice.",
       mood: "asking",
       who: "Wobble asks · Security groups vs network ACLs",
       prompt: "Explain how security groups and network ACLs protect a server in AWS. What happens when the server replies to a request?",
@@ -819,10 +819,10 @@
       caption: "Unfinished or shaky points automatically flow into My Wobbles for quick revision before your interview.",
       mood: "celebrating",
       who: "Morning-After Learning Recap (Sample)",
-      prompt: "Here is how your sample session settles—every steady idea, every caught wobble, and one concrete thing to practise next.",
+      prompt: "Here is how your sample session settles: every steady idea, every caught wobble, and one concrete thing to practise next.",
       recap: {
         steady: ["Remembering connections (Security group)", "Replies going out (Security group)", "Real case: Outbound NACL fix"],
-        fixed: ["Replies going out (Network ACL) — corrected on follow-up", "Saved to My Wobbles: What it protects · Allow and deny rules"],
+        fixed: ["Replies going out (Network ACL): corrected on follow-up", "Saved to My Wobbles: What it protects · Allow and deny rules"],
       },
     },
   ];
@@ -834,7 +834,7 @@
       caption: "Wobble introduces a fresh concept aloud with a short explanation, an everyday analogy, and a practical example.",
       mood: "happy",
       who: "Wobble teaches · Idempotency Keys (Sample)",
-      prompt: "Think of an elevator call button—pressing it five times doesn't summon five elevators. Payment APIs use an idempotency key so retries never charge you twice.",
+      prompt: "Think of an elevator call button: pressing it five times doesn't summon five elevators. Payment APIs use an idempotency key so retries never charge you twice.",
       btn: "Play sample lesson",
       btnIcon: "volume",
     },

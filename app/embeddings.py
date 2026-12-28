@@ -6,7 +6,7 @@ Vectors are 768-dim unit-length floats (dot product == cosine similarity).
 Security & privacy rules:
 - Public concept catalogue vectors may be cached on disk (`content/learn_embeddings_cache.json`).
 - User PDF chunk vectors live strictly in memory per session and are never persisted to disk.
-- Used strictly for retrieval & recommendation — NEVER as proof that a learner's answer is correct.
+- Used strictly for retrieval & recommendation; NEVER as proof that a learner's answer is correct.
 - Falls back cleanly to keyword/category overlap if the API key is missing or `/v2/embeddings` fails.
 """
 import json

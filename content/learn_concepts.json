@@ -69,7 +69,7 @@
     "category_label": "Finance",
     "difficulty": "beginner",
     "title": "What Is Compound Interest?",
-    "seed": "How returns earn returns over time like a rolling snowball—and why starting early beats tiny rate tweaks."
+    "seed": "How returns earn returns over time like a rolling snowball, and why starting early beats tiny rate tweaks."
   },
   {
     "id": "inflation-purchasing-power",
@@ -85,7 +85,7 @@
     "category_label": "Psychology",
     "difficulty": "beginner",
     "title": "Why Do We Procrastinate?",
-    "seed": "Procrastination is rarely laziness—it is short-term mood repair avoiding discomfort or vague tasks."
+    "seed": "Procrastination is rarely laziness; it is short-term mood repair avoiding discomfort or vague tasks."
   },
   {
     "id": "cognitive-dissonance",
@@ -125,7 +125,7 @@
     "category_label": "History",
     "difficulty": "intermediate",
     "title": "How the Silk Road Moved Ideas",
-    "seed": "More than silk—paper, spices, astronomy, and languages travelled along interconnected relay towns."
+    "seed": "More than silk: paper, spices, astronomy, and languages travelled along interconnected relay towns."
   },
   {
     "id": "chiaroscuro-light",

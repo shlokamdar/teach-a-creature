@@ -232,8 +232,8 @@
   };
 
   async function startRevisit(item) {
-    if (WobbleDemo.isActive() && WobbleDemo.isAccessRequired() && !WobbleDemo.isUnlocked()) {
-      return WobbleApp.openUnlockModal("Independent revisit checks use Sarvam 105B. Enter an access code to practise your saved wobbles live, or see how Wobble works in the guided demo.");
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => startRevisit(item), { demoTrack: "practice" })) {
+      return;
     }
     revisitTarget = item;
     revisitQuestion = "";
@@ -264,6 +264,10 @@
       revisitInput.refresh();
       playRevisitVoice();
     } catch (error) {
+      if (error?.authRequired) {
+        $("wobble-revisit").hidden = true;
+        return;
+      }
       $("revisit-question").textContent = error.message;
       pose($("revisit-wobble"), "confused");
     }
@@ -292,6 +296,9 @@
   async function submitRevisit() {
     const words = $("revisit-words").value.trim();
     if (!words || !revisitTarget) return;
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => submitRevisit(), { demoTrack: "practice" })) {
+      return;
+    }
     WobbleJourneys.stopJourneyAudio();
     revisitInput.setBusy(true, "Checking independent application");
     pose($("revisit-wobble"), "thinking");
@@ -326,8 +333,9 @@
       });
       renderWobbles();
       playRevisitVoice();
-      $("revisit-status").textContent = res.status === "Steady" ? "Nice! Marked Steady in your notebook." : "Keep practising—try refining or revisit again later.";
+      $("revisit-status").textContent = res.status === "Steady" ? "Nice! Marked Steady in your notebook." : "Keep practising; try refining or revisit again later.";
     } catch (error) {
+      if (error?.authRequired) return;
       $("revisit-status").textContent = error.message;
       pose($("revisit-wobble"), "confused");
     } finally {
@@ -385,9 +393,13 @@
   $("qp-pdf-file").onchange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (WobbleDemo.isActive()) {
+    if (WobbleDemo.isActive() || window.WobbleApp?.isAccessLocked?.()) {
       $("qp-pdf-file").value = "";
-      return WobbleApp.openUnlockModal("Custom PDF upload uses Sarvam 105B. Enter an access code to unlock, or pick a curated AWS topic in the free demo.");
+      return WobbleApp.requireUnlocked?.(null, { demoTrack: "practice" });
+    }
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(null, { demoTrack: "practice" })) {
+      $("qp-pdf-file").value = "";
+      return;
     }
     $("qp-error").textContent = "";
     $("qp-build-status").textContent = "Reading PDF...";
@@ -398,6 +410,10 @@
       WobbleJourneys.setLoadedPdf(doc);
       $("qp-build-status").textContent = `Loaded ${doc.filename}`;
     } catch (err) {
+      if (err?.authRequired) {
+        $("qp-build-status").textContent = "";
+        return;
+      }
       $("qp-error").textContent = err.message;
       $("qp-build-status").textContent = "";
     }
@@ -410,16 +426,12 @@
     const custom = $("qp-custom").value.trim();
     const docId = $("qp-pdf-select").value;
 
-    if (WobbleDemo.isActive() && (custom || docId)) {
-      return WobbleApp.openUnlockModal("Custom role/PDF Quick Prep uses Sarvam 105B. Pick a curated AWS topic for the free demo, or enter an access code.");
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => $("qp-build").click(), { demoTrack: "practice" })) {
+      return;
     }
     if (!topicId && !custom && !docId) {
-      if (WobbleDemo.isActive()) {
-        $("qp-topic").value = "sg-vs-nacl";
-      } else {
-        $("qp-error").textContent = "Pick a topic, type a role/topic, or select an uploaded PDF first.";
-        return;
-      }
+      $("qp-error").textContent = "Pick a topic, type a role/topic, or select an uploaded PDF first.";
+      return;
     }
 
     $("qp-build").disabled = true;
@@ -448,6 +460,10 @@
       $("qp-plan-card").scrollIntoView({ block: "nearest" });
       $("qp-build-status").textContent = "";
     } catch (err) {
+      if (err?.authRequired) {
+        $("qp-build-status").textContent = "";
+        return;
+      }
       $("qp-error").textContent = err.message;
       $("qp-build-status").textContent = "";
     } finally {
@@ -472,9 +488,9 @@
   function renderTimer() {
     $("qp-timer").textContent = clock(qpSecondsLeft);
     $("qp-timer-note").textContent = qpSecondsLeft === 0
-      ? "Time's up — no penalty, take your time finishing"
+      ? "Time's up: no penalty, take your time finishing"
       : qpPaused
-        ? "Timer paused — breathe and think"
+        ? "Timer paused. Breathe and think"
         : "Calm pace · no time penalty";
   }
 
@@ -553,6 +569,9 @@
   async function submitQpAnswer() {
     const words = $("qp-words").value.trim();
     if (!words || !qpPlan) return;
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => submitQpAnswer(), { demoTrack: "practice" })) {
+      return;
+    }
     const item = qpPlan.items[qpIndex];
     WobbleJourneys.stopJourneyAudio();
     qpInput.setBusy(true, "Checking your answer");
@@ -572,7 +591,7 @@
       item.key_fact = res.key_fact;
       qpVoiceId = res.line?.voice || null;
 
-      $("qp-fb-verdict").textContent = res.verdict === "steady" ? "Steady!" : res.verdict === "shaky" ? "Shaky — watch this one" : "Getting there";
+      $("qp-fb-verdict").textContent = res.verdict === "steady" ? "Steady!" : res.verdict === "shaky" ? "Shaky: watch this one" : "Getting there";
       $("qp-fb-badge").textContent = item.concept;
       $("qp-fb-text").textContent = res.feedback;
       $("qp-fb-quote").hidden = !res.evidence;
@@ -586,6 +605,7 @@
       playQpVoice();
       $("qp-status").textContent = "Move on, or try phrasing it one more time.";
     } catch (err) {
+      if (err?.authRequired) return;
       $("qp-status").textContent = err.message;
       pose($("qp-wobble"), "confused");
     } finally {
@@ -644,7 +664,7 @@
 
     const steady = qpPlan.items.filter((x) => x.status === "steady");
     const weak = qpPlan.items.filter((x) => x.status !== "steady");
-    if (!steady.length) add(steadyList, "li", "small", "Nothing marked steady yet—check the notebook items next.");
+    if (!steady.length) add(steadyList, "li", "small", "Nothing marked steady yet. Check the notebook items next.");
     for (const s of steady) add(steadyList, "li", "", `${s.concept}`);
 
     if (!weak.length) add(weakList, "li", "small", "Every step held up cleanly!");

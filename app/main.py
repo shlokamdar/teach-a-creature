@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import access, behavioral, creatures, embeddings, engine, language, learn, lessons, limits, live, pdf_prep, quickprep, rehearsal, rounds, sarvam
+from app import access, behavioral, creatures, embeddings, engine, jd_prep, language, learn, lessons, limits, live, pdf_prep, quickprep, rehearsal, rounds, sarvam
 from app.sarvam import SarvamError
 
 # Some Windows PCs serve .js files as plain text without this.
@@ -198,6 +198,25 @@ class RehearsalFinishRequest(BaseModel):
     session_id: str = Field(max_length=40)
 
 
+class JdPrepGenerateRequest(BaseModel):
+    jd_text: str = Field("", max_length=20000)
+    jd_doc_id: str = Field("", max_length=40)
+    experience_level: str = Field("", max_length=60)
+    prep_time: str = Field("", max_length=60)
+    language: str = Field("", pattern=LANGUAGE)
+
+
+class JdPrepStartRequest(BaseModel):
+    guide_id: str = Field("", max_length=40)
+    item_id: str = Field("", max_length=20)
+    item_kind: str = Field("technical", pattern="^(technical|behavioural|scenario)$")
+    custom_title: str = Field("", max_length=100)
+    custom_prompt: str = Field("", max_length=380)
+    custom_context: str = Field("", max_length=300)
+    language: str = Field("", pattern=LANGUAGE)
+
+
+
 def _is_private_proxy(host: str) -> bool:
     try:
         addr = ipaddress.ip_address(host)
@@ -301,7 +320,7 @@ async def slow_down(request: Request, call_next):
                 content_len = int(raw_len)
             except ValueError:
                 return _with_security_headers(JSONResponse(status_code=400, content={"error": "Invalid Content-Length."}), path)
-            cap = MAX_UPLOAD_BYTES if path in ("/api/pdf/extract", "/api/transcribe", "/api/transcribe/compare") else MAX_JSON_BYTES
+            cap = MAX_UPLOAD_BYTES if path in ("/api/pdf/extract", "/api/jd-prep/parse-pdf", "/api/transcribe", "/api/transcribe/compare") else MAX_JSON_BYTES
             if content_len > cap:
                 return _with_security_headers(JSONResponse(status_code=413, content={"error": "Request payload is too large."}), path)
         if request.method in ("POST", "PUT", "PATCH", "DELETE") and not _same_origin(request):
@@ -310,7 +329,7 @@ async def slow_down(request: Request, call_next):
                 path,
             )
         is_public = path in PUBLIC_API_PATHS or path.startswith("/api/demo/")
-        is_poll = path.startswith("/api/pdf/progress/")
+        is_poll = path.startswith("/api/pdf/progress/") or path.startswith("/api/jd-prep/progress/")
         if not is_public and not is_poll and not limits.visitor_allowed(_client_ip(request)):
             return _with_security_headers(
                 JSONResponse(status_code=429, content={"error": "That was a lot of practice. Take a short break and try again."}),
@@ -426,6 +445,7 @@ def _purge_server_session(sid: str) -> int:
             quickprep.purge_session,
             rehearsal.purge_session,
             pdf_prep.purge_session,
+            jd_prep.purge_session,
         )
     )
 
@@ -1102,6 +1122,123 @@ def rehearsal_finish(body: RehearsalFinishRequest, request: Request = None):
     if res is None:
         raise HTTPException(404, "That rehearsal session expired. Start a fresh 5-minute rehearsal.")
     return res
+
+
+# ---- Build my interview prep (JD -> Editable Study Guide) ----
+
+@app.post("/api/jd-prep/parse-pdf")
+async def jd_prep_parse_pdf(request: Request):
+    mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if mime != "application/pdf":
+        raise HTTPException(415, "Please upload a PDF file (.pdf).")
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > pdf_prep.MAX_PDF_BYTES:
+            raise HTTPException(413, "That JD PDF is too large. Keep it under 5 MB.")
+    raw_bytes = bytes(raw)
+    filename = request.headers.get("x-filename", "job-description.pdf")
+    try:
+        return await run_in_threadpool(jd_prep.parse_jd_pdf, raw_bytes, filename)
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from None
+
+
+@app.post("/api/jd-prep/generate")
+async def jd_prep_generate(body: JdPrepGenerateRequest, request: Request):
+    if body.jd_doc_id:
+        doc = jd_prep.find_jd_doc(body.jd_doc_id)
+        if doc is None:
+            raise HTTPException(404, "That uploaded JD PDF expired. Please upload it again.")
+        _check_owner(request, doc.get("sid"))
+    elif len((body.jd_text or "").strip().split()) < 10:
+        raise HTTPException(400, "Paste at least a short job description (or upload a JD PDF) first.")
+
+    if request.query_params.get("async") in ("1", "true"):
+        sid = _session_sid(request)
+        task_id = jd_prep.create_task(sid)
+
+        def worker():
+            with sarvam.for_session(sid):
+                try:
+                    res = jd_prep.generate_guide(
+                        jd_text=body.jd_text,
+                        jd_doc_id=body.jd_doc_id,
+                        experience_level=body.experience_level,
+                        prep_time=body.prep_time,
+                        code=body.language,
+                        on_progress=lambda stage, msg: jd_prep.update_task(task_id, stage=stage, message=msg),
+                        task_id=task_id,
+                    )
+                    if jd_prep.is_cancelled(task_id):
+                        jd_prep._GUIDES.pop(res["guide_id"], None)
+                    else:
+                        jd_prep.update_task(task_id, status="done", stage="done", message="Study guide ready!", result=res)
+                except (SarvamError, ValueError, KeyError) as err:
+                    if not jd_prep.is_cancelled(task_id):
+                        jd_prep.update_task(task_id, status="error", stage="error", message=str(err), error=str(err))
+                except Exception:
+                    if not jd_prep.is_cancelled(task_id):
+                        jd_prep.update_task(
+                            task_id,
+                            status="error",
+                            stage="error",
+                            message="Could not finish building that study guide.",
+                            error="Could not finish building that study guide.",
+                        )
+
+        threading.Thread(target=worker, daemon=True).start()
+        return {"task_id": task_id, "status": "running", "stage": "validating", "message": "Validating job description..."}
+
+    try:
+        return await run_in_threadpool(
+            jd_prep.generate_guide,
+            body.jd_text,
+            body.jd_doc_id,
+            body.experience_level,
+            body.prep_time,
+            body.language,
+        )
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from None
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from None
+
+
+@app.get("/api/jd-prep/progress/{task_id}")
+def jd_prep_progress(task_id: str, request: Request):
+    task = jd_prep.get_task(task_id, _session_sid(request))
+    if not task:
+        raise HTTPException(404, "That study guide task expired. Please try building it again.")
+    return task
+
+
+@app.post("/api/jd-prep/cancel/{task_id}")
+def jd_prep_cancel(task_id: str, request: Request):
+    ok = jd_prep.cancel_task(task_id, _session_sid(request))
+    if not ok:
+        raise HTTPException(404, "That study guide task is no longer running.")
+    return {"ok": True, "task_id": task_id, "status": "cancelled"}
+
+
+@app.post("/api/jd-prep/start")
+def jd_prep_start(body: JdPrepStartRequest, request: Request = None):
+    if body.guide_id:
+        guide = jd_prep.find_guide(body.guide_id)
+        if guide is not None:
+            _check_owner(request, guide.get("sid"))
+    try:
+        return jd_prep.start_item(
+            guide_id=body.guide_id,
+            item_id=body.item_id,
+            item_kind=body.item_kind,
+            custom_title=body.custom_title,
+            custom_prompt=body.custom_prompt,
+            custom_context=body.custom_context,
+            language=body.language,
+        )
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from None
 
 
 # Keep this last, so it does not swallow the /api routes.

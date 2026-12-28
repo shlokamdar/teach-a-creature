@@ -80,7 +80,14 @@
       activeRecorder.cancel();
       activeRecorder = null;
     }
+    if ($("pdf-loading")) $("pdf-loading").hidden = true;
+    if ($("pdf-starting")) $("pdf-starting").hidden = true;
+    if ($("learn-loader")) $("learn-loader").hidden = true;
+    for (const id of ["learn-begin", "learn-shuffle", "learn-next-concept", "learn-listen-next"]) {
+      if ($(id)) $(id).disabled = false;
+    }
     for (const hook of stopAllHooks) hook();
+    window.WobbleJdPrep?.stopActive?.();
   };
 
   window.onScreenChange = (screen) => {
@@ -164,6 +171,10 @@
         return;
       }
       if (working) return;
+      const track = demoKind === "learn" ? "learn" : "practice";
+      if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => micBtn.click(), { demoTrack: track })) {
+        return;
+      }
       onInterrupt?.();
       stopJourneyAudio();
       WobbleApp.stopVoice();
@@ -318,6 +329,9 @@
   }
 
   async function startBehavioralQuestion(q) {
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => startBehavioralQuestion(q), { demoTrack: "practice" })) {
+      return;
+    }
     try {
       const data = await send("/api/behavioral/start", {
         question_id: q.id,
@@ -325,6 +339,7 @@
       });
       openStarSession(data);
     } catch (error) {
+      if (error?.authRequired) return;
       WobbleApp.toast(error.message);
     }
   }
@@ -399,6 +414,9 @@
   async function submitStarAnswer() {
     const words = $("star-words").value.trim();
     if (!words || !starSession) return;
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => submitStarAnswer(), { demoTrack: "practice" })) {
+      return;
+    }
     stopJourneyAudio();
     starInput.setBusy(true, "Wobble is listening closely");
     $("star-status").textContent = "Checking STAR structure and real quotes...";
@@ -424,6 +442,7 @@
       window.WobbleNotebook?.collectFromStar(res, words);
       playStarVoice(starVoiceId);
     } catch (error) {
+      if (error?.authRequired) return;
       $("star-status").textContent = error.message;
       pose($("star-wobble"), "confused");
     } finally {
@@ -458,15 +477,17 @@
   // ---- Path C: Prepare for a job role (PDF) ----
   let currentPdfDoc = null;
 
-  $("copy-jd-prompt").onclick = async () => {
-    const prompt = $("jd-prompt-text").textContent.trim();
-    try {
-      await navigator.clipboard.writeText(prompt);
-      WobbleApp.toast("Study-guide prompt copied");
-    } catch {
-      WobbleApp.toast("Select and copy the prompt text manually.");
-    }
-  };
+  if ($("copy-jd-prompt")) {
+    $("copy-jd-prompt").onclick = async () => {
+      const prompt = $("jd-prompt-text")?.textContent.trim() || "";
+      try {
+        await navigator.clipboard.writeText(prompt);
+        WobbleApp.toast("Study-guide prompt copied");
+      } catch {
+        WobbleApp.toast("Select and copy the prompt text manually.");
+      }
+    };
+  }
 
   async function extractPdfWithProgress(file, onStatus) {
     onStatus?.("Validating PDF and uploading in memory...");
@@ -491,9 +512,12 @@
 
   async function handlePdfUpload(file) {
     if (!file) return;
-    if (window.WobbleDemo?.isActive()) {
+    if (window.WobbleDemo?.isActive() || window.WobbleApp?.isAccessLocked?.()) {
       $("pdf-file").value = "";
-      return WobbleApp.openUnlockModal("Custom PDF study-guide extraction uses Sarvam Document AI & 105B. Enter an access code to unlock, or try the sample Backend guide in the free demo.");
+      return WobbleApp.requireUnlocked?.(null, { demoTrack: "practice" });
+    }
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => handlePdfUpload(file), { demoTrack: "practice" })) {
+      return;
     }
     $("pdf-error").textContent = "";
     if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
@@ -514,6 +538,7 @@
       renderPdfTopics(data);
       window.onPdfLoaded?.(data);
     } catch (error) {
+      if (error?.authRequired) return;
       $("pdf-error").textContent = error.message;
     } finally {
       $("pdf-loading").hidden = true;
@@ -579,6 +604,9 @@
 
   async function startPdfTopic(topicId, questionId = "") {
     if (!currentPdfDoc) return;
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => startPdfTopic(topicId, questionId), { demoTrack: "practice" })) {
+      return;
+    }
     $("pdf-error").textContent = "";
     $("pdf-starting").hidden = false;
     try {
@@ -594,6 +622,7 @@
         WobbleApp.startTechnicalTopic(res.topic, "warmup");
       }
     } catch (error) {
+      if (error?.authRequired) return;
       $("pdf-error").textContent = error.message;
     } finally {
       $("pdf-starting").hidden = true;
@@ -820,7 +849,7 @@
     $("learn-progress-text").textContent = `${who}${seen.length} explored · ${saved.length} saved · ${learnProfile.duration} min`;
     $("learn-title").textContent = learnProfile.name
       ? `What should we explore next, ${learnProfile.name}?`
-      : "No syllabus—just one good idea at a time.";
+      : "No syllabus, just one good idea at a time.";
     const isSaved = learnSession && saved.some((s) => s.title.toLowerCase() === learnSession.title.toLowerCase());
     $("learn-save").setAttribute("aria-pressed", String(Boolean(isSaved)));
     $("learn-save").lastElementChild.textContent = isSaved ? "Saved" : "Save";
@@ -897,15 +926,17 @@
     if (learnListenMode) {
       stopHandsFree?.();
       if (activeRecorder) activeRecorder.cancel();
-    } else {
-      learnListenStopped = true;
-      learnListenRunId += 1;
     }
   }
 
   for (const btn of document.querySelectorAll(".seg-btn[data-learn-mode]")) {
     btn.onclick = () => {
-      learnListenMode = btn.dataset.learnMode === "listen";
+      const nextListen = btn.dataset.learnMode === "listen";
+      if (learnListenMode && !nextListen) {
+        learnListenStopped = true;
+        learnListenRunId += 1;
+      }
+      learnListenMode = nextListen;
       syncLearnListenUi();
       WobbleApp.toast(learnListenMode ? "Just listen mode: calm audio with no speaking prompts." : "Conversation mode active.");
     };
@@ -1060,7 +1091,7 @@
     clearTimeout(learnLoadTimer);
     learnLoadTimer = setTimeout(() => {
       if (!el.hidden) {
-        $("learn-loader-text").textContent = "Still working—this is taking a little longer than usual.";
+        $("learn-loader-text").textContent = "Still working; this is taking a little longer than usual.";
         $("learn-loader-retry").hidden = !retryFn;
         $("learn-loader-cancel").hidden = false;
       }
@@ -1186,6 +1217,12 @@
   async function playSegmentAt(idx, extend = false, opts = {}) {
     if (!learnSession || learnLoading) return;
     if (opts.auto && (learnListenStopped || !learnListenMode || document.body.dataset.screen !== "learn")) return;
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => playSegmentAt(idx, extend, { auto: false }), { demoTrack: "learn" })) {
+      learnListenStopped = true;
+      learnTimerPaused = true;
+      renderJourneyProgress();
+      return;
+    }
     const reqId = ++learnLoadReqId;
     const runToken = opts.auto ? learnListenRunId : ++learnListenRunId;
     if (!opts.auto) learnListenStopped = false;
@@ -1232,6 +1269,7 @@
       learnTimerPaused = true;
       if (err?.status === 429 || err?.status === 401 || err?.status === 403) learnPrefetchStopped = true;
       renderJourneyProgress();
+      if (err?.authRequired) return;
       const msg = err.message || "Could not load the next part right now.";
       setListenStatus(msg);
       pose($("learn-wobble"), "confused");
@@ -1254,6 +1292,8 @@
   });
 
   stopAllHooks.push(() => {
+    learnLoading = false;
+    learnLoadReqId += 1;
     learnListenStopped = true;
     learnListenRunId += 1;
     learnTimerPaused = true;
@@ -1419,7 +1459,7 @@
       if (hfSilenceStreak >= 2) {
         pauseHandsFree("Paused after quiet air so we do not burn credits. Tap Resume when ready.");
       } else {
-        updateHandsFreeUi("Listening", "Did not catch speech — listening once more, or say 'pause'.");
+        updateHandsFreeUi("Listening", "Did not catch speech. Listening once more, or say 'pause'.");
         scheduleHandsFreeListen(500);
       }
       return;
@@ -1500,7 +1540,7 @@
           renderJourneyProgress();
           if (learnListenMode && !result.stopped && result.errored) {
             learnListenStopped = true;
-            setListenStatus("Audio paused—tap Play to continue listening.");
+            setListenStatus("Audio paused. Tap Play to continue listening.");
           }
           return;
         }
@@ -1558,12 +1598,14 @@
   }
 
   $("learn-converse-btn").onclick = async () => {
-    if (window.WobbleDemo?.isActive()) {
-      WobbleApp.toast("Hands-free conversation uses your live mic and unlocks with an access code.");
-      return;
+    if (window.WobbleDemo?.isActive() || window.WobbleApp?.isAccessLocked?.()) {
+      return WobbleApp.requireUnlocked?.(() => $("learn-converse-btn").click(), { demoTrack: "learn" });
     }
     if (hfActive) {
       stopHandsFree("Hands-free conversation stopped.");
+      return;
+    }
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => $("learn-converse-btn").click(), { demoTrack: "learn" })) {
       return;
     }
     if (!CAN_LISTEN) {
@@ -1644,8 +1686,10 @@
   }
 
   $("learn-preload-btn").onclick = async () => {
-    if (window.WobbleDemo?.isActive()) {
-      WobbleApp.toast("Unlock full access to pre-load live Sarvam audio lessons.");
+    if (window.WobbleDemo?.isActive() || window.WobbleApp?.isAccessLocked?.()) {
+      return WobbleApp.requireUnlocked?.(() => $("learn-preload-btn").click(), { demoTrack: "learn" });
+    }
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => $("learn-preload-btn").click(), { demoTrack: "learn" })) {
       return;
     }
     const btn = $("learn-preload-btn");
@@ -1852,6 +1896,9 @@
 
   async function shuffleConcept(opts = {}) {
     if (learnLoading) return;
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => shuffleConcept(opts), { demoTrack: "learn" })) {
+      return;
+    }
     const isSurprise = Boolean(opts?.surprise);
     learnLoading = true;
     learnClickAt = performance.now();
@@ -1944,6 +1991,13 @@
       playLearnVoice(learnVoiceId);
       prefetchNextSegment();
     } catch (error) {
+      if (error?.authRequired) {
+        hideLearnLoader();
+        $("learn-stage").hidden = true;
+        $("learn-empty").hidden = false;
+        setLearnView("setup");
+        return;
+      }
       if (reqId !== learnLoadReqId) return;
       hideLearnLoader();
       $("learn-wobble-line").textContent = error.message;
@@ -1962,6 +2016,9 @@
 
   async function sendLearnTurn(wordsOverride, action = "") {
     if (!learnSession) return;
+    if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(() => sendLearnTurn(wordsOverride, action), { demoTrack: "learn" })) {
+      return;
+    }
     const words = (wordsOverride ?? $("learn-words").value).trim();
     if (!action && !words) return;
     stopJourneyAudio();
@@ -2015,11 +2072,12 @@
       $("learn-status").textContent = res.stage === "completed"
         ? "Saved in Your discoveries. Ready for the next topic anytime."
         : res.stage === "question"
-          ? "Talk through an idea, or tap Wrap up takeaway—no pressure."
+          ? "Talk through an idea, or tap Wrap up takeaway. No pressure."
           : "Ask a follow-up, 'Explain differently', or 'Got it'.";
       pose($("learn-wobble"), res.mood || "listening");
       playLearnVoice(learnVoiceId);
     } catch (error) {
+      if (error?.authRequired) return;
       $("learn-status").textContent = error.message;
       pose($("learn-wobble"), "confused");
     } finally {
@@ -2092,16 +2150,23 @@
 
   function selectWobblesTab(tab) {
     const isDisc = tab === "discoveries";
-    $("wobbles-tab-practice")?.setAttribute("aria-selected", String(!isDisc));
-    $("wobbles-tab-practice")?.setAttribute("aria-pressed", String(!isDisc));
+    const isGuides = tab === "guides";
+    const isPractice = !isDisc && !isGuides;
+    $("wobbles-tab-practice")?.setAttribute("aria-selected", String(isPractice));
+    $("wobbles-tab-practice")?.setAttribute("aria-pressed", String(isPractice));
     $("wobbles-tab-discoveries")?.setAttribute("aria-selected", String(isDisc));
     $("wobbles-tab-discoveries")?.setAttribute("aria-pressed", String(isDisc));
-    if ($("wobbles-practice-pane")) $("wobbles-practice-pane").hidden = isDisc;
+    $("wobbles-tab-guides")?.setAttribute("aria-selected", String(isGuides));
+    $("wobbles-tab-guides")?.setAttribute("aria-pressed", String(isGuides));
+    if ($("wobbles-practice-pane")) $("wobbles-practice-pane").hidden = !isPractice;
     if ($("wobbles-discoveries-pane")) $("wobbles-discoveries-pane").hidden = !isDisc;
+    if ($("wobbles-guides-pane")) $("wobbles-guides-pane").hidden = !isGuides;
     if (isDisc) renderWobblesDiscoveries();
+    if (isGuides) window.WobbleJdPrep?.renderSavedGuides?.();
   }
   $("wobbles-tab-practice")?.addEventListener("click", () => selectWobblesTab("practice"));
   $("wobbles-tab-discoveries")?.addEventListener("click", () => selectWobblesTab("discoveries"));
+  $("wobbles-tab-guides")?.addEventListener("click", () => selectWobblesTab("guides"));
 
   // ---- Token Factory: Explore something related (EmbeddingGemma 2 + fallback) ----
   async function loadRelatedSuggestions(query, targetChipsEl, metaEl, btnEl) {
@@ -2113,7 +2178,7 @@
     try {
       let items = [];
       let provider = "demo_local";
-      if (window.WobbleDemo?.isActive()) {
+      if (window.WobbleDemo?.isActive() || window.WobbleApp?.isAccessLocked?.()) {
         items = learnCatalogSuggestions
           .filter((s) => s.title.toLowerCase() !== String(query || "").toLowerCase())
           .slice(0, 3);
@@ -2132,9 +2197,14 @@
         const btn = add(targetChipsEl, "button", "suggestion-pill", sug.title);
         btn.type = "button";
         btn.onclick = () => {
-          WobbleApp.show("learn");
-          $("learn-custom").value = sug.title;
-          shuffleConcept({ surprise: false });
+          const go = () => {
+            if (WobbleApp.showRaw) WobbleApp.showRaw("learn");
+            else WobbleApp.show("learn");
+            $("learn-custom").value = sug.title;
+            shuffleConcept({ surprise: false });
+          };
+          if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(go, { demoTrack: "learn" })) return;
+          go();
         };
       }
       if (metaEl) {
@@ -2145,6 +2215,7 @@
             : "Matched locally by topic overlap.";
       }
     } catch (err) {
+      if (err?.authRequired) return;
       if (metaEl) metaEl.textContent = err.message || "Could not load related ideas right now.";
     } finally {
       if (btnEl) btnEl.disabled = false;
@@ -2190,14 +2261,14 @@
     if (chosen.src) {
       vid.src = chosen.src;
       vid.hidden = false;
-      if (note) note.textContent = `Pre-generated with Sarvam Content Studio (${chosen.label}) — zero API calls during playback.`;
+      if (note) note.textContent = `Pre-generated with Sarvam Content Studio (${chosen.label}): zero API calls during playback.`;
     } else {
       vid.hidden = true;
       vid.removeAttribute("src");
       if (note) {
         note.textContent = langCode === "en"
           ? "Preview caption ready. Run scripts/dub_onboarding.py after credit approval to attach dubbed clips."
-          : `${chosen.label} dub clip is pending generation—showing localized caption with English fallback.`;
+          : `${chosen.label} dub clip is pending generation, showing localized caption with English fallback.`;
       }
     }
   }
@@ -2249,9 +2320,23 @@
 
   window.WobbleJourneys = {
     selectPracticeTab,
+    selectWobblesTab,
     bindVoiceInput,
     playJourneyVoice,
     stopJourneyAudio,
+    openStarSession,
+    openLearnForConcept: (conceptTitle) => {
+      const target = String(conceptTitle || "").trim();
+      if (!target) return;
+      const go = () => {
+        if (WobbleApp.showRaw) WobbleApp.showRaw("learn");
+        else WobbleApp.show("learn");
+        if ($("learn-custom")) $("learn-custom").value = target.slice(0, 80);
+        shuffleConcept({ surprise: false });
+      };
+      if (window.WobbleApp?.requireUnlocked && !WobbleApp.requireUnlocked(go, { demoTrack: "learn" })) return;
+      go();
+    },
     getLoadedPdf: () => currentPdfDoc,
     setLoadedPdf: (doc) => {
       currentPdfDoc = doc;

@@ -81,15 +81,40 @@ class Day4BackendAndStaticTests(unittest.TestCase):
         self.assertIn('#scenery :is(.window, .glow)', style_css)
 
         index_html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("style.css?v=20261228r1", index_html)
-        self.assertIn("app.js?v=20261228r1", index_html)
-        self.assertIn("journeys.js?v=20261228r1", index_html)
+        self.assertIn("style.css?v=20261228r5", index_html)
+        self.assertIn("i18n.js?v=20261228r4", index_html)
+        self.assertIn("demo-mode.js?v=20261228r4", index_html)
+        self.assertIn("app.js?v=20261228r4", index_html)
+        self.assertIn("journeys.js?v=20261228r5", index_html)
+        self.assertIn("quickprep.js?v=20261228r4", index_html)
+        self.assertIn("rehearsal.js?v=20261228r4", index_html)
+        self.assertIn("jd-prep.js?v=20261228r5", index_html)
+        self.assertIn("🔒 Wobble needs a key!", index_html)
+        self.assertIn("Enter access code", index_html)
+        self.assertIn("Continue guided demo", index_html)
 
     def test_no_secrets_or_paid_endpoints_in_demo_mode_js(self):
         demo_js = (ROOT / "static" / "demo-mode.js").read_text(encoding="utf-8")
         self.assertNotRegex(demo_js, r"https?://.*sarvam\.ai")
         self.assertNotRegex(demo_js, r"sk_[A-Za-z0-9]{10,}")
         self.assertNotIn("fetch(", demo_js)
+
+    def test_no_em_dashes_in_website_files(self):
+        hits = []
+        for base in (ROOT / "static", ROOT / "content", ROOT / "app"):
+            if not base.exists():
+                continue
+            for path in base.rglob("*"):
+                if not path.is_file():
+                    continue
+                if any(part in ("vendor", "fonts", "__pycache__") for part in path.parts):
+                    continue
+                if path.suffix.lower() not in (".html", ".js", ".css", ".json", ".py", ".md", ".txt"):
+                    continue
+                text = path.read_text(encoding="utf-8")
+                if "\u2014" in text or "&mdash;" in text or "&#8212;" in text or "&#x2014;" in text:
+                    hits.append(str(path.relative_to(ROOT)))
+        self.assertEqual(hits, [], f"Em dashes found in: {hits}")
 
 
 @unittest.skipUnless(shutil.which("node"), "node is required for JS progression tests")

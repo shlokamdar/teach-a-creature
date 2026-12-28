@@ -28,10 +28,10 @@ async function api(path, options) {
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && path !== "/api/access/unlock" && window.WobbleDemo) {
-      WobbleDemo.setAccessState({ access_required: true, unlocked: false }, true);
-      syncAccessUi({ access_required: true, unlocked: false });
-      openUnlockModal(data.error || "Your access session expired. Enter a code or continue in the free demo.");
+    const isAuthDenied = response.status === 401 || (response.status === 403 && /access code|access session/i.test(data.error || ""));
+    if (isAuthDenied && path !== "/api/access/unlock" && window.WobbleDemo) {
+      handleAuthExpired("You're exploring the free guided demo. Unlock the full experience to practise or learn with Wobble live.");
+      throw Object.assign(new Error(data.error || "Access code required."), { status: response.status, authRequired: true });
     }
     throw Object.assign(new Error(data.error || "Something went wrong. Please try again."), { status: response.status });
   }
@@ -152,9 +152,11 @@ const callWobble = wobbleWith($("call-wobble"), $("call-ideas"));
 
 // ---- Screens ----
 
+const LIVE_SCREENS = new Set(["setup", "learn", "room", "star-room", "quickprep-room", "rehearsal-room", "phone"]);
+const SAFE_SCREENS = new Set(["home", "hub", "walkthrough", "wobbles"]);
 const inSession = () => ["room", "phone", "star-room", "quickprep-room", "rehearsal-room"].includes(document.body.dataset.screen);
 
-function show(screen, focus = true) {
+function showRaw(screen, focus = true) {
   if (!["home", "setup", "learn", "wobbles", "walkthrough"].includes(screen)) $("toast").textContent = "";
   const prev = document.body.dataset.screen;
   document.body.dataset.screen = screen;
@@ -192,6 +194,16 @@ function show(screen, focus = true) {
   if (!focus) return;
   scrollTo(0, 0);
   $(screen).querySelector("h1")?.focus({ preventScroll: true });
+}
+
+function show(screen, focus = true) {
+  if (LIVE_SCREENS.has(screen)) {
+    const track = screen === "learn" ? "learn" : "practice";
+    if (!requireUnlocked(() => showRaw(screen, focus), { safeScreen: currentSafeScreen(), demoTrack: track })) {
+      return;
+    }
+  }
+  showRaw(screen, focus);
 }
 
 function sessionBar(label, about) {
@@ -357,6 +369,7 @@ function problem(error, words) {
   mood("tired");
   if (words) $("words").value = words;
   voiceState(words ? "edit" : "ready");
+  if (error?.authRequired) return;
   const again = ["Try again", () => submit(words)];
   if (error.status === 404 && stage !== "teach")
     return notice("I lost track of this session, probably because the server restarted. Your words are still here.",
@@ -740,6 +753,7 @@ async function busy(message, job, state = "thinking") {
 async function submit(words) {
   words = (words ?? $("words").value).trim();
   if (!words || working || talk) return;
+  if (!requireUnlocked(() => submit(words), { demoTrack: "practice" })) return;
   lastWords = words;
   $("words").value = words;
   try {
@@ -826,6 +840,7 @@ $("mic").onclick = async () => {
   }
   if (talk) return talk.finish();
   if (working) return;
+  if (!requireUnlocked(() => $("mic").click(), { demoTrack: "practice" })) return;
   clearNotice();
   player.pause();
   const before = $("words").value.trim();
@@ -1111,8 +1126,8 @@ function caption(id, text) {
 }
 
 function openPhone(incoming = false) {
-  if (window.WobbleDemo?.isActive()) {
-    return openUnlockModal("Live Voice Agent calls require full access. Enter an access code to unlock, or keep exploring the free demo.");
+  if (window.WobbleDemo?.isActive() || isAccessLocked()) {
+    return requireUnlocked(() => openPhone(incoming), { demoTrack: "practice" });
   }
   topic = topic || topics[0];
   if (!topic) return toast("The topics are still loading.");
@@ -1399,73 +1414,70 @@ $("own").oninput = () => {
 
 $("setup-form").onsubmit = async (event) => {
   event.preventDefault();
-  pickMode(event.submitter?.value || "warmup");
+  const chosenMode = event.submitter?.value || "warmup";
   const own = $("own").value.trim();
-  if (own) {
-    if (window.WobbleDemo?.isActive()) {
-      return openUnlockModal("Custom AI topics use Sarvam 105B. Enter an access code to unlock, or pick one of the 3 curated AWS topics for the free demo.");
+  const runSubmit = async () => {
+    pickMode(chosenMode);
+    if (own) {
+      $("setup-form").hidden = true;
+      $("building").hidden = false;
+      $("building-note").textContent = `Writing a lesson about ${own} and checking the facts. This takes a little while.`;
+      const slow = setTimeout(() => ($("building-note").textContent = "Still checking the facts. I would rather be slow than wrong."), 15000);
+      try {
+        const made = await send("/api/lesson", { topic: own });
+        topics = [...topics.filter((item) => item.id !== made.id), made];
+        topic = made;
+        $("own").value = "";
+        listTopics();
+      } catch (error) {
+        if (error?.authRequired) return;
+        $("own-error").textContent = error.message;
+        return;
+      } finally {
+        clearTimeout(slow);
+        $("setup-form").hidden = false;
+        $("building").hidden = true;
+        if ($("own-error").textContent) $("own").focus();
+      }
     }
-    $("setup-form").hidden = true;
-    $("building").hidden = false;
-    $("building-note").textContent = `Writing a lesson about ${own} and checking the facts. This takes a little while.`;
-    const slow = setTimeout(() => ($("building-note").textContent = "Still checking the facts. I would rather be slow than wrong."), 15000);
-    try {
-      const made = await send("/api/lesson", { topic: own });
-      topics = [...topics.filter((item) => item.id !== made.id), made];
-      topic = made;
-      $("own").value = "";
-      listTopics();
-    } catch (error) {
-      $("own-error").textContent = error.message;
-      return;
-    } finally {
-      clearTimeout(slow);
-      $("setup-form").hidden = false;
-      $("building").hidden = true;
-      if ($("own-error").textContent) $("own").focus();
-    }
+    begin();
+  };
+  if (own && (window.WobbleDemo?.isActive() || isAccessLocked())) {
+    return requireUnlocked(runSubmit, { demoTrack: "practice" });
   }
-  begin();
+  if (!requireUnlocked(runSubmit, { demoTrack: "practice" })) return;
+  await runSubmit();
 };
 
 // ---- Welcome and the rest ----
 
-$("start").onclick = $("nav-practice").onclick = () => {
-  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("practice");
-  show("setup");
+const openPractice = () => show("setup");
+const openLearn = () => show("learn");
+const openQuickPrep = () => {
+  if (!requireUnlocked(() => {
+    showRaw("setup");
+    window.WobbleJourneys?.selectPracticeTab("tab-quickprep");
+  }, { demoTrack: "practice" })) return;
+  showRaw("setup");
+  window.WobbleJourneys?.selectPracticeTab("tab-quickprep");
 };
-$("start-learn").onclick = $("nav-learn").onclick = () => {
-  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("learn");
-  show("learn");
-};
+
+$("start").onclick = $("nav-practice").onclick = openPractice;
+$("start-learn").onclick = $("nav-learn").onclick = openLearn;
 $("nav-wobbles").onclick = $("home-wobbles-btn").onclick = () => {
   window.WobbleNotebook?.render();
-  show("wobbles");
+  showRaw("wobbles");
 };
-$("home-quickprep-btn").onclick = () => {
-  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("practice");
-  show("setup");
-  window.WobbleJourneys?.selectPracticeTab("tab-quickprep");
-};
-$("enter-wobble-home").onclick = () => show("hub");
-$("nav-enter-wobble")?.addEventListener("click", () => show("hub"));
-$("hub-practice-btn")?.addEventListener("click", () => {
-  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("practice");
-  show("setup");
-});
-$("hub-learn-btn")?.addEventListener("click", () => {
-  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("learn");
-  show("learn");
-});
+$("home-quickprep-btn").onclick = openQuickPrep;
+$("enter-wobble-home").onclick = () => showRaw("hub");
+$("nav-enter-wobble")?.addEventListener("click", () => showRaw("hub"));
+$("hub-practice-btn")?.addEventListener("click", openPractice);
+$("hub-learn-btn")?.addEventListener("click", openLearn);
 $("hub-wobbles-btn")?.addEventListener("click", () => {
   window.WobbleNotebook?.render();
-  show("wobbles");
+  showRaw("wobbles");
 });
-$("hub-quickprep-btn")?.addEventListener("click", () => {
-  if (window.WobbleDemo?.isActive()) return window.WobbleWalkthrough?.start("practice");
-  show("setup");
-  window.WobbleJourneys?.selectPracticeTab("tab-quickprep");
-});
+$("hub-quickprep-btn")?.addEventListener("click", openQuickPrep);
 $("hub-lang-btn")?.addEventListener("click", () => {
   if ($("lang-drawer")) {
     $("lang-drawer").hidden = false;
@@ -1478,7 +1490,7 @@ $("hub-home-btn")?.addEventListener("click", () => show("home"));
 // Hero guided preview (zero paid API calls)
 (() => {
   const steps = [
-    { pose: "confused", badge: "Shaky", cls: "hp-state shaky", label: "Morning sunlight prompt", text: "“Wait—do I have to open the curtains after I wake up?”", note: "Zero paid API calls", btn: "See Wobble reply →" },
+    { pose: "confused", badge: "Shaky", cls: "hp-state shaky", label: "Morning sunlight prompt", text: "“Wait, do I have to open the curtains after I wake up?”", note: "Zero paid API calls", btn: "See Wobble reply →" },
     { pose: "thinking", badge: "Thinking", cls: "hp-state thinking", label: "You answered", text: "“I leave them open at night so morning light comes in automatically.”", note: "Checking meaning, not exact words", btn: "See it click →" },
     { pose: "happy", badge: "Steady", cls: "hp-state steady", label: "Wobble replies", text: "“That works brilliantly! Morning light still resets your body clock.”", note: "Concept clicked · zero paid calls", btn: "Replay preview ↺" },
   ];
@@ -1624,14 +1636,12 @@ if ($("stt-mode")) {
 if ($("stt-compare-btn")) {
   let compareRec = null;
   $("stt-compare-btn").onclick = async () => {
-    if (window.WobbleDemo?.isActive()) {
-      return openUnlockModal("STT comparison requires live Sarvam API access. Unlock Wobble to test Dictate vs Saaras v4.");
-    }
     if (compareRec) {
       compareRec.finish();
       return;
     }
     if (talk || working) return;
+    if (!requireUnlocked(() => $("stt-compare-btn").click(), { demoTrack: "practice" })) return;
     const status = $("stt-compare-status");
     const box = $("stt-compare-results");
     box.hidden = true;
@@ -1701,6 +1711,145 @@ if ($("stt-compare-btn")) {
 }
 
 let lastAccessInfo = { access_required: false, unlocked: true, session: null };
+let accessChecked = false;
+let accessVerifiedAt = 0;
+let pendingAccessAction = null;
+let unlockSafeScreen = "home";
+let unlockDemoTrack = "practice";
+const ACCESS_VERIFY_TTL_MS = 4000;
+
+const isAccessLocked = () => Boolean(window.WobbleDemo?.isAccessRequired() && !window.WobbleDemo?.isUnlocked());
+const currentSafeScreen = () => {
+  const s = document.body.dataset.screen;
+  if (SAFE_SCREENS.has(s)) return s;
+  return unlockSafeScreen || "home";
+};
+const inferDemoTrack = (hint = "") => {
+  if (hint === "learn" || hint === "practice") return hint;
+  return document.body.dataset.screen === "learn" ? "learn" : "practice";
+};
+
+function stopAllActiveUi() {
+  stopEverything();
+  working = false;
+  if ($("building")) $("building").hidden = true;
+  if ($("setup-form")) $("setup-form").hidden = false;
+  if ($("reload")) $("reload").hidden = true;
+  if ($("unlock-submit")) $("unlock-submit").disabled = false;
+}
+
+async function verifyAccessSession(force = false) {
+  if (!force && accessChecked && Date.now() - accessVerifiedAt < ACCESS_VERIFY_TTL_MS) {
+    return !isAccessLocked();
+  }
+  try {
+    const resp = await fetch("/api/access/status", { cache: "no-store", credentials: "same-origin" });
+    if (!resp.ok) return !isAccessLocked();
+    const info = await resp.json();
+    accessChecked = true;
+    accessVerifiedAt = Date.now();
+    if (window.WobbleDemo) {
+      const lockedNow = Boolean(info.access_required && !info.unlocked);
+      const keepDemo = WobbleDemo.isActive() && !info.access_required;
+      WobbleDemo.setAccessState(info, lockedNow ? true : (keepDemo ? true : undefined));
+      syncAccessUi(info);
+    }
+    return !(info.access_required && !info.unlocked);
+  } catch {
+    return !isAccessLocked();
+  }
+}
+
+function showUnlockStep(showInput) {
+  if ($("unlock-code-wrap")) $("unlock-code-wrap").hidden = !showInput;
+  if ($("unlock-gate-actions")) $("unlock-gate-actions").hidden = showInput;
+  if ($("unlock-form-actions")) $("unlock-form-actions").hidden = !showInput;
+  if (showInput) {
+    $("unlock-code").value = "";
+    $("unlock-error").textContent = "";
+    $("unlock-code").focus();
+  } else {
+    $("unlock-enter-btn")?.focus();
+  }
+}
+
+function openUnlockModal(message = "", opts = {}) {
+  const { showInput = false, safeScreen = currentSafeScreen(), demoTrack = inferDemoTrack(), keepPending = false } = opts;
+  unlockSafeScreen = SAFE_SCREENS.has(safeScreen) ? safeScreen : "home";
+  unlockDemoTrack = inferDemoTrack(demoTrack);
+  if (!keepPending) {
+    pendingAccessAction = opts.onUnlock
+      ? { fn: opts.onUnlock, safeScreen: unlockSafeScreen, demoTrack: unlockDemoTrack }
+      : null;
+  }
+  $("unlock-error").textContent = "";
+  $("unlock-title").textContent = "🔒 Wobble needs a key!";
+  $("unlock-note").textContent = message || "You're exploring the free guided demo. Unlock the full experience to practise or learn with Wobble live.";
+  $("unlock-code").value = "";
+  if (!$("unlock-dialog").open) $("unlock-dialog").showModal();
+  showUnlockStep(showInput);
+}
+
+function handleAuthExpired(message = "", opts = {}) {
+  const prevScreen = document.body.dataset.screen;
+  const safe = opts.safeScreen || (SAFE_SCREENS.has(prevScreen) ? prevScreen : "hub");
+  const track = inferDemoTrack(opts.demoTrack || (prevScreen === "learn" ? "learn" : "practice"));
+  accessChecked = true;
+  accessVerifiedAt = 0;
+  stopAllActiveUi();
+  if (window.WobbleDemo) {
+    WobbleDemo.setAccessState({ access_required: true, unlocked: false }, true);
+    syncAccessUi({ access_required: true, unlocked: false });
+  }
+  openUnlockModal(message || "You're exploring the free guided demo. Unlock the full experience to practise or learn with Wobble live.", {
+    showInput: false,
+    safeScreen: safe,
+    demoTrack: track,
+    keepPending: Boolean(pendingAccessAction),
+  });
+}
+
+function dismissUnlockModal({ toDemo = false } = {}) {
+  const safe = unlockSafeScreen || "home";
+  const track = unlockDemoTrack || "practice";
+  pendingAccessAction = null;
+  if ($("unlock-dialog").open) $("unlock-dialog").close();
+  stopAllActiveUi();
+  if (toDemo) {
+    window.WobbleDemo?.setDemo(true);
+    syncAccessUi();
+    if (document.body.dataset.screen !== "walkthrough") {
+      window.WobbleWalkthrough?.start(track);
+    }
+    return;
+  }
+  const cur = document.body.dataset.screen;
+  if (LIVE_SCREENS.has(cur) || (cur === "briefing" && !recapOf)) {
+    showRaw(safe);
+  }
+}
+
+function requireUnlocked(action, opts = {}) {
+  const safe = opts.safeScreen || currentSafeScreen();
+  const track = inferDemoTrack(opts.demoTrack);
+  if (isAccessLocked()) {
+    pendingAccessAction = action ? { fn: action, safeScreen: safe, demoTrack: track } : null;
+    openUnlockModal(opts.message || "", { showInput: false, safeScreen: safe, demoTrack: track, keepPending: true });
+    return false;
+  }
+  if (!accessChecked || (window.WobbleDemo?.isAccessRequired() && Date.now() - accessVerifiedAt >= ACCESS_VERIFY_TTL_MS)) {
+    verifyAccessSession(true).then((ok) => {
+      if (ok) {
+        action?.();
+      } else {
+        pendingAccessAction = action ? { fn: action, safeScreen: safe, demoTrack: track } : null;
+        openUnlockModal(opts.message || "", { showInput: false, safeScreen: safe, demoTrack: track, keepPending: true });
+      }
+    });
+    return false;
+  }
+  return true;
+}
 
 function syncAccessUi(info = lastAccessInfo) {
   lastAccessInfo = info;
@@ -1724,29 +1873,20 @@ function syncAccessUi(info = lastAccessInfo) {
   }
 }
 
-function openUnlockModal(message = "") {
-  $("unlock-error").textContent = "";
-  if (message) $("unlock-note").textContent = message;
-  else $("unlock-note").textContent = "Enter an access code to unlock live Sarvam 105B, Dictate speech, Bulbul voice, custom topics, PDF coaching, and live calls—no account needed.";
-  $("unlock-code").value = "";
-  $("unlock-dialog").showModal();
-  $("unlock-code").focus();
-}
-
-$("unlock-top").onclick = () => openUnlockModal();
-$("have-code-home").onclick = () => openUnlockModal();
-$("unlock-close").onclick = () => $("unlock-dialog").close();
+$("unlock-top").onclick = () => openUnlockModal("", { showInput: true });
+$("have-code-home").onclick = () => openUnlockModal("", { showInput: true });
+$("unlock-enter-btn")?.addEventListener("click", () => showUnlockStep(true));
+$("unlock-close").onclick = () => dismissUnlockModal({ toDemo: false });
+$("unlock-demo-instead").onclick = () => dismissUnlockModal({ toDemo: true });
+$("unlock-demo-from-form")?.addEventListener("click", () => dismissUnlockModal({ toDemo: true }));
+$("unlock-dialog").addEventListener("cancel", (event) => {
+  event.preventDefault();
+  dismissUnlockModal({ toDemo: false });
+});
 
 $("try-demo-home").onclick = () => {
   WobbleDemo.setDemo(true);
   syncAccessUi();
-  window.WobbleWalkthrough?.start("practice");
-};
-
-$("unlock-demo-instead").onclick = () => {
-  WobbleDemo.setDemo(true);
-  syncAccessUi();
-  $("unlock-dialog").close();
   window.WobbleWalkthrough?.start("practice");
 };
 
@@ -1756,20 +1896,27 @@ $("switch-demo-btn").onclick = () => {
 
 $("lock-session-btn").onclick = async () => {
   try {
-    player.pause();
-    window.WobbleJourneys?.stopJourneyAudio?.();
+    stopAllActiveUi();
+    pendingAccessAction = null;
     const info = await api("/api/access/lock", { method: "POST" });
+    accessChecked = true;
+    accessVerifiedAt = Date.now();
     WobbleDemo.setAccessState(info, true);
     syncAccessUi(info);
     load();
+    if (LIVE_SCREENS.has(document.body.dataset.screen)) showRaw("hub");
     toast("Session locked and temporary data cleared.");
   } catch (err) {
-    toast(err.message);
+    if (!err?.authRequired) toast(err.message);
   }
 };
 
 $("unlock-form").onsubmit = async (event) => {
   event.preventDefault();
+  if ($("unlock-code-wrap")?.hidden) {
+    showUnlockStep(true);
+    return;
+  }
   const code = $("unlock-code").value.trim();
   if (!code) {
     $("unlock-error").textContent = "Enter your access code first.";
@@ -1784,10 +1931,15 @@ $("unlock-form").onsubmit = async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code }),
     });
+    const resume = pendingAccessAction;
+    pendingAccessAction = null;
+    accessChecked = true;
+    accessVerifiedAt = Date.now();
     WobbleDemo.setAccessState(info, false);
     $("unlock-dialog").close();
     await load();
     toast("Full Wobble unlocked for this session!");
+    if (resume?.fn) resume.fn();
   } catch (err) {
     $("unlock-error").textContent = err.message;
     $("unlock-code").select();
@@ -1820,6 +1972,8 @@ function load() {
         renderLanguageSelectors();
       }
       if (data.access && window.WobbleDemo) {
+        accessChecked = true;
+        accessVerifiedAt = Date.now();
         const keepDemo = WobbleDemo.isActive() && !data.access.access_required;
         WobbleDemo.setAccessState(data.access, keepDemo ? true : undefined);
         syncAccessUi(data.access);
@@ -1829,6 +1983,7 @@ function load() {
       window.onContentLoaded?.(data);
     })
     .catch((error) => {
+      if (error?.authRequired) return;
       $("own-error").textContent = error.message;
       $("reload").hidden = false;
     });
@@ -1838,11 +1993,16 @@ load();
 
 window.WobbleApp = {
   show,
+  showRaw,
   sessionBar,
   toast,
   langOf,
   stopVoice: () => player.pause(),
   openUnlockModal,
+  requireUnlocked,
+  verifyAccessSession,
+  handleAuthExpired,
+  isAccessLocked,
   syncAccessUi,
   getTopics: () => topics,
   getLanguage: () => language,
@@ -1873,6 +2033,7 @@ window.WobbleApp = {
   getLanguages: () => LANGUAGES,
   getSttLabel: () => (sttProvider === "saaras" ? `Sarvam Saaras v4 (${sttMode})` : "Sarvam Dictate"),
   startTechnicalTopic(newTopic, chosenMode = "warmup") {
+    if (!requireUnlocked(() => window.WobbleApp.startTechnicalTopic(newTopic, chosenMode), { demoTrack: "practice" })) return;
     topics = [...topics.filter((item) => item.id !== newTopic.id), newTopic];
     topic = newTopic;
     listTopics();

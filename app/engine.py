@@ -315,7 +315,7 @@ def _reconcile_with_prism(points: list, base_results: list, words: str, context:
             if conf < PRISM_LOW_CONFIDENCE:
                 reason = f"Low Prism confidence ({int(round(conf * 100))}%)"
             elif vp == "incomplete":
-                reason = "Partially stated — needs one clearer detail"
+                reason = "Partially stated: needs one clearer detail"
             else:
                 reason = f"105B ({v105}) and Prism ({vp.replace('_', ' ')}) disagreed"
 
