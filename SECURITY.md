@@ -26,16 +26,20 @@ This document describes **only protections that are implemented and tested in th
 +-------------------------------------------------------------------------+
 | FastAPI Server (app/main.py)                                            |
 |  [Unauthenticated Public]  GET /healthz, /, /api/content,               |
-|                            /api/access/*, /api/demo/audio/*             |
-|  [Access-Code Gate]        HMAC-SHA256 signed token verified on all     |
-|                            non-public /api/* routes + sid ownership     |
+|                            /api/access/*, /auth/*, /api/demo/audio/*    |
+|  [Account Auth (default)]  AUTH_MODE=accounts: Supabase PKCE (S256) +   |
+|                            wobble_account HttpOnly cookie (SHA-256 hash |
+|                            stored in Postgres); fail-closed on outage   |
+|  [Rollback Gate]           AUTH_MODE=access_code: HMAC-SHA256 cookie    |
+|                            verified on non-public /api/* routes         |
 |  [AI Trust Boundary]       sarvam.wrap_untrusted() neutralizes < >      |
 |                            tag breakouts; strict JSON schemas;          |
 |                            find_evidence() quote checks; page-range +   |
 |                            excerpt grounding; Prism 2nd-pass check      |
-|  [Server RAM Only]         Sessions, MP3 buffers, PDF docs (bounded     |
-|                            LRU caches, purged on /lock or /clear)       |
-|  [Quotas (SQLite /tmp)]    Thread-safe global & per-session daily caps  |
+|  [Server RAM Only]         Active sessions, MP3 buffers, PDF docs       |
+|                            (bounded LRU caches, purged on lock/clear)   |
+|  [Quotas]                  Postgres advisory-locked UTC limits in       |
+|                            accounts mode (SQLite /tmp in rollback mode) |
 +-----------------------------------+-------------------------------------+
                                     | Server-side HTTPS (API keys never
                                     | sent to browser)
@@ -84,8 +88,11 @@ Code: [accounts.py](app/accounts.py), [accounts.sql](db/accounts.sql). Tests: `t
   - **Recordings & uploaded PDFs**: Processed strictly in memory (`bytes` / `io.BytesIO`), never written to disk, and never exposed via public URLs or Document AI signed download links.
   - **Active sessions & generated MP3 clips**: Kept in bounded in-memory caches (`<= 25` PDF docs, `<= 120–150` sessions/voice clips) and immediately deleted from RAM when you lock/exit (`POST /api/access/lock`) or clear (`POST /api/session/clear`), or on worker restart.
   - **Quota counters**: Only integer daily call/session counts keyed by UTC date and opaque session ID (`sid`) are written to `QUOTA_DB_PATH` (SQLite) — no audio, PDFs, or transcripts.
+- **Supabase Postgres (`AUTH_MODE=accounts`)**:
+  - **Stored**: hashed session tokens (`wobble_sessions`), per-user preferences/My Wobbles/discoveries/JD guides (`wobble_data`, 400 KB limit per entry), and UTC integer quota counters (`wobble_usage`). All tables enforce RLS and grant access strictly to `service_role`.
+  - **Never stored**: raw voice recordings or uploaded PDF files.
 - **Browser (`localStorage`)**:
-  - **My Wobbles** notes and **Learn** seen/saved concepts are stored only locally in your browser's `localStorage` so progress persists across page loads without user accounts. Users can delete individual entries or clear history at any time in the UI.
+  - Holds guest/cached preferences, **My Wobbles**, **Learn** progress, and JD return context (`wobble_jd_return_ctx_v1`); never holds Supabase keys, access codes, or tokens. Users can delete entries or clear history anytime.
 - **Third-party processing (Sarvam AI)**:
   - When unlocked features run, your speech audio, typed answers, and PDF study-guide text are transmitted server-to-server over HTTPS to Sarvam AI (`105B`, `Prism`, `Dictate`, `Saaras v4`, `Document AI`, `Bulbul`, `Mayura`, and optional `Voice Agents`) to perform transcription, evaluation, translation, and speech synthesis.
   - **Retention honesty**: Wobble does not retain your recordings or PDFs after processing/session purge, **but Wobble cannot verify or guarantee deletion timelines inside Sarvam AI's third-party infrastructure**; Sarvam's own API data-retention and privacy policies govern upstream handling. Do not upload confidential personal data, proprietary company secrets, or regulated documents.
