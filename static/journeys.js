@@ -1854,10 +1854,67 @@
   function setLearnView(view) {
     const el = $("learn");
     if (el) el.dataset.learnView = view;
+    const endBtn = $("learn-end-recap");
+    if (endBtn) endBtn.textContent = view === "recap" ? "Finish session" : "End & recap";
+    const modeSwitch = document.querySelector(".learn-active-mode-switch");
+    if (modeSwitch) modeSwitch.hidden = view === "recap";
+  }
+
+  function stopActiveLearnWork() {
+    learnLoadReqId += 1;
+    learnLoading = false;
+    learnListenStopped = true;
+    learnListenRunId += 1;
+    learnTimerPaused = true;
+    hideLearnLoader();
+    stopJourneyAudio();
+    stopHandsFree?.();
+    if (activeRecorder) {
+      const rec = activeRecorder;
+      activeRecorder = null;
+      rec.cancel();
+    }
+    try { if (typeof mic !== "undefined" && mic) mic.close(); } catch {}
+    stopJourneyTimer?.();
+    if ($("learn-begin")) $("learn-begin").disabled = false;
+    if ($("learn-shuffle")) $("learn-shuffle").disabled = false;
+    if ($("learn-next-concept")) $("learn-next-concept").disabled = false;
+    if ($("learn-listen-next")) $("learn-listen-next").disabled = false;
+  }
+
+  function finishLearnToSetup() {
+    stopActiveLearnWork();
+    $("learn-stage").hidden = true;
+    $("learn-empty").hidden = false;
+    setLearnView("setup");
+    updateLearnMeta();
+    $("learn-title")?.focus({ preventScroll: true });
+  }
+
+  function renderRecapCovered() {
+    const wrap = $("learn-recap-covered-wrap");
+    const list = $("learn-recap-covered");
+    if (!wrap || !list) return;
+    list.replaceChildren();
+    const titles = [];
+    if (learnSession?.title) titles.push(learnSession.title);
+    const segs = learnSession?.plan?.segments || [];
+    for (const seg of segs) {
+      if (seg.index <= learnSegIndex && seg.title && !titles.some((t) => t.toLowerCase() === seg.title.toLowerCase())) {
+        titles.push(seg.title);
+      }
+    }
+    if (!titles.length) {
+      wrap.hidden = true;
+      return;
+    }
+    for (const t of titles) add(list, "li", "small", t);
+    wrap.hidden = false;
   }
 
   function showLearnRecap(takeawayText) {
-    $("learn-recap-takeaway").textContent = takeawayText || learnSession?.cards?.takeaway || "";
+    $("learn-recap-takeaway").textContent = takeawayText || learnSession?.cards?.takeaway || "Discovery saved to your notebook.";
+    renderRecapCovered();
     const nextRow = $("learn-next-chips");
     nextRow.replaceChildren();
     for (const sug of learnSession?.next_suggestions || []) {
@@ -1870,28 +1927,28 @@
     }
     $("learn-recap-card").hidden = false;
     setLearnView("recap");
+    $("learn-recap-finish")?.focus({ preventScroll: true });
   }
 
-  $("learn-back-setup")?.addEventListener("click", () => {
-    learnListenStopped = true;
-    learnListenRunId += 1;
-    learnTimerPaused = true;
-    stopJourneyAudio();
-    stopHandsFree?.();
-    stopJourneyTimer?.();
-    $("learn-stage").hidden = true;
-    $("learn-empty").hidden = false;
-    setLearnView("setup");
+  $("learn-back-setup")?.addEventListener("click", finishLearnToSetup);
+  $("learn-recap-finish")?.addEventListener("click", finishLearnToSetup);
+  $("learn-recap-wobbles")?.addEventListener("click", () => {
+    stopActiveLearnWork();
+    window.WobbleNotebook?.render();
+    selectWobblesTab("discoveries");
+    WobbleApp.show("wobbles");
   });
 
   $("learn-end-recap")?.addEventListener("click", () => {
-    if (!learnSession) return;
-    learnListenStopped = true;
-    learnListenRunId += 1;
-    learnTimerPaused = true;
-    stopJourneyAudio();
-    stopHandsFree?.();
-    stopJourneyTimer?.();
+    if ($("learn")?.dataset.learnView === "recap") {
+      finishLearnToSetup();
+      return;
+    }
+    stopActiveLearnWork();
+    if (!learnSession) {
+      finishLearnToSetup();
+      return;
+    }
     saveDiscoveryEntry({
       title: learnSession.title,
       category_label: learnSession.category_label,

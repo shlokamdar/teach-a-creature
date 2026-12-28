@@ -926,7 +926,10 @@ body[data-screen="home"] #unlock-top { display: none; }
 #learn[data-learn-view="recap"] #learn-puzzle-card,
 #learn[data-learn-view="recap"] #learn-quick-chips,
 #learn[data-learn-view="recap"] #learn-talk,
-#learn[data-learn-view="recap"] #learn-log { display: none !important; }
+#learn[data-learn-view="recap"] #learn-log,
+#learn[data-learn-view="recap"] .learn-active-mode-switch { display: none !important; }
+.recap-covered-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
+.recap-actions { flex-wrap: wrap; align-items: center; gap: 10px; }
 
 @media (max-width: 820px) {
   .home-hero-grid { grid-template-columns: 1fr; gap: 18px; }

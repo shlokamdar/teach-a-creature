@@ -1153,10 +1153,16 @@
         <article id="learn-recap-card" class="card recap-card" hidden>
           <p class="mono mint">Concise takeaway</p>
           <p id="learn-recap-takeaway" class="question"></p>
+          <div id="learn-recap-covered-wrap" hidden>
+            <p class="mono lavender">Covered in this session</p>
+            <ul id="learn-recap-covered" class="recap-covered-list"></ul>
+          </div>
           <div id="learn-next-chips" class="chips"></div>
-          <div class="row">
-            <button id="learn-explore-related" class="secondary" type="button"><i data-icon="compass"></i><span>Explore something related</span></button>
-            <button id="learn-recap-next" class="primary" type="button"><i data-icon="compass"></i>Keep learning</button>
+          <div class="row recap-actions">
+            <button id="learn-recap-finish" class="primary" type="button">Finish session</button>
+            <button id="learn-recap-wobbles" class="secondary" type="button"><i data-icon="bookmark"></i><span>View in My Wobbles</span></button>
+            <button id="learn-recap-next" class="secondary" type="button"><i data-icon="compass"></i>Keep learning</button>
+            <button id="learn-explore-related" class="text" type="button">Explore something related</button>
           </div>
           <p id="learn-related-meta" class="small" role="status"></p>
         </article>
