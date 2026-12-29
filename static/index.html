@@ -1625,6 +1625,17 @@
       </div>
       <p id="signin-error" class="error" role="alert"></p>
       <p id="signin-status" class="small" role="status"></p>
+      <details id="judge-login-wrap" class="judge-login" hidden>
+        <summary class="small">Judge / test account</summary>
+        <div class="judge-login-fields">
+          <label for="judge-email" class="sr">Judge email</label>
+          <input id="judge-email" type="email" maxlength="254" autocomplete="off" placeholder="Judge account email">
+          <label for="judge-password" class="sr">Judge password</label>
+          <input id="judge-password" type="password" maxlength="200" autocomplete="off" placeholder="Password">
+          <button id="judge-submit" class="secondary" type="button">Sign in</button>
+          <p id="judge-error" class="error" role="alert"></p>
+        </div>
+      </details>
       <div class="row">
         <button id="signin-preview" class="text" type="button">See guided preview</button>
         <button id="signin-close" class="text" type="button">Not now</button>

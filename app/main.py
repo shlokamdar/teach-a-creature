@@ -43,7 +43,7 @@ DEMO_CLIPS = {
 }
 PUBLIC_API_PATHS = {
     "/api/content", "/api/access/status", "/api/access/unlock", "/api/access/lock",
-    "/api/auth/google", "/api/auth/email", "/api/auth/logout",
+    "/api/auth/google", "/api/auth/email", "/api/auth/judge", "/api/auth/logout",
 }
 JOB_PATHS = {"/api/pdf/extract", "/api/jd-prep/generate"}  # these answer at once and go on working behind the scenes
 JOB_REPEAT_SECONDS = 10
@@ -151,6 +151,11 @@ class UnlockRequest(BaseModel):
 
 class EmailRequest(BaseModel):
     email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class JudgeLoginRequest(BaseModel):
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=1, max_length=200)
 
 
 class SaveRequest(BaseModel):
@@ -313,6 +318,7 @@ def _account_payload(request: Request = None) -> dict:
         "session": usage,
         "user": {"id": session["sid"], "email": session["email"]} if session else None,
         "store_down": down or not accounts.ready(),
+        "judge_login_enabled": accounts.judge_login_enabled(),
     }
 
 
@@ -588,6 +594,24 @@ def auth_callback(request: Request, code: str = "", error: str = "", error_code:
     except accounts.StoreDown:
         return _back_home("down")
     resp = _back_home("ok")
+    _set_cookie(resp, request, accounts.COOKIE, token, accounts.SESSION_SECONDS)
+    return resp
+
+
+@app.post("/api/auth/judge")
+def auth_judge(body: JudgeLoginRequest, request: Request):
+    _accounts_only()
+    if not accounts.judge_login_enabled():
+        raise HTTPException(404, "Not available.")
+    if not limits.recently("judge-from", _client_ip(request), 6):
+        raise HTTPException(429, "Too many attempts. Please wait a few minutes and try again.")
+    try:
+        token = accounts.judge_password_sign_in(body.email, body.password)
+    except accounts.SignInFailed:
+        raise HTTPException(401, "Invalid email or password.") from None
+    except accounts.StoreDown:
+        raise HTTPException(503, "Sign-in is not available right now. Please try again in a few minutes.") from None
+    resp = JSONResponse({"ok": True})
     _set_cookie(resp, request, accounts.COOKIE, token, accounts.SESSION_SECONDS)
     return resp
 

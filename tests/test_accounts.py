@@ -337,6 +337,77 @@ class AccountTests(unittest.TestCase):
             engine.given_away(topic, ideas)
         self.assertEqual(set(seen), {"ana"})
 
+    def test_judge_login_disabled_by_default_and_never_leaks_email(self):
+        web = self.browser()
+        with patch.dict(os.environ, {"JUDGE_LOGIN_ENABLED": "0", "JUDGE_TEST_EMAIL": "judge@example.com"}):
+            st = web.get("/api/access/status").json()
+            self.assertFalse(st["judge_login_enabled"])
+            self.assertNotIn("judge@example.com", str(st))
+            res = web.post("/api/auth/judge", json={"email": "judge@example.com", "password": "pw"})
+            self.assertEqual(res.status_code, 404)
+
+    def test_judge_login_rejects_other_emails_wrong_password_and_rate_limits(self):
+        web = self.browser()
+        with patch.dict(os.environ, {"JUDGE_LOGIN_ENABLED": "1", "JUDGE_TEST_EMAIL": "judge@example.com"}), \
+             patch.object(accounts, "_post") as mock_post, \
+             patch.object(main.limits, "recently", return_value=True):
+            # Non-judge email is rejected locally without touching Supabase
+            r_other = web.post("/api/auth/judge", json={"email": "someone@example.com", "password": "pw"})
+            self.assertEqual(r_other.status_code, 401)
+            self.assertEqual(r_other.json()["error"], "Invalid email or password.")
+            mock_post.assert_not_called()
+
+            # Wrong password rejected with generic error
+            mock_post.return_value = httpx.Response(400, json={"error": "invalid_grant"})
+            r_bad = web.post("/api/auth/judge", json={"email": "judge@example.com", "password": "wrong"})
+            self.assertEqual(r_bad.status_code, 401)
+            self.assertEqual(r_bad.json()["error"], "Invalid email or password.")
+
+        with patch.dict(os.environ, {"JUDGE_LOGIN_ENABLED": "1", "JUDGE_TEST_EMAIL": "judge@example.com"}), \
+             patch.object(main.limits, "recently", return_value=False):
+            r_rl = web.post("/api/auth/judge", json={"email": "judge@example.com", "password": "pw"})
+            self.assertEqual(r_rl.status_code, 429)
+
+    def test_judge_login_accepts_confirmed_judge_account_and_issues_session(self):
+        web = self.browser()
+        fake_auth = httpx.Response(200, json={
+            "user": {"id": "judge-uuid-1", "email": "judge@example.com", "email_confirmed_at": "2026-12-29T00:00:00Z"}
+        })
+        sessions = {}
+
+        def fake_rpc(name, **kw):
+            if name == "wobble_open_session":
+                sessions[kw["p_hash"]] = {"user_id": kw["p_user"], "email": kw["p_email"], "expires": int(time.time()) + 3600}
+                return None
+            if name == "wobble_find_session":
+                row = sessions.get(kw["p_hash"])
+                return [row] if row else []
+            if name == "wobble_close_session":
+                sessions.pop(kw["p_hash"], None)
+                return None
+            return 0
+
+        with patch.dict(os.environ, {"JUDGE_LOGIN_ENABLED": "1", "JUDGE_TEST_EMAIL": "judge@example.com"}), \
+             patch.object(accounts, "_post", return_value=fake_auth) as mock_post, \
+             patch.object(accounts, "_rpc", side_effect=fake_rpc), \
+             patch.object(main.limits, "recently", return_value=True):
+            st = web.get("/api/access/status").json()
+            self.assertTrue(st["judge_login_enabled"])
+            self.assertNotIn("judge@example.com", str(st))
+
+            res = web.post("/api/auth/judge", json={"email": "JUDGE@example.com", "password": "correct-password"})
+            self.assertEqual(res.status_code, 200)
+            self.assertIn(accounts.COOKIE, res.cookies)
+            self.assertEqual(mock_post.call_args_list[0].args[2], {"grant_type": "password"})
+
+            me = web.get("/api/access/status").json()
+            self.assertTrue(me["unlocked"])
+            self.assertEqual(me["user"]["id"], "judge-uuid-1")
+
+            out = web.post("/api/auth/logout")
+            self.assertEqual(out.status_code, 200)
+            self.assertEqual(sessions, {})
+
 
 if __name__ == "__main__":
     unittest.main()

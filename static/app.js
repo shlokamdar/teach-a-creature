@@ -1874,6 +1874,48 @@ $("signin-form").onsubmit = async (event) => {
   }
 };
 
+async function submitJudgeLogin() {
+  const email = ($("judge-email")?.value || "").trim();
+  const password = $("judge-password")?.value || "";
+  const errEl = $("judge-error");
+  if (errEl) errEl.textContent = "";
+  if (!email || !password) {
+    if (errEl) errEl.textContent = "Enter both email and password.";
+    return;
+  }
+  $("judge-submit").disabled = true;
+  try {
+    await api("/api/auth/judge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if ($("judge-password")) $("judge-password").value = "";
+    const info = await api("/api/access/status");
+    lastAccessInfo = info;
+    if (window.WobbleDemo) WobbleDemo.setAccessState(info, false);
+    if ($("unlock-dialog").open) $("unlock-dialog").close();
+    syncAccessUi(info);
+    if (window.WobbleAccount?.sync) {
+      const reloading = await WobbleAccount.sync(info);
+      if (reloading) return;
+    }
+    toast(`Signed in as ${info.user?.email || "judge account"}`);
+    if (document.body.dataset.screen === "home") show("hub");
+  } catch (err) {
+    if (errEl) errEl.textContent = err.message || "Invalid email or password.";
+  } finally {
+    $("judge-submit").disabled = false;
+  }
+}
+$("judge-submit")?.addEventListener("click", submitJudgeLogin);
+$("judge-password")?.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    submitJudgeLogin();
+  }
+});
+
 // Back from Google or from the emailed link.
 function finishSignIn(info) {
   const result = new URLSearchParams(location.search).get("signin");
@@ -1962,6 +2004,7 @@ function syncAccessUi(info = lastAccessInfo) {
   document.body.dataset.access = required && !info.unlocked ? "locked" : "open";
   $("unlock-top").hidden = !required || Boolean(info.unlocked);
   $("lock-session-btn").hidden = !required || !info.unlocked;
+  if ($("judge-login-wrap")) $("judge-login-wrap").hidden = !info.judge_login_enabled;
   $("call-top").hidden = demoOn || !liveReady;
   if ($("pdf-demo-btn")) $("pdf-demo-btn").hidden = !demoOn;
   if ($("stt-compare-box")) $("stt-compare-box").hidden = demoOn;

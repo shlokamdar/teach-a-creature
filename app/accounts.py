@@ -131,6 +131,40 @@ def email_link(email: str, challenge: str) -> None:
         raise StoreDown("otp")
 
 
+def judge_test_email() -> str:
+    return (os.getenv("JUDGE_TEST_EMAIL") or "").strip().lower()
+
+
+def judge_login_enabled() -> bool:
+    flag = (os.getenv("JUDGE_LOGIN_ENABLED") or "").strip().lower()
+    return enabled() and flag in ("1", "true", "yes") and bool(judge_test_email())
+
+
+def judge_password_sign_in(email: str, password: str) -> str:
+    """Authenticate only the pre-created, confirmed judge test account via Supabase password grant."""
+    if not judge_login_enabled():
+        raise SignInFailed("disabled")
+    allowed = judge_test_email()
+    submitted = (email or "").strip().lower()
+    if not submitted or not password or not secrets.compare_digest(submitted, allowed):
+        raise SignInFailed("invalid")
+    res = _post("/auth/v1/token", {"email": submitted, "password": password}, {"grant_type": "password"})
+    if res.status_code >= 500:
+        raise StoreDown("token")
+    if res.status_code != 200:
+        raise SignInFailed("invalid")
+    try:
+        user = res.json()["user"]
+        user_id, user_email, confirmed = user["id"], (user["email"] or "").strip().lower(), user.get("email_confirmed_at")
+    except (ValueError, KeyError, TypeError):
+        raise StoreDown("token") from None
+    if not user_id or not user_email or not confirmed or not secrets.compare_digest(user_email, allowed):
+        raise SignInFailed("invalid")
+    token = secrets.token_urlsafe(32)
+    _rpc("wobble_open_session", p_hash=_hash(token), p_user=user_id, p_email=user_email, p_seconds=SESSION_SECONDS)
+    return token
+
+
 def finish_sign_in(code: str, verifier: str) -> str:
     """Swap the one-time code for the verified person, then open our own session. Returns the cookie value."""
     res = _post("/auth/v1/token", {"auth_code": code, "code_verifier": verifier}, {"grant_type": "pkce"})
